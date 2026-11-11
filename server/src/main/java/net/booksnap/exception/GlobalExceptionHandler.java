@@ -8,7 +8,7 @@ import net.booksnap.exception.auth.PasswordRejectedException;
 import net.booksnap.exception.book.BookAlreadyExistsException;
 import net.booksnap.exception.book.BookHasActiveLoanOrHoldException;
 import net.booksnap.exception.book.BookNotFoundException;
-import net.booksnap.exception.borrowing.BorrowingAlreadyReturnedException;
+import net.booksnap.exception.borrowing.BorrowingClosedException;
 import net.booksnap.exception.borrowing.BorrowingNotFoundException;
 import net.booksnap.exception.common.BadRequestException;
 import net.booksnap.exception.copy.CopyHasActiveLoanOrHoldException;
@@ -340,8 +340,8 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
 
-    @ExceptionHandler(BorrowingAlreadyReturnedException.class)
-    public ResponseEntity<ApiError> handleBorrowingAlreadyReturned(BorrowingAlreadyReturnedException ex, HttpServletRequest request) {
+    @ExceptionHandler(BorrowingClosedException.class)
+    public ResponseEntity<ApiError> handleBorrowingClosed(BorrowingClosedException ex, HttpServletRequest request) {
         ApiError error = new ApiError(
                 LocalDateTime.now(),
                 HttpStatus.CONFLICT.value(),

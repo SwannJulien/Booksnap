@@ -87,6 +87,97 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 
 ---
 
+## Notifications par email
+
+- **Contenu** : l'envoi automatique d'un email à l'élève dans cinq cas :
+  1. sa **réservation a été annulée** (`cancelled`, introduit par
+     [FEAT10 US-02](implementation/FEAT10-perte-d-un-emprunt/US-02-annuler-les-reservations-sans-copie/US-02-annuler-les-reservations-sans-copie-spec.md)) ;
+  2. sa **réservation est disponible** : une copie a été mise de côté pour lui
+     (passage `pending` → `active`) ;
+  3. sa **réservation va expirer** : la fenêtre de retrait arrive à son terme
+     sans qu'il soit venu chercher la copie ;
+  4. son **emprunt approche de la date de retour** ;
+  5. son **emprunt a dépassé la date de retour** (passage `overdue`).
+- **Dépend de** : B. Activation par email (la couche d'envoi : SMTP,
+  gabarits, traitement des échecs).
+- **Existe déjà** :
+  - la table `notification` (`user_id`, `hold_id`, `borrowing_id`, `sent_at`,
+    `type`) et l'énumération `notification_type` : `overdue_reminder`,
+    `overdue_follow_up`, `hold_ready`, `hold_follow_up`, `hold_expired`
+    (`V1__baseline_schema.sql`). Rien ne les écrit ;
+  - l'emplacement de l'envoi à la promotion :
+    `// TODO: notify the user (hold_ready) once NotificationService exists`
+    (`HoldServiceImpl.promoteNextPendingHold`) ;
+  - les deux schedulers quotidiens qui portent déjà les transitions dans le
+    temps : `OverdueBorrowingScheduler` (passage `overdue`) et
+    `HoldExpirationScheduler` (expiration des réservations `active`).
+- **Déjà décidé** (session FEAT10, 2026-11-02) : l'annulation d'une réservation
+  ne stocke pas sa cause sur la réservation : c'est l'historique qui la donne.
+  `cancelled` est un état générique, que l'annulation par l'élève réutilisera.
+- **À trancher** :
+  - la correspondance entre les cinq cas et `notification_type`. Il manque un
+    type pour l'annulation. On ne sait pas lequel de `overdue_reminder` ou de
+    `overdue_follow_up` désigne le rappel avant échéance. `hold_follow_up`
+    désigne peut-être le rappel avant expiration ;
+  - si l'expiration d'une réservation (`hold_expired`, qui n'est pas dans la
+    liste ci-dessus) donne lieu à un email ;
+  - le délai des rappels (combien de jours avant l'échéance, avant la fin de la
+    fenêtre de retrait). S'il devient une règle de prêt propre à chaque
+    bibliothèque, c'est aux côtés de la durée d'emprunt et de la fenêtre de
+    retrait ;
+  - les relances d'un emprunt en retard : un seul email, ou un email répété, et
+    à quel rythme ;
+  - le cas de l'email d'annulation : si la cause doit y figurer (la copie
+    perdue), elle devra être lue dans l'historique ou passée à l'envoi ;
+  - le destinataire pour la maternelle (`email` ou `parent_email`), question
+    déjà ouverte par B ;
+  - ce que voit le bibliothécaire des emails envoyés ou en échec ;
+  - un élève sans adresse exploitable, ou un compte désactivé.
+
+---
+
+## Annuler une réservation
+
+- **Contenu** : l'élève annule lui-même sa réservation, `pending` ou `active`,
+  depuis l'espace élève. La réservation passe `cancelled`. Une réservation
+  `active` libère sa copie, qui sert la suivante dans la file de sa
+  bibliothèque. Seul l'élève à qui appartient la réservation peut l'annuler.
+- **Dépend de** :
+  - [FEAT10 US-02](implementation/FEAT10-perte-d-un-emprunt/US-02-annuler-les-reservations-sans-copie/US-02-annuler-les-reservations-sans-copie-spec.md),
+    qui crée l'état `cancelled`, son événement `hold_cancelled` dans
+    l'historique, la pastille et le filtre « Cancelled » côté personnel ;
+  - la phase 5 : les comptes élèves qui se connectent, les endpoints `/me` et
+    l'interface élève ([FEAT02](implementation/FEAT02-authentification-personnel/README.md)).
+    Aucun élève ne se connecte aujourd'hui ;
+  - B. Activation par email, par laquelle un élève obtient son mot de passe.
+- **Existe déjà** :
+  - `GET /api/v1/holds` est réservé au personnel. `POST /api/v1/holds` est
+    ouvert à un `USER`, mais fait confiance au `userId` du corps : un élève
+    peut réserver au nom d'un autre (`SecurityConfig`, règles accès §4.3,
+    §7 point 2). L'annulation ne doit pas reproduire ce trou : c'est le compte
+    connecté qui désigne l'élève, jamais un identifiant envoyé par le client ;
+  - le trigger `fn_sync_copy_on_hold_update` ne libère la copie d'une
+    réservation `active` que vers `expired` ou `fulfilled`. Une annulation
+    `active` → `cancelled` laisserait la copie `on_hold` ;
+  - `HoldServiceImpl.expireHold` fait déjà le même enchaînement pour une
+    réservation qui expire : il écrit la réservation, rafraîchit la copie,
+    puis promeut la suivante. Une annulation `active` en suit le modèle.
+- **Déjà décidé** (session FEAT10, 2026-11-02) : `cancelled` est l'état de
+  toute réservation retirée exprès, que ce soit la bibliothèque (copie perdue)
+  ou l'élève qui la retire. La cause n'est pas stockée sur la réservation ;
+  l'historique la donne, ici par l'acteur de l'événement : l'élève lui-même.
+- **À trancher** :
+  - si le personnel doit distinguer d'un coup d'œil une annulation par l'élève
+    d'une annulation pour perte (le libellé « Hold cancelled: {Name} » de
+    FEAT10 ne le dit pas) ;
+  - si le bibliothécaire est prévenu quand un élève annule une réservation
+    `active`, dont la copie est déjà mise de côté au comptoir ;
+  - si l'élève peut réserver à nouveau aussitôt le même livre.
+- **Hors périmètre** : l'annulation d'une réservation par le bibliothécaire à
+  la place de l'élève. À reprendre si le comptoir en a besoin.
+
+---
+
 ## Configuration initiale de l'application
 
 - **Contenu** : le parcours de première installation, joué au premier démarrage

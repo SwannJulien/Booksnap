@@ -49,7 +49,7 @@ libère.
 | `borrowed` | Empruntée par un étudiant. | Triggers |
 | `on_hold` | Mise de côté pour une réservation `active` : seul l'étudiant concerné peut l'emprunter. | Triggers |
 | `damaged` | Endommagée. **Reste empruntable** (voir §3). Préservée à travers un cycle emprunt/retour. | Action manuelle |
-| `lost` | Perdue. Non empruntable. | Action manuelle |
+| `lost` | Perdue. Non empruntable. | Action manuelle, ou perte d'un emprunt (trigger) |
 | `removed` | Retirée du fonds. Non empruntable. | Action manuelle |
 
 **Règle d'empruntabilité** (`Status.isBorrowable()`) : une copie est empruntable
@@ -62,13 +62,14 @@ part, empruntable **uniquement** par l'étudiant pour qui elle est réservée.
 
 ### Statuts d'un emprunt
 
-Énumération : `borrowed`, `overdue`, `returned`.
+Énumération : `borrowed`, `overdue`, `returned`, `lost`.
 
 | Statut | Signification |
 |---|---|
 | `borrowed` | Prêt en cours, dans les délais. |
 | `overdue` | Prêt en cours mais **date d'échéance dépassée**. |
 | `returned` | Rendu. État terminal. |
+| `lost` | Perdu : le livre ne reviendra pas. État terminal. |
 
 ### Règles de création d'un emprunt
 
@@ -98,12 +99,32 @@ l'échéance n'est pas encore en retard).
 
 ### Retour d'un emprunt
 
-`borrowed`/`overdue` → `returned`. Un emprunt déjà `returned` → refus **409**
-(`BorrowingAlreadyReturnedException`).
+`borrowed`/`overdue` → `returned`. Un emprunt déjà clos (`returned` ou `lost`)
+→ refus **409** (`BorrowingClosedException`).
 
 Le retour déclenche, **dans la même transaction** :
 1. le trigger de retour qui restaure `copy.status` (voir §5, règle 2) ;
 2. la **promotion** de la plus ancienne réservation `pending` du livre (voir §4).
+
+### Perte d'un emprunt
+
+`POST /api/v1/borrowings/{id}/lost` (`LIBRARIAN`, `ADMIN`) : `borrowed`/`overdue`
+→ `lost`. Un emprunt déjà clos (`returned` ou `lost`) → refus **409**
+(`BorrowingClosedException`) ; un emprunt inconnu → **404**.
+
+Dans la même transaction, les triggers :
+1. passent la copie à `lost`, quel que soit son état avant l'emprunt (`damaged`
+   compris) ;
+2. écrivent l'événement `lost` du journal, avec l'élève figé comme pour `returned`.
+
+Aucune réservation n'est promue : aucune copie n'est revenue. Les réservations
+`pending` restent `pending` et sont servies par la prochaine copie du livre qui
+revient dans leur bibliothèque. Si la copie perdue est retrouvée (« Update
+status » → `available`), la file est servie, mais l'emprunt reste `lost`. Un
+emprunt `lost` ne passe jamais `overdue` et ne peut plus être rendu.
+
+Refuser de déclarer `lost` une copie `borrowed` (« Update status ») renvoie à ce
+geste : « Mark the loan as lost from Borrowings. ».
 
 ### Statut de la copie selon l'état de l'emprunt
 
@@ -114,6 +135,7 @@ Le retour déclenche, **dans la même transaction** :
 | `returned`, sans réservation en file, copie non endommagée | `available` |
 | `returned`, avec réservation promue | `on_hold` |
 | `returned`, copie empruntée alors qu'elle était `damaged` | `damaged` (restauré) |
+| `lost` | `lost` (même si la copie était `damaged` avant l'emprunt) |
 
 ---
 
@@ -217,13 +239,14 @@ stateDiagram-v2
 ## 5. Synchronisation de `copy.status` (les triggers)
 
 `copy.status` est maintenu **exclusivement** par des triggers en réaction aux
-écritures sur `borrowing` et `hold`. Résumé des 4 règles (`V1__baseline_schema.sql`) :
+écritures sur `borrowing` et `hold`. Résumé des règles (`V1__baseline_schema.sql`) :
 
 | # | Événement | Effet sur `copy.status` |
 |---|---|---|
 | **1a** | *Avant* insertion d'un emprunt | Mémorise le statut courant de la copie dans `borrowing.pre_borrow_copy_status` (pour le restaurer au retour). |
 | **1b** | Insertion d'un emprunt | → `borrowed` |
 | **2** | Emprunt passé à `returned` | Si `pre_borrow = damaged` → `damaged` ; sinon s'il existe un hold `active` sur la copie → `on_hold` ; sinon → `available`. |
+| **2bis** | Emprunt `borrowed`/`overdue` passé à `lost` | → `lost`, sans regarder `pre_borrow_copy_status`. |
 | **3** | Insertion d'un hold **avec copie assignée** et sans emprunt actif | → `on_hold` (un hold `pending` sans copie ne fait rien). |
 | **4** | Hold `pending → active` | → `on_hold` |
 | **4** | Hold `active → expired`/`fulfilled` | → `available` (sauf s'il existe encore un emprunt actif sur la copie). |
@@ -243,6 +266,7 @@ stateDiagram-v2
     borrowed --> available: retour (aucune réservation)
     borrowed --> on_hold: retour + promotion d'une réservation
     borrowed --> damaged: retour (copie empruntée endommagée)
+    borrowed --> lost: emprunt marqué perdu
     on_hold --> borrowed: l'étudiant réservataire emprunte
     on_hold --> available: réservation expirée
 ```

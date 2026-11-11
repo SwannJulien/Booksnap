@@ -1,0 +1,20 @@
+meta {
+  name: markBorrowingLost
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{vipa}}/api/v1/borrowings/1/lost
+  body: none
+  auth: inherit
+}
+
+headers {
+  X-XSRF-TOKEN: {{csrfToken}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

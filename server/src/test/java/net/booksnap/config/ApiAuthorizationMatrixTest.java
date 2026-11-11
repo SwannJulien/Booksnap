@@ -59,7 +59,7 @@ class ApiAuthorizationMatrixTest {
     private MockMvc mockMvc;
 
     /**
-     * The 43 business endpoints of the project, in controller order. The count is part of
+     * The 44 business endpoints of the project, in controller order. The count is part of
      * the story: a missing line here is an endpoint nobody checked.
      */
     private static Stream<Arguments> permissionMatrix() {
@@ -89,6 +89,7 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.GET, "/api/v1/borrowings/" + ABSENT_ID, STAFF),
                 Arguments.of(HttpMethod.POST, "/api/v1/borrowings", STAFF),
                 Arguments.of(HttpMethod.POST, "/api/v1/borrowings/" + ABSENT_ID + "/return", STAFF),
+                Arguments.of(HttpMethod.POST, "/api/v1/borrowings/" + ABSENT_ID + "/lost", STAFF),
 
                 // HoldController
                 Arguments.of(HttpMethod.POST, "/api/v1/holds", EVERYONE),

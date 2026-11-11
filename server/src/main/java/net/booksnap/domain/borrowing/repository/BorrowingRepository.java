@@ -1,11 +1,13 @@
 package net.booksnap.domain.borrowing.repository;
 
+import jakarta.persistence.LockModeType;
 import net.booksnap.domain.borrowing.Borrowing;
 import net.booksnap.domain.borrowing.Status;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +19,12 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BorrowingRepository extends JpaRepository<Borrowing, Long> {
+    // Hibernate rewrites every column on update: a return and a loss racing on a stale
+    // 'borrowed' would overwrite each other
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Borrowing b WHERE b.id = :id")
+    Optional<Borrowing> findByIdForUpdate(@Param("id") Long id);
+
     Optional<Borrowing> findFirstByCopyIdAndStatusIn(Long copyId, Collection<Status> statuses);
 
     @EntityGraph(attributePaths = {"user", "copy"})

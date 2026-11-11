@@ -69,6 +69,28 @@ export async function returnBorrowing(borrowingId) {
   return response.json();
 }
 
+// Closes a borrowing whose book will not come back. The copy becomes lost and the hold
+// queue is not served. Returns { id, copyId, userId, status, lostOn, copyStatus }.
+export async function markBorrowingLost(borrowingId) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.BORROWINGS}/${borrowingId}/lost`,
+    { method: 'POST' },
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(
+      errorData.message ||
+        `Failed to mark borrowing as lost: ${response.status}`,
+    );
+    // 409 means the loan was already closed, e.g. by another librarian
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}
+
 export async function createBorrowing(copyId, userId) {
   const response = await apiFetch(`${API_BASE_URL}${API_ROUTES.BORROWINGS}`, {
     method: 'POST',

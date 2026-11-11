@@ -13,11 +13,12 @@ public enum LifecycleEventType {
     borrowed,
     overdue,
     returned,
+    lost,
     hold_placed,
     hold_promoted,
     hold_expired,
     hold_fulfilled;
 
     public static final List<LifecycleEventType> BUSINESS =
-            List.of(borrowed, overdue, returned, hold_placed, hold_promoted, hold_expired, hold_fulfilled);
+            List.of(borrowed, overdue, returned, lost, hold_placed, hold_promoted, hold_expired, hold_fulfilled);
 }

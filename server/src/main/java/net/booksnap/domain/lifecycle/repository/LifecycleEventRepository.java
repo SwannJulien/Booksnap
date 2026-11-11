@@ -16,6 +16,8 @@ import java.util.List;
  * <p>A {@code copy_status_changed} that touches {@code borrowed} or {@code on_hold} is the
  * twin of a business event of the same copy at the same instant. It is filtered out in the
  * {@code WHERE}, before pagination, so that pages and totals only count what is returned.
+ * A change to {@code lost} is never a twin: losing a loan journals both lines, and the
+ * history shows both.
  */
 public interface LifecycleEventRepository extends Repository<LifecycleEvent, Long> {
 
@@ -23,6 +25,7 @@ public interface LifecycleEventRepository extends Repository<LifecycleEvent, Lon
             (e.type <> :statusChanged
              OR (COALESCE(function('jsonb_extract_path_text', e.detail, 'from'), '') NOT IN ('borrowed', 'on_hold')
                  AND COALESCE(function('jsonb_extract_path_text', e.detail, 'to'), '') NOT IN ('borrowed', 'on_hold'))
+             OR COALESCE(function('jsonb_extract_path_text', e.detail, 'to'), '') = 'lost'
              OR NOT EXISTS (
                   SELECT 1 FROM LifecycleEvent t
                   WHERE t.copyId = e.copyId AND t.occurredAt = e.occurredAt AND t.type IN :business))

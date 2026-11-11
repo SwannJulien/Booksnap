@@ -39,7 +39,7 @@ public class CopyStatusChangeRefusedException extends RuntimeException {
         if (current == Status.borrowed) {
             String borrowers = StudentNames.joined(loans.stream().map(Borrowing::getUser).collect(Collectors.toList()));
             return transition + ": it is currently borrowed" + (borrowers.isEmpty() ? "" : " by " + borrowers)
-                    + ". Record its return first" + (target == Status.lost ? ", then declare it lost." : ".");
+                    + (target == Status.lost ? ". Mark the loan as lost from Borrowings." : ". Record its return first.");
         }
 
         if (current == Status.on_hold) {
