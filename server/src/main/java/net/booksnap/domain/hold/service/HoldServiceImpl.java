@@ -19,6 +19,7 @@ import net.booksnap.domain.user.repository.UserRepository;
 import net.booksnap.exception.copy.CopyNotFoundException;
 import net.booksnap.exception.hold.BookHasAvailableCopyException;
 import net.booksnap.exception.hold.HoldAlreadyExistsException;
+import net.booksnap.exception.hold.NoCopyLeftException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -73,6 +74,10 @@ public class HoldServiceImpl implements HoldService {
             throw new BookHasAvailableCopyException(library.getName());
         }
 
+        if (copy.getStatus() == net.booksnap.domain.copy.Status.lost && !hasCopyLeftBesides(copy)) {
+            throw new NoCopyLeftException(library.getName());
+        }
+
         // A student may only queue once per book (also guarded by a unique DB index)
         if (holdRepository.existsByUserIdAndBookIdAndStatusIn(
                 user.getId(), book.getId(), List.of(Status.pending, Status.active))) {
@@ -105,9 +110,9 @@ public class HoldServiceImpl implements HoldService {
     }
 
     /**
-     * Lists the holds that are still going somewhere. Fulfilled holds became loans and
-     * expired ones lapsed, so like the loans list, both are left out unless asked for
-     * by status.
+     * Lists the holds that are still going somewhere. Fulfilled holds became loans,
+     * expired ones lapsed and cancelled ones were withdrawn, so like the loans list, they
+     * are left out unless asked for by status.
      */
     @Transactional(readOnly = true)
     public PagedResponse<HoldResponse> getHolds(String q, Status status, Pageable pageable) {
@@ -179,6 +184,41 @@ public class HoldServiceImpl implements HoldService {
         entityManager.refresh(copy);
         promoteNextPendingHold(copy);
         return true;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Hold> findHoldsLeftWithoutCopy(Copy lostCopy) {
+        if (hasCopyLeftBesides(lostCopy)) {
+            return List.of();
+        }
+        return holdRepository.findByBookIdAndLibraryIdAndStatusOrderByCreatedDateAsc(
+                lostCopy.getBook().getId(), lostCopy.getLibrary().getId(), Status.pending);
+    }
+
+    /**
+     * Cancels the pending queue of a library that has just lost its last copy of a book.
+     * Runs inside the loss's transaction: the cancellation must not outlive a loss that
+     * rolls back.
+     *
+     * @return the ids of the cancelled holds
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Long> cancelHoldsLeftWithoutCopy(Copy lostCopy) {
+        List<Hold> holds = findHoldsLeftWithoutCopy(lostCopy);
+        holds.forEach(hold -> hold.setStatus(Status.cancelled));
+        holdRepository.saveAllAndFlush(holds);
+
+        holds.forEach(hold -> log.info("Hold {} cancelled: no copy of book {} left at library {}",
+                hold.getId(), hold.getBook().getId(), hold.getLibrary().getId()));
+        return holds.stream().map(Hold::getId).toList();
+    }
+
+    // The refusal and the cancellation share this rule. The copy is excluded by id rather than
+    // by status so the answer is the same before and after the loss reaches the database.
+    private boolean hasCopyLeftBesides(Copy copy) {
+        return copyRepository.countByBookIdAndLibraryIdAndIdNotAndStatusNotAndDeletedAtIsNull(
+                copy.getBook().getId(), copy.getLibrary().getId(), copy.getId(),
+                net.booksnap.domain.copy.Status.lost) > 0;
     }
 
     private static HoldResponse toHoldResponse(Hold hold) {

@@ -1,6 +1,6 @@
 import { LitElement, html } from 'lit';
 import { markLostModalBksStyles } from './mark-lost-modal-bks-styles.js';
-import { markBorrowingLost } from '../../../api/borrowing.js';
+import { getLostPreview, markBorrowingLost } from '../../../api/borrowing.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
 
@@ -16,6 +16,9 @@ export class MarkLostModalBks extends LitElement {
     _step: { type: String, state: true },
     _submitting: { type: Boolean, state: true },
     _error: { type: String, state: true },
+    _libraryName: { type: String, state: true },
+    _holdsToCancel: { type: Array, state: true },
+    _preview: { type: String, state: true },
   };
 
   constructor() {
@@ -25,12 +28,14 @@ export class MarkLostModalBks extends LitElement {
     this.bookTitle = '';
     this.identificationCode = '';
     this.studentName = '';
+    this._previewRequest = 0;
     this._resetState();
   }
 
   willUpdate(changedProperties) {
     if (changedProperties.has('open') && this.open) {
       this._resetState();
+      this._loadPreview();
     }
   }
 
@@ -38,6 +43,37 @@ export class MarkLostModalBks extends LitElement {
     this._step = 'confirm';
     this._submitting = false;
     this._error = '';
+    this._libraryName = '';
+    this._holdsToCancel = [];
+    this._preview = 'loading';
+  }
+
+  async _loadPreview() {
+    this._previewRequest += 1;
+    const request = this._previewRequest;
+
+    try {
+      const preview = await getLostPreview(this.borrowingId);
+      if (request !== this._previewRequest || !this.open) return;
+      this._libraryName = preview.libraryName;
+      this._holdsToCancel = preview.holdsToCancel;
+      this._preview = 'ready';
+    } catch (err) {
+      if (request !== this._previewRequest || !this.open) return;
+      // eslint-disable-next-line no-console
+      console.error('Failed to preview the loss:', err);
+      this._preview = 'failed';
+    }
+  }
+
+  static _holdsNotice(bookTitle, libraryName, holds) {
+    const names = holds.map(hold => `${hold.firstName} ${hold.lastName}`);
+    const list =
+      names.length > 1
+        ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+        : names[0];
+    const noun = names.length > 1 ? 'holds' : 'hold';
+    return `No copy of "${bookTitle}" is left at ${libraryName}: the ${noun} of ${list} will be cancelled.`;
   }
 
   render() {
@@ -57,11 +93,26 @@ export class MarkLostModalBks extends LitElement {
           ${this.studentName}, will be recorded as lost. The loan is closed and
           students will no longer see this copy in the catalogue.
         </p>
+        ${this._holdsToCancel.length
+          ? html`<p class="mark-lost-hint cancel-notice">
+              ${MarkLostModalBks._holdsNotice(
+                this.bookTitle,
+                this._libraryName,
+                this._holdsToCancel,
+              )}
+            </p>`
+          : ''}
+        ${this._preview === 'failed'
+          ? html`<p class="mark-lost-hint cancel-notice">
+              The holds on this book could not be checked: marking it as lost
+              may cancel some of them.
+            </p>`
+          : ''}
         ${this._error ? html`<p class="error">${this._error}</p>` : ''}
         <div class="button-container">
           <button-bks
             label="Mark as lost"
-            ?disabled=${this._submitting}
+            ?disabled=${this._submitting || this._preview === 'loading'}
             @button-click=${this._handleConfirm}
           ></button-bks>
           <button-bks

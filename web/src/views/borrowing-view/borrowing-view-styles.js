@@ -327,6 +327,13 @@ export const borrowingView = [
       border: 1px solid var(--clr-border);
     }
 
+    /* Withdrawn: dashed, so it does not read as "Waiting" */
+    .status-cancelled {
+      background-color: transparent;
+      color: var(--clr-text-muted);
+      border: 1px dashed var(--clr-border);
+    }
+
     .action-menu-wrapper {
       position: relative;
     }

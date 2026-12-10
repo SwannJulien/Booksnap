@@ -9,6 +9,7 @@ import {
   createBook,
   expandBook,
   giveBack,
+  markLost,
   searchCatalogFor,
 } from './support/lifecycle-fixtures.js';
 import { signIn } from './support/sign-in.js';
@@ -17,6 +18,8 @@ const NEXT_IN_LINE = 'They are next in line for a returned copy.';
 const COPY_AVAILABLE =
   'A copy of this book is available at Preschool: borrow it instead.';
 const ALREADY_HELD = 'This student already has an active hold on this book.';
+const NO_COPY_LEFT =
+  'No copy of this book is left at Preschool: it cannot be held there.';
 
 const primaryId = () =>
   queryE2eDb("SELECT id FROM library WHERE name = 'Primary'");
@@ -184,6 +187,54 @@ test('US-02: a student does not hold the same book twice, even elsewhere', async
 
   expect(response.status()).toBe(409);
   await expect(page.locator('p.error')).toHaveText(ALREADY_HELD);
+});
+
+test('US-02: the menu no longer offers to hold where no copy is left', async ({
+  page,
+}) => {
+  const book = await createBook(page, 'US-02 Hobbit');
+  const borrowing = await borrow(page, book.copyId);
+  await markLost(page, borrowing.id);
+
+  await openCatalogCopies(page, book);
+  await openCopyMenu(page, book);
+
+  await expect(
+    page.getByRole('menuitem', { name: 'Print QR Code' }),
+  ).toBeVisible();
+  await expect(holdMenuItem(page)).toHaveCount(0);
+});
+
+test('US-02: a lost copy still offers to hold where another copy is left', async ({
+  page,
+}) => {
+  const book = await createBook(page, 'US-02 Hobbit');
+  const second = await addCopy(page, book.bookId);
+  const borrowing = await borrow(page, book.copyId);
+  await borrow(page, second.copyId);
+  await markLost(page, borrowing.id);
+
+  await openCatalogCopies(page, book);
+  await openCopyMenu(page, book);
+
+  await expect(holdMenuItem(page)).toBeVisible();
+});
+
+test('US-02: the modal flags that the last copy was lost in the meantime', async ({
+  page,
+}) => {
+  const book = await createBook(page, 'US-02 Hobbit');
+  const borrowing = await borrow(page, book.copyId);
+  const daniel = createStudent('Daniel');
+
+  await openHoldModal(page, book, book);
+  await markLost(page, borrowing.id);
+  await chooseStudent(page, daniel);
+  const response = await confirmHold(page);
+
+  expect(response.status()).toBe(409);
+  await expect(page.locator('p.error')).toHaveText(NO_COPY_LEFT);
+  expect(holdLibrary(daniel)).toBe('');
 });
 
 test('US-03: the loan modal announces the last pickup day', async ({

@@ -24,6 +24,7 @@ const EVENT_LABELS = {
   hold_promoted: event => `Set aside for ${studentName(event)}`,
   hold_expired: event => `Hold expired: ${studentName(event)}`,
   hold_fulfilled: event => `Hold collected by ${studentName(event)}`,
+  hold_cancelled: event => `Hold cancelled: ${studentName(event)}`,
 };
 
 export function formatEventLabel(event) {

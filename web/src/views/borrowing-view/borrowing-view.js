@@ -41,6 +41,7 @@ const QUICK_FILTERS = {
     { label: 'Ready', status: 'active' },
     { label: 'Waiting', status: 'pending' },
     { label: 'Expired', status: 'expired' },
+    { label: 'Cancelled', status: 'cancelled' },
   ],
 };
 
@@ -455,6 +456,10 @@ export class BorrowingView extends LitElement {
         return html`<span class="status-pill status-ready">Ready</span>`;
       case 'expired':
         return html`<span class="status-pill status-late">Expired</span>`;
+      case 'cancelled':
+        return html`<span class="status-pill status-cancelled"
+          >Cancelled</span
+        >`;
       default:
         return html`<span class="status-pill status-waiting">Waiting</span>`;
     }

@@ -34,6 +34,9 @@ public interface HoldRepository extends JpaRepository<Hold, Long> {
     // Queue head: the student who has been waiting longest for this book at this library
     Optional<Hold> findFirstByBookIdAndLibraryIdAndStatusOrderByCreatedDateAsc(Long bookId, Long libraryId, Status status);
 
+    @EntityGraph(attributePaths = {"user"})
+    List<Hold> findByBookIdAndLibraryIdAndStatusOrderByCreatedDateAsc(Long bookId, Long libraryId, Status status);
+
     // The hold a copy is currently being kept for, so its owner can still borrow it
     Optional<Hold> findFirstByCopyIdAndStatus(Long copyId, Status status);
 

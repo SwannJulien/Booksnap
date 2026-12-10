@@ -45,6 +45,15 @@ public interface CopyRepository extends JpaRepository<Copy, Long> {
 
     long countByBookIdAndLibraryIdAndStatusAndDeletedAtIsNull(Long bookId, Long libraryId, Status status);
 
+    // Ordered by id so that two transactions locking the same copies cannot deadlock
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Copy c WHERE c.book.id = :bookId AND c.library.id = :libraryId " +
+           "AND c.deletedAt IS NULL ORDER BY c.id")
+    List<Copy> lockByBookIdAndLibraryId(@Param("bookId") Long bookId, @Param("libraryId") Long libraryId);
+
+    long countByBookIdAndLibraryIdAndIdNotAndStatusNotAndDeletedAtIsNull(
+            Long bookId, Long libraryId, Long copyId, Status status);
+
     @Query("SELECT c.book.id, COUNT(c), SUM(CASE WHEN c.status = :availableStatus THEN 1 ELSE 0 END) " +
            "FROM Copy c WHERE c.book.id IN :bookIds AND c.deletedAt IS NULL " +
            "AND (:includeLost = true OR c.status <> :lostStatus) GROUP BY c.book.id")

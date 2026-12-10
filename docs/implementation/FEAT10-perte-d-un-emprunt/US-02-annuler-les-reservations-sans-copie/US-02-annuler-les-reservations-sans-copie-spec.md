@@ -5,12 +5,12 @@
 | | |
 |---|---|
 | **Feature** | Perte d'un livre emprunté |
-| **Statut** | draft |
+| **Statut** | approved |
 | **Nature** | feature |
 | **Dépend de** | [US-01](../US-01-marquer-un-emprunt-perdu/US-01-marquer-un-emprunt-perdu-spec.md) |
 | **Bloque** | — |
 | **Portée** | db + back + front |
-| **Casse l'existant ?** | Non. Un nouvel état de réservation apparaît ; les réservations existantes ne changent pas. |
+| **Casse l'existant ?** | À la marge. Un nouvel état de réservation apparaît ; les réservations existantes ne changent pas. Une réservation dans une bibliothèque où toutes les copies du livre sont perdues, acceptée aujourd'hui, est désormais refusée. |
 
 ---
 
@@ -19,7 +19,8 @@
 **En tant que** bibliothécaire ou administrateur
 **je veux** que marquer un emprunt comme perdu annule les réservations en
 attente que plus aucune copie de leur bibliothèque ne pourra servir, et en être
-averti avant de confirmer
+averti avant de confirmer, puis qu'on ne puisse plus réserver ce livre dans
+une bibliothèque où il n'en reste aucune copie
 **afin qu'**aucun élève ne reste en file pour un livre qui ne reviendra pas, et
 que je puisse le prévenir moi-même en attendant les notifications par e-mail.
 
@@ -54,6 +55,31 @@ L'expiration d'une réservation `pending` au bout de 5 semaines est
 `HoldExpirationScheduler` ne fait expirer que les réservations `active`
 (`findIdsByStatusAndEndDateBefore(Status.active, …)`). Ces réservations restent
 donc « Waiting » pour toujours.
+
+### Aujourd'hui, on peut réserver depuis une copie perdue
+
+Le menu d'une ligne de copie du catalogue offre « Hold a book » dès que la
+bibliothèque de la copie n'a aucune copie `available`, copies `lost` comprises :
+
+```js
+// web/src/features/copy/copy-table-bks/copy-table-bks.js, _getDropdownOptions
+const libraryHasAvailableCopy = this.copies?.some(
+  c =>
+    c.library?.id === copy.library?.id &&
+    c.status?.toLowerCase() === 'available',
+);
+// ...
+...(!libraryHasAvailableCopy ? [{ action: 'hold-book', label: 'Hold a book', ... }] : []),
+```
+
+Et `HoldServiceImpl.createHold` ne refuse qu'une copie supprimée
+(`copyRepository.findByIdAndDeletedAtIsNull`), une copie `available` dans la
+bibliothèque (`BookHasAvailableCopyException`, 409, `reason: copy_available`,
+« A copy of this book is available at {library}: borrow it instead. ») et un
+doublon (`HoldAlreadyExistsException`, 409, `reason: duplicate_hold`). Une fois
+les réservations annulées, le bibliothécaire peut donc en poser une nouvelle
+depuis « PS-0042 », perdue : elle attendrait à Preschool pour toujours. La
+modale de réservation (`hold-modal-bks`) traduit chaque `reason` en message.
 
 ### Ce qui existe autour des états de réservation
 
@@ -104,6 +130,15 @@ glossaire : [Cancelled hold, Hold](../../../GLOSSARY.md).
   restent. Les élèves réservent à nouveau.
 - **L'annulation fait partie de la perte** : même transaction que l'emprunt
   clos et la copie `lost`. Si l'une échoue, rien n'est écrit.
+- **Une réservation est refusée dans une bibliothèque où il ne reste aucune
+  copie non perdue du livre**, avec la même définition de « copie restante »
+  que pour l'annulation. Sans ce refus, l'annulation se défait en un clic.
+  Une copie perdue reste un point de départ valable là où une autre copie
+  reste : la réservation rejoint la file que cette copie servira.
+- **Le menu suit la règle du serveur** : « Hold a book » disparaît de toutes
+  les lignes d'une bibliothèque où toutes les copies du livre sont perdues, et
+  reste sur une copie perdue là où une autre copie reste. Rejeté : le masquer
+  sur toute copie perdue, plus strict que le serveur.
 
 **Hors périmètre de cette story** : la notification de l'élève par e-mail
 (feature ultérieure ; `notification_type` n'est pas étendu ici) ; l'annulation
@@ -239,6 +274,42 @@ When un bibliothécaire réserve "The Hobbit" pour Daniel Smith depuis la copie 
 Then la réservation est créée, "pending", à Primary
 ```
 
+### Scenario: le menu n'offre plus de réserver là où il ne reste aucune copie
+
+```gherkin
+Given "PS-0042" marquée perdue avec l'emprunt de Clara Dupont
+When le bibliothécaire ouvre le menu de la ligne "PS-0042" dans le catalogue
+Then le menu n'offre pas "Hold a book"
+```
+
+### Scenario: une copie perdue offre encore de réserver là où une autre copie reste
+
+```gherkin
+Given une seconde copie de "The Hobbit" à Preschool, "PS-0043", empruntée par Emma Wilson
+And "PS-0042" marquée perdue avec l'emprunt de Clara Dupont
+When le bibliothécaire ouvre le menu de la ligne "PS-0042" dans le catalogue
+Then le menu offre "Hold a book"
+```
+
+### Scenario: l'API refuse une réservation là où il ne reste aucune copie
+
+```gherkin
+Given "PS-0042" marquée perdue avec l'emprunt de Clara Dupont
+When un bibliothécaire réserve "The Hobbit" pour Daniel Smith depuis "PS-0042" par l'API
+Then la réponse est 409, avec le message "No copy of this book is left at Preschool: it cannot be held there."
+And aucune réservation de Daniel Smith pour "The Hobbit" n'existe
+```
+
+### Scenario: la modale de réservation signale que la dernière copie a été perdue entre-temps
+
+```gherkin
+Given la modale de réservation ouverte depuis "PS-0042", empruntée par Clara Dupont, Daniel Smith choisi
+And l'emprunt de Clara Dupont marqué perdu depuis un autre poste
+When le bibliothécaire confirme la réservation
+Then la modale affiche "No copy of this book is left at Preschool: it cannot be held there."
+And aucune réservation de Daniel Smith pour "The Hobbit" n'existe
+```
+
 ### Scenario: l'API refuse de marquer la perte, aucune réservation n'est annulée
 
 ```gherkin
@@ -253,20 +324,20 @@ And la réservation de Daniel Smith n'est pas "cancelled"
 
 ## Critères d'acceptation
 
-- [ ] `hold_status` gagne `cancelled` par une nouvelle migration ; le type Java
+- [x] `hold_status` gagne `cancelled` par une nouvelle migration ; le type Java
       `net.booksnap.domain.hold.Status` le connaît ; `Status.ACTIVE` reste
       `pending`, `active`.
-- [ ] Le journal de cycle de vie porte un type d'événement `hold_cancelled`,
+- [x] Le journal de cycle de vie porte un type d'événement `hold_cancelled`,
       écrit par le trigger des réservations, avec l'élève figé comme pour
       `hold_expired`.
-- [ ] La modale obtient du backend, avant la confirmation, les élèves dont la
+- [x] La modale obtient du backend, avant la confirmation, les élèves dont la
       réservation serait annulée (contrat choisi au plan, documenté dans un
       `.bru` de `server/API/`).
-- [ ] L'annulation est écrite dans la même transaction que la perte de
+- [x] L'annulation est écrite dans la même transaction que la perte de
       l'emprunt (US-01).
-- [ ] `GET /api/v1/holds?status=cancelled` renvoie les réservations annulées ;
+- [x] `GET /api/v1/holds?status=cancelled` renvoie les réservations annulées ;
       sans `status`, elles sont exclues comme `expired` et `fulfilled`.
-- [ ] Textes de l'interface :
+- [x] Textes de l'interface :
   - paragraphe de la modale, une réservation : « No copy of "{title}" is left
     at {library}: the hold of {First} {Last} will be cancelled. » ;
   - plusieurs réservations : « No copy of "{title}" is left at {library}: the
@@ -274,21 +345,26 @@ And la réservation de Daniel Smith n'est pas "cancelled"
     l'ordre de la file (`created_date`), virgules puis « and » avant le dernier ;
   - pastille et filtre de l'onglet des réservations : « Cancelled » ;
   - historique : « Hold cancelled: {First} {Last} ».
-- [ ] Les règles métier décrivent l'état `cancelled` et sa cause :
+- [x] Le refus d'une réservation sans copie restante est un 409 de la même
+      forme que les refus existants (`HoldRefusedError`), avec un `reason`
+      distinct de `copy_available` et `duplicate_hold`.
+- [x] Texte du refus : « No copy of this book is left at {library}: it cannot
+      be held there. »
+- [x] Les règles métier décrivent l'état `cancelled` et sa cause :
       [règles emprunts §4](../../../business-rules/REGLES-METIER-EMPRUNTS-RESERVATIONS.md#4-réservations-hold)
-      (statuts, cycle de vie) ; le tableau « Hold lifecycle » de
+      (statuts, cycle de vie, règles de création d'une réservation) ; le tableau « Hold lifecycle » de
       `.claude/CLAUDE.md` a une ligne `cancelled`.
-- [ ] Critères permanents :
-  - [ ] Chaque scénario a un test automatisé nommé `US-02: <titre du scénario>`
-  - [ ] Toute la suite passe (`./mvnw -q test` depuis `server/`), et
+- [x] Critères permanents :
+  - [x] Chaque scénario a un test automatisé nommé `US-02: <titre du scénario>`
+  - [x] Toute la suite passe (`./mvnw -q test` depuis `server/`), et
         `npm run test:e2e` dans `web/`
-  - [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
-  - [ ] Un nouvel endpoint a son `.bru` dans `server/API/<Controller>/` ; un
+  - [x] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
+  - [x] Un nouvel endpoint a son `.bru` dans `server/API/<Controller>/` ; un
         contrat modifié met à jour l'existant
-  - [ ] Un changement de schéma est un nouveau `V<n>__….sql` ; aucune migration
+  - [x] Un changement de schéma est un nouveau `V<n>__….sql` ; aucune migration
         appliquée n'est modifiée
-  - [ ] Le backend démarre avec `ddl-auto=validate`
-  - [ ] Commentaires de code en anglais, réduits à ce que le code ne peut pas dire
+  - [x] Le backend démarre avec `ddl-auto=validate`
+  - [x] Commentaires de code en anglais, réduits à ce que le code ne peut pas dire
 
 ---
 
@@ -316,10 +392,15 @@ Preschool.
    livre A, pastille « Cancelled » ; « All Holds » ne les montre plus.
 7. Catalogue, livre A → historique : « Lost while borrowed by Clara Dupont »,
    puis « Hold cancelled: Daniel Smith » et « Hold cancelled: Emma Wilson ».
-8. **Loans** → « Mark as lost » sur l'emprunt du livre B de Clara → la modale
+8. Catalogue, livre A, copies : le menu de la copie perdue de Preschool
+   n'offre pas « Hold a book ».
+9. **Loans** → « Mark as lost » sur l'emprunt du livre B de Clara → la modale
    n'annonce aucune annulation → « Mark as lost » → la réservation du livre B
    de Daniel est toujours « Waiting ».
-9. Livre A, « Update status » sur la copie de Preschool → « Put it back on the
+10. Catalogue, livre B, copies : le menu de la copie perdue offre « Hold a
+    book » (l'autre copie, empruntée par Frank, reste à Preschool) → fermer
+    le menu sans réserver.
+11. Livre A, « Update status » sur la copie de Preschool → « Put it back on the
    shelf? » → confirmer → les réservations de Daniel et d'Emma sont toujours
    « Cancelled ».
 
@@ -347,3 +428,11 @@ Preschool.
   jour, qui ne doit pas se confondre avec celle-ci.
 - **`lifecycle_event` est en ajout seul** : les tests d'intégration qui créent
   réservations et pertes doivent annuler leurs écritures.
+- **Le refus et l'annulation partagent une définition** (« copie non supprimée,
+  pas `lost` »). Deux écritures divergentes de cette règle feraient qu'une
+  bibliothèque où une réservation est annulée l'accepte à nouveau, ou
+  l'inverse.
+- **Le menu calcule « Hold a book » à partir des copies que la table connaît** :
+  pour le bibliothécaire, la liste contient les copies perdues (US-01) ; ne pas
+  confondre « aucune copie `available` » (règle actuelle, qui reste) et « aucune
+  copie restante » (nouvelle) — les deux masquent l'entrée.

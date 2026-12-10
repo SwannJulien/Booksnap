@@ -234,6 +234,26 @@ class HoldTest {
         placeHold(alice, book.p1(), 201);
     }
 
+    @Test
+    @DisplayName("US-02: the API refuses a hold where no copy is left")
+    void apiRefusesAHoldWhereNoCopyIsLeft() throws Exception {
+        Book book = createBook();
+        long[] borrowings = borrowAll(book.p1());
+        json(admin(post("/api/v1/borrowings/" + borrowings[0] + "/lost")), 200);
+        entityManager.flush();
+        entityManager.clear();
+        long daniel = createStudent("Daniel");
+
+        JsonNode error = placeHold(daniel, book.p1(), 409);
+
+        assertThat(error.get("status").asInt()).isEqualTo(409);
+        assertThat(error.get("message").asText())
+                .isEqualTo("No copy of this book is left at Preschool: it cannot be held there.");
+        assertThat(error.get("reason").asText()).isEqualTo("no_copy_left");
+        entityManager.flush();
+        assertThat(holdCount(book.bookId())).isZero();
+    }
+
     private Book createBook() throws Exception {
         String suffix = UUID.randomUUID().toString();
         JsonNode created = json(admin(post("/api/v1/books"))

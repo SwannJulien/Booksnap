@@ -21,6 +21,7 @@ import net.booksnap.exception.dewey.FictionBookHasDeweyCodeException;
 import net.booksnap.exception.hold.BookHasAvailableCopyException;
 import net.booksnap.exception.hold.HoldRefusalReason;
 import net.booksnap.exception.hold.HoldAlreadyExistsException;
+import net.booksnap.exception.hold.NoCopyLeftException;
 import net.booksnap.exception.library.LibraryNameTakenException;
 import net.booksnap.exception.library.LibraryNotFoundException;
 import net.booksnap.exception.user.EmailTakenException;
@@ -325,6 +326,18 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 request.getRequestURI(),
                 HoldRefusalReason.copy_available
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(NoCopyLeftException.class)
+    public ResponseEntity<HoldRefusedError> handleNoCopyLeft(NoCopyLeftException ex, HttpServletRequest request) {
+        HoldRefusedError error = new HoldRefusedError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                HoldRefusalReason.no_copy_left
         );
         return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }

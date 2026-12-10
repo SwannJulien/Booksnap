@@ -11,6 +11,7 @@ import net.booksnap.domain.borrowing.api.dto.CreateBorrowingRequest;
 import net.booksnap.domain.borrowing.api.dto.CreateBorrowingResponse;
 import net.booksnap.domain.borrowing.api.dto.GetBorrowingResponse;
 import net.booksnap.domain.borrowing.api.dto.LostBorrowingResponse;
+import net.booksnap.domain.borrowing.api.dto.LostPreviewResponse;
 import net.booksnap.domain.borrowing.api.dto.ReturnBorrowingResponse;
 import net.booksnap.domain.borrowing.repository.BorrowingRepository;
 import net.booksnap.domain.common.dto.PagedResponse;
@@ -158,7 +159,8 @@ public class BorrowingServiceImpl implements BorrowingService {
 
     /**
      * Closes a loan whose book will not come back. Unlike a return, no hold is promoted:
-     * no copy has become free. The trigger writes the copy's 'lost' and the journal.
+     * no copy has become free. The trigger writes the copy's 'lost' and the journal. When
+     * it was the last copy of the book at its library, the pending queue there is cancelled.
      */
     @Transactional
     public LostBorrowingResponse markBorrowingLost(Long borrowingId) {
@@ -169,11 +171,17 @@ public class BorrowingServiceImpl implements BorrowingService {
             throw new BorrowingClosedException();
         }
 
+        // Two losses of the library's last copies must not each count the other as left.
+        // The lock comes before the write: the trigger locks the lost copy's row, and
+        // locking the others afterwards would let two losses deadlock.
+        Copy copy = borrowing.getCopy();
+        copyRepository.lockByBookIdAndLibraryId(copy.getBook().getId(), copy.getLibrary().getId());
+
         borrowing.setStatus(Status.lost);
         borrowingRepository.saveAndFlush(borrowing);
 
-        Copy copy = borrowing.getCopy();
         entityManager.refresh(copy);
+        holdService.cancelHoldsLeftWithoutCopy(copy);
 
         return new LostBorrowingResponse(
                 borrowing.getId(),
@@ -183,6 +191,29 @@ public class BorrowingServiceImpl implements BorrowingService {
                 LocalDate.now(),
                 copy.getStatus()
         );
+    }
+
+    /**
+     * What marking the loan as lost would cancel, without writing anything. A loan that is
+     * already closed announces nothing: the confirmation itself is what answers 409.
+     */
+    @Transactional(readOnly = true)
+    public LostPreviewResponse previewBorrowingLost(Long borrowingId) {
+        Borrowing borrowing = borrowingRepository.findById(borrowingId)
+                .orElseThrow(() -> new BorrowingNotFoundException(borrowingId));
+        Copy copy = borrowing.getCopy();
+
+        List<LostPreviewResponse.HoldToCancel> holdsToCancel = !Status.ACTIVE.contains(borrowing.getStatus())
+                ? List.of()
+                : holdService.findHoldsLeftWithoutCopy(copy).stream()
+                        .map(hold -> new LostPreviewResponse.HoldToCancel(
+                                hold.getId(),
+                                hold.getUser().getId(),
+                                hold.getUser().getFirstName(),
+                                hold.getUser().getLastName()))
+                        .toList();
+
+        return new LostPreviewResponse(copy.getLibrary().getName(), holdsToCancel);
     }
 
     // Read-only transaction: the copy status and the hold read against it have to agree

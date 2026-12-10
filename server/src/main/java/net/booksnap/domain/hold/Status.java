@@ -8,7 +8,8 @@ public enum Status {
     // A copy has been set aside, waiting to be collected by end_date
     active,
     expired,
-    fulfilled;
+    fulfilled,
+    cancelled;
 
     public static final List<Status> ACTIVE = List.of(pending, active);
 }

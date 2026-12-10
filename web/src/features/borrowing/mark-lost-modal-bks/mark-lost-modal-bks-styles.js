@@ -18,6 +18,10 @@ export const markLostModalBksStyles = css`
     color: var(--clr-text-muted);
   }
 
+  .cancel-notice {
+    margin-top: 1rem;
+  }
+
   .error {
     color: var(--clr-warning);
   }

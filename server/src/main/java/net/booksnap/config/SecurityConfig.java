@@ -171,7 +171,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/copies/*").hasRole(ADMIN)
 
                 // --- Borrowings ----------------------------------------------------------
-                // All five are desk operations. There is no "my borrowings" endpoint yet
+                // All six are desk operations. There is no "my borrowings" endpoint yet
                 // (access rules §7 item 3), so nothing here is open to a student: GET
                 // /borrowings lists the whole school, and GET /borrowings/{copyId} names
                 // whoever is holding that copy.
@@ -180,6 +180,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/borrowings").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/borrowings/*/return").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/borrowings/*/lost").hasAnyRole(LIBRARIAN, ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/v1/borrowings/*/lost-preview").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Holds ---------------------------------------------------------------
                 .requestMatchers(HttpMethod.POST, "/api/v1/holds").authenticated()

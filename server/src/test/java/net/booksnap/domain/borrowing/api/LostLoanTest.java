@@ -48,6 +48,7 @@ class LostLoanTest {
     private static final String STUDENT = "student@booksnap.net";
     private static final long ABSENT_ID = 999999999L;
     private static final String ALREADY_CLOSED = "This loan is already closed.";
+    private static final String LAST_NAME = "Dupont";
 
     private record Book(long bookId, long copyId, String title, String code) {}
 
@@ -330,6 +331,284 @@ class LostLoanTest {
         assertThat(copyStatus(book.copyId())).isEqualTo("borrowed");
     }
 
+    @Test
+    @DisplayName("US-02: another copy stays at the library, nothing is cancelled (borrowed by another student)")
+    void anotherBorrowedCopyKeepsTheHoldPending() throws Exception {
+        Book book = createBook();
+        long second = addCopy(book.bookId());
+        Loan clara = borrow(book.copyId());
+        borrow(second);
+        long hold = insertPendingHold(book.bookId(), createStudent().userId());
+
+        assertThat(holdsToCancel(clara)).isEmpty();
+        markLost(clara);
+
+        assertThat(holdRow(hold).get("status")).isEqualTo("pending");
+    }
+
+    @Test
+    @DisplayName("US-02: another copy stays at the library, nothing is cancelled (damaged, on the shelf)")
+    void anotherDamagedCopyKeepsTheHoldPending() throws Exception {
+        Book book = createBook();
+        long second = addCopy(book.bookId());
+        entityManager.flush();
+        jdbcTemplate.update("UPDATE copy SET status = 'damaged' WHERE id = ?", second);
+        entityManager.clear();
+        Loan clara = borrow(book.copyId());
+        long hold = insertPendingHold(book.bookId(), createStudent().userId());
+
+        assertThat(holdsToCancel(clara)).isEmpty();
+        markLost(clara);
+
+        assertThat(holdRow(hold).get("status")).isEqualTo("pending");
+    }
+
+    @Test
+    @DisplayName("US-02: another copy stays at the library, nothing is cancelled (on hold for an active hold)")
+    void anotherOnHoldCopyKeepsTheHoldPending() throws Exception {
+        Book book = createBook();
+        long second = addCopy(book.bookId());
+        Loan clara = borrow(book.copyId());
+        insertActiveHold(book.bookId(), second, createStudent().userId());
+        afterWrite();
+        assertThat(copyStatus(second)).isEqualTo("on_hold");
+        long hold = insertPendingHold(book.bookId(), createStudent().userId());
+
+        assertThat(holdsToCancel(clara)).isEmpty();
+        markLost(clara);
+
+        assertThat(holdRow(hold).get("status")).isEqualTo("pending");
+    }
+
+    @Test
+    @DisplayName("US-02: a copy in another library does not prevent the cancellation")
+    void copyInAnotherLibraryDoesNotPreventTheCancellation() throws Exception {
+        Book book = createBook();
+        addCopy(book.bookId(), primaryId());
+        Loan clara = borrow(book.copyId());
+        long hold = insertPendingHold(book.bookId(), createStudent().userId());
+
+        markLost(clara);
+
+        assertThat(holdRow(hold).get("status")).isEqualTo("cancelled");
+    }
+
+    @Test
+    @DisplayName("US-02: the holds of other libraries are not touched")
+    void holdsOfOtherLibrariesAreNotTouched() throws Exception {
+        Book book = createBook();
+        long primaryCopy = addCopy(book.bookId(), primaryId());
+        Loan clara = borrow(book.copyId());
+        borrow(primaryCopy);
+        long hold = insertPendingHold(book.bookId(), primaryId(), createStudent().userId());
+
+        assertThat(holdsToCancel(clara)).isEmpty();
+        markLost(clara);
+
+        assertThat(holdRow(hold).get("status")).isEqualTo("pending");
+    }
+
+    @Test
+    @DisplayName("US-02: the active hold of another copy is not touched")
+    void activeHoldOfAnotherCopyIsNotTouched() throws Exception {
+        Book book = createBook();
+        long second = addCopy(book.bookId());
+        Loan clara = borrow(book.copyId());
+        long hold = insertActiveHold(book.bookId(), second, createStudent().userId());
+        afterWrite();
+
+        markLost(clara);
+
+        Map<String, Object> row = holdRow(hold);
+        assertThat(row.get("status")).isEqualTo("active");
+        assertThat(((Number) row.get("copy_id")).longValue()).isEqualTo(second);
+    }
+
+    @Test
+    @DisplayName("US-02: a hold placed during the confirmation is cancelled too")
+    void holdPlacedDuringTheConfirmationIsCancelledToo() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        assertThat(holdsToCancel(clara)).isEmpty();
+        long emma = createStudent().userId();
+        long hold = json(admin(post("/api/v1/holds"))
+                .content("{\"copyId\": %d, \"userId\": %d}".formatted(book.copyId(), emma)), 201)
+                .get("id").asLong();
+        afterWrite();
+
+        markLost(clara);
+
+        assertThat(holdRow(hold).get("status")).isEqualTo("cancelled");
+    }
+
+    @Test
+    @DisplayName("US-02: a copy that is found does not restore the cancelled holds")
+    void foundCopyDoesNotRestoreTheCancelledHolds() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        long hold = insertPendingHold(book.bookId(), createStudent().userId());
+        markLost(clara);
+
+        mockMvc.perform(as(put("/api/v1/copies/" + book.copyId()), LIBRARIAN, "LIBRARIAN")
+                        .content("{\"status\": \"available\"}"))
+                .andExpect(status().is2xxSuccessful());
+        afterWrite();
+
+        assertThat(copyStatus(book.copyId())).isEqualTo("available");
+        assertThat(holdRow(hold).get("status")).isEqualTo("cancelled");
+    }
+
+    @Test
+    @DisplayName("US-02: the student whose hold was cancelled can hold again")
+    void studentWhoseHoldWasCancelledCanHoldAgain() throws Exception {
+        Book book = createBook();
+        long primaryCopy = addCopy(book.bookId(), primaryId());
+        Loan clara = borrow(book.copyId());
+        borrow(primaryCopy);
+        Student daniel = createStudent();
+        long cancelled = insertPendingHold(book.bookId(), daniel.userId());
+        markLost(clara);
+        assertThat(holdRow(cancelled).get("status")).isEqualTo("cancelled");
+
+        JsonNode hold = json(admin(post("/api/v1/holds"))
+                .content("{\"copyId\": %d, \"userId\": %d}".formatted(primaryCopy, daniel.userId())), 201);
+
+        assertThat(hold.get("status").asText()).isEqualTo("pending");
+        afterWrite();
+        long holdLibrary = jdbcTemplate.queryForObject(
+                "SELECT library_id FROM hold WHERE id = ?", Long.class, hold.get("id").asLong());
+        assertThat(holdLibrary).isEqualTo(primaryId());
+    }
+
+    @Test
+    @DisplayName("US-02: the API refuses to mark the loss, no hold is cancelled")
+    void apiRefusesToMarkTheLossAndCancelsNoHold() throws Exception {
+        Book book = createBook();
+        Loan loan = borrow(book.copyId());
+        long hold = insertPendingHold(book.bookId(), createStudent().userId());
+        json(admin(post("/api/v1/borrowings/" + loan.id() + "/return")), 200);
+        afterWrite();
+
+        json(admin(post("/api/v1/borrowings/" + loan.id() + "/lost")), 409);
+
+        entityManager.flush();
+        assertThat(holdRow(hold).get("status")).isNotEqualTo("cancelled");
+    }
+
+    @Test
+    @DisplayName("US-02: cancelled holds are listed by status and left out of the default list")
+    void cancelledHoldsAreListedByStatusAndLeftOutOfTheDefaultList() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        Student daniel = createStudent();
+        long hold = insertPendingHold(book.bookId(), daniel.userId());
+        JsonNode before = json(admin(get("/api/v1/holds").param("q", daniel.firstName())), 200);
+        assertThat(holdIds(before)).containsExactly(hold);
+
+        markLost(clara);
+
+        JsonNode defaultList = json(admin(get("/api/v1/holds").param("q", daniel.firstName())), 200);
+        assertThat(defaultList.get("data")).isEmpty();
+        JsonNode cancelled = json(admin(get("/api/v1/holds")
+                .param("status", "cancelled").param("q", daniel.firstName())), 200);
+        assertThat(cancelled.get("data")).hasSize(1);
+        JsonNode listed = cancelled.get("data").get(0);
+        assertThat(listed.get("id").asLong()).isEqualTo(hold);
+        assertThat(listed.get("status").asText()).isEqualTo("cancelled");
+        assertThat(listed.get("book").get("id").asLong()).isEqualTo(book.bookId());
+        assertThat(listed.get("user").get("id").asLong()).isEqualTo(daniel.userId());
+    }
+
+    @Test
+    @DisplayName("US-02: the book history lists the hold cancellation after the loss")
+    void bookHistoryListsTheHoldCancellationAfterTheLoss() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        Student daniel = createStudent();
+        Student emma = createStudent();
+        insertQueuedHold(book.bookId(), daniel.userId(), 2);
+        insertQueuedHold(book.bookId(), emma.userId(), 1);
+
+        markLost(clara);
+
+        List<Map<String, Object>> journal = jdbcTemplate.queryForList(
+                "SELECT book_id, copy_id, student_id, student_first_name, student_last_name "
+                        + "FROM lifecycle_event WHERE type::text = 'hold_cancelled' AND book_id = ?",
+                book.bookId());
+        assertThat(journal).hasSize(2);
+        assertThat(journal).allSatisfy(event -> {
+            assertThat(((Number) event.get("book_id")).longValue()).isEqualTo(book.bookId());
+            assertThat(event.get("copy_id")).isNull();
+            assertThat(event.get("student_last_name")).isEqualTo(LAST_NAME);
+        });
+        assertThat(journal).extracting(event -> event.get("student_first_name"))
+                .containsExactlyInAnyOrder(daniel.firstName(), emma.firstName());
+
+        JsonNode history = json(as(get("/api/v1/books/" + book.bookId() + "/history"), LIBRARIAN, "LIBRARIAN"), 200);
+        List<String> types = new ArrayList<>();
+        history.get("data").forEach(event -> types.add(event.get("type").asText()));
+        int lost = types.indexOf("lost");
+        assertThat(lost).isNotNegative();
+        assertThat(types.stream().filter("hold_cancelled"::equals)).hasSize(2);
+        assertThat(types.indexOf("hold_cancelled")).isGreaterThan(lost);
+        List<JsonNode> cancellations = eventsOfType(history, "hold_cancelled");
+        assertThat(cancellations).extracting(event -> event.get("student").get("firstName").asText())
+                .containsExactlyInAnyOrder(daniel.firstName(), emma.firstName());
+        assertThat(cancellations).allSatisfy(event -> {
+            assertThat(event.get("student").get("lastName").asText()).isEqualTo(LAST_NAME);
+            assertThat(event.get("copy") == null || event.get("copy").isNull()).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("US-02: the preview names the library and the holds to cancel in queue order")
+    void previewNamesTheLibraryAndTheHoldsToCancelInQueueOrder() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        Student daniel = createStudent();
+        Student emma = createStudent();
+        Student frank = createStudent();
+        long frankHold = insertQueuedHold(book.bookId(), frank.userId(), 1);
+        long danielHold = insertQueuedHold(book.bookId(), daniel.userId(), 3);
+        long emmaHold = insertQueuedHold(book.bookId(), emma.userId(), 2);
+
+        JsonNode preview = json(as(get("/api/v1/borrowings/" + clara.id() + "/lost-preview"), LIBRARIAN, "LIBRARIAN"), 200);
+
+        assertThat(preview.get("libraryName").asText()).isEqualTo("Preschool");
+        JsonNode holds = preview.get("holdsToCancel");
+        assertThat(holds).hasSize(3);
+        assertThat(holds.get(0).get("holdId").asLong()).isEqualTo(danielHold);
+        assertThat(holds.get(1).get("holdId").asLong()).isEqualTo(emmaHold);
+        assertThat(holds.get(2).get("holdId").asLong()).isEqualTo(frankHold);
+        assertThat(holds.get(0).get("userId").asLong()).isEqualTo(daniel.userId());
+        assertThat(holds.get(0).get("firstName").asText()).isEqualTo(daniel.firstName());
+        assertThat(holds.get(0).get("lastName").asText()).isEqualTo(LAST_NAME);
+    }
+
+    @Test
+    @DisplayName("US-02: the preview of a loan that is already closed announces nothing")
+    void previewOfAClosedLoanAnnouncesNothing() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        markLost(clara);
+        insertPendingHold(book.bookId(), createStudent().userId());
+
+        assertThat(holdsToCancel(clara)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("US-02: the preview of an unknown loan")
+    void previewOfAnUnknownLoan() throws Exception {
+        Book book = createBook();
+        Loan clara = borrow(book.copyId());
+        holdsToCancel(clara);
+
+        JsonNode error = json(as(get("/api/v1/borrowings/" + ABSENT_ID + "/lost-preview"), LIBRARIAN, "LIBRARIAN"), 404);
+
+        assertThat(error.get("status").asInt()).isEqualTo(404);
+        assertThat(error.get("message").asText()).isNotBlank();
+    }
+
     private Book createBook() throws Exception {
         String suffix = UUID.randomUUID().toString();
         String title = "US01 lost " + suffix;
@@ -343,10 +622,14 @@ class LostLoanTest {
     }
 
     private long addCopy(long bookId) throws Exception {
+        return addCopy(bookId, preschoolId());
+    }
+
+    private long addCopy(long bookId, long libraryId) throws Exception {
         return json(admin(post("/api/v1/copies"))
                 .content("""
                         {"bookId": %d, "libraryId": %d, "sectionName": "Fiction", "status": "available"}
-                        """.formatted(bookId, preschoolId())), 201).get("copyId").asLong();
+                        """.formatted(bookId, libraryId)), 201).get("copyId").asLong();
     }
 
     private record Student(long userId, String firstName) {}
@@ -355,7 +638,7 @@ class LostLoanTest {
         String firstName = "Lost" + UUID.randomUUID().toString().substring(0, 8);
         long id = jdbcTemplate.queryForObject(
                 "INSERT INTO users (first_name, last_name, email) VALUES (?, ?, ?) RETURNING id",
-                Long.class, firstName, "Dupont", "us01-" + UUID.randomUUID() + "@example.com");
+                Long.class, firstName, LAST_NAME, "us01-" + UUID.randomUUID() + "@example.com");
         return new Student(id, firstName);
     }
 
@@ -387,9 +670,42 @@ class LostLoanTest {
     }
 
     private long insertPendingHold(long bookId, long userId) {
+        return insertPendingHold(bookId, preschoolId(), userId);
+    }
+
+    private long insertPendingHold(long bookId, long libraryId, long userId) {
         return jdbcTemplate.queryForObject(
                 "INSERT INTO hold (book_id, library_id, user_id, status) VALUES (?, ?, ?, 'pending') RETURNING id",
-                Long.class, bookId, preschoolId(), userId);
+                Long.class, bookId, libraryId, userId);
+    }
+
+    private long insertQueuedHold(long bookId, long userId, int hoursAgo) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO hold (book_id, library_id, user_id, status, created_date) "
+                        + "VALUES (?, ?, ?, 'pending', now() - (? * interval '1 hour')) RETURNING id",
+                Long.class, bookId, preschoolId(), userId, hoursAgo);
+    }
+
+    private long insertActiveHold(long bookId, long copyId, long userId) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO hold (book_id, library_id, user_id, copy_id, status, start_date, end_date) "
+                        + "VALUES (?, ?, ?, ?, 'active', current_date, current_date + 7) RETURNING id",
+                Long.class, bookId, preschoolId(), userId, copyId);
+    }
+
+    private JsonNode holdsToCancel(Loan loan) throws Exception {
+        return json(as(get("/api/v1/borrowings/" + loan.id() + "/lost-preview"), LIBRARIAN, "LIBRARIAN"), 200)
+                .get("holdsToCancel");
+    }
+
+    private static List<Long> holdIds(JsonNode holds) {
+        List<Long> ids = new ArrayList<>();
+        holds.get("data").forEach(hold -> ids.add(hold.get("id").asLong()));
+        return ids;
+    }
+
+    private long primaryId() {
+        return jdbcTemplate.queryForObject("SELECT id FROM library WHERE name = 'Primary'", Long.class);
     }
 
     private Map<String, Object> holdRow(long holdId) {

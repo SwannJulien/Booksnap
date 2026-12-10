@@ -127,6 +127,8 @@ class LifecycleHistoryTest {
     @DisplayName("US-05: a found copy stays visible when a hold is waiting for it")
     void foundCopyStaysVisibleWhenAHoldWaits() throws Exception {
         BookFixture book = scenario.createBook("US05 found under hold");
+        CopyFixture second = scenario.addCopy(book.bookId());
+        scenario.borrow(scenario.createStudent("Emma", "Wilson"), second.copyId());
         scenario.setCopyStatus(book.copyId(), "lost");
         long studentId = scenario.createStudent("Clara", "Dupont");
         scenario.placeHold(studentId, book.copyId());

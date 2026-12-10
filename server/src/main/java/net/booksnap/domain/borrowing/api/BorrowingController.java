@@ -8,6 +8,7 @@ import net.booksnap.domain.borrowing.api.dto.CreateBorrowingRequest;
 import net.booksnap.domain.borrowing.api.dto.CreateBorrowingResponse;
 import net.booksnap.domain.borrowing.api.dto.GetBorrowingResponse;
 import net.booksnap.domain.borrowing.api.dto.LostBorrowingResponse;
+import net.booksnap.domain.borrowing.api.dto.LostPreviewResponse;
 import net.booksnap.domain.borrowing.api.dto.ReturnBorrowingResponse;
 import net.booksnap.domain.borrowing.service.BorrowingService;
 import net.booksnap.domain.common.dto.PagedResponse;
@@ -43,6 +44,11 @@ public class BorrowingController {
     @PostMapping("/{borrowingId}/lost")
     public LostBorrowingResponse markBorrowingLost(@PathVariable Long borrowingId) {
         return borrowingService.markBorrowingLost(borrowingId);
+    }
+
+    @GetMapping("/{borrowingId}/lost-preview")
+    public LostPreviewResponse previewBorrowingLost(@PathVariable Long borrowingId) {
+        return borrowingService.previewBorrowingLost(borrowingId);
     }
 
     @GetMapping

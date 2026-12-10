@@ -204,15 +204,12 @@ test('US-01: see deactivated accounts', async ({ page }) => {
 });
 
 test('US-01: the list is paginated', async ({ page }) => {
-  const total = 25;
   const active = Number(
     queryE2eDb('SELECT count(*) FROM users WHERE is_active = true'),
   );
-  if (active > total) {
-    throw new Error(
-      `${active} active accounts already exist, expected at most ${total}`,
-    );
-  }
+  // Other spec files leave their students active, so the total is padded up to the
+  // next count that ends on a partial page of 5, rather than fixed at 25.
+  const total = Math.max(25, Math.ceil((active - 5) / 10) * 10 + 5);
   const values = Array.from(
     { length: total - active },
     (_, index) =>
@@ -231,13 +228,25 @@ test('US-01: the list is paginated', async ({ page }) => {
   await expect(accountRows(page)).toHaveCount(10);
   await expect(next).toBeEnabled();
 
-  await next.click();
-  await expect(pagination).toContainText('Showing 11 to 20 of 25 results');
-  await expect(accountRows(page)).toHaveCount(10);
-  await expect(next).toBeEnabled();
+  const fullPagesAfterFirst = (total - 15) / 10;
+  await Array.from({ length: fullPagesAfterFirst }).reduce(
+    async (previous, _, index) => {
+      await previous;
+      const from = 11 + index * 10;
+      await next.click();
+      await expect(pagination).toContainText(
+        `Showing ${from} to ${from + 9} of ${total} results`,
+      );
+      await expect(accountRows(page)).toHaveCount(10);
+      await expect(next).toBeEnabled();
+    },
+    Promise.resolve(),
+  );
 
   await next.click();
-  await expect(pagination).toContainText('Showing 21 to 25 of 25 results');
+  await expect(pagination).toContainText(
+    `Showing ${total - 4} to ${total} of ${total} results`,
+  );
   await expect(accountRows(page)).toHaveCount(5);
   await expect(next).toBeDisabled();
 });
