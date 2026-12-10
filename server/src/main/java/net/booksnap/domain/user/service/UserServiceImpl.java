@@ -5,17 +5,23 @@ import net.booksnap.domain.auth.AuthIdentity;
 import net.booksnap.domain.auth.Provider;
 import net.booksnap.domain.auth.repository.AuthIdentityRepository;
 import net.booksnap.domain.auth.service.TemporaryPasswordGenerator;
+import net.booksnap.domain.borrowing.Borrowing;
+import net.booksnap.domain.borrowing.repository.BorrowingRepository;
 import net.booksnap.domain.common.dto.PagedResponse;
+import net.booksnap.domain.hold.repository.HoldRepository;
+import net.booksnap.domain.hold.service.HoldService;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.User;
 import net.booksnap.domain.user.UserStatusFilter;
 import net.booksnap.domain.user.api.dto.ChangeRoleRequest;
 import net.booksnap.domain.user.api.dto.CreateUserRequest;
 import net.booksnap.domain.user.api.dto.CreatedUserResponse;
+import net.booksnap.domain.user.api.dto.DeactivationPreviewResponse;
 import net.booksnap.domain.user.api.dto.UpdateUserRequest;
 import net.booksnap.domain.user.api.dto.UserResponse;
 import net.booksnap.domain.user.repository.UserRepository;
 import net.booksnap.exception.common.BadRequestException;
+import net.booksnap.exception.user.AccountHasLoansInProgressException;
 import net.booksnap.exception.user.EmailTakenException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
@@ -39,15 +45,24 @@ public class UserServiceImpl implements UserService {
     private final AuthIdentityRepository authIdentityRepository;
     private final PasswordEncoder passwordEncoder;
     private final TemporaryPasswordGenerator temporaryPasswordGenerator;
+    private final BorrowingRepository borrowingRepository;
+    private final HoldRepository holdRepository;
+    private final HoldService holdService;
 
     public UserServiceImpl(UserRepository userRepository,
                            AuthIdentityRepository authIdentityRepository,
                            PasswordEncoder passwordEncoder,
-                           TemporaryPasswordGenerator temporaryPasswordGenerator) {
+                           TemporaryPasswordGenerator temporaryPasswordGenerator,
+                           BorrowingRepository borrowingRepository,
+                           HoldRepository holdRepository,
+                           HoldService holdService) {
         this.userRepository = userRepository;
         this.authIdentityRepository = authIdentityRepository;
         this.passwordEncoder = passwordEncoder;
         this.temporaryPasswordGenerator = temporaryPasswordGenerator;
+        this.borrowingRepository = borrowingRepository;
+        this.holdRepository = holdRepository;
+        this.holdService = holdService;
     }
 
     @Override
@@ -145,6 +160,57 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
+    public UserResponse deactivate(Long id) {
+        // Locked before the loans are checked: a loan committed in between would otherwise pass
+        User user = userRepository.findByIdForUpdate(id).orElseThrow(() -> new UserNotFoundException(id));
+        if (user.isDeactivated()) {
+            return toResponse(user);
+        }
+        if (borrowingRepository.existsByUserIdAndStatusIn(id, net.booksnap.domain.borrowing.Status.ACTIVE)) {
+            throw new AccountHasLoansInProgressException();
+        }
+
+        user.setIsActive(false);
+        User saved = userRepository.saveAndFlush(user);
+        int expiredHolds = holdService.expireAllOf(id);
+
+        log.info("Account {} deactivated, {} holds expired", id, expiredHolds);
+        return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse reactivate(Long id) {
+        User user = userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
+        if (!user.isDeactivated()) {
+            return toResponse(user);
+        }
+
+        user.setIsActive(true);
+        User saved = userRepository.saveAndFlush(user);
+
+        log.info("Account {} reactivated", id);
+        return toResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DeactivationPreviewResponse getDeactivationPreview(Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new UserNotFoundException(id);
+        }
+        List<DeactivationPreviewResponse.LoanInProgress> loans = borrowingRepository
+                .findByUserIdAndStatusInOrderByEndDateAsc(id, net.booksnap.domain.borrowing.Status.ACTIVE)
+                .stream()
+                .map(UserServiceImpl::toLoanInProgress)
+                .toList();
+        long holdsToExpire = holdRepository.countByUserIdAndStatusIn(
+                id, List.of(net.booksnap.domain.hold.Status.pending, net.booksnap.domain.hold.Status.active));
+        return new DeactivationPreviewResponse(loans, holdsToExpire);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<String> getHouses() {
         return userRepository.findDistinctHouses();
@@ -152,6 +218,15 @@ public class UserServiceImpl implements UserService {
 
     private UserResponse toResponse(User user) {
         return UserResponse.from(user, authIdentityRepository.existsByUserIdAndProvider(user.getId(), Provider.local));
+    }
+
+    private static DeactivationPreviewResponse.LoanInProgress toLoanInProgress(Borrowing borrowing) {
+        return new DeactivationPreviewResponse.LoanInProgress(
+                borrowing.getId(),
+                borrowing.getCopy().getBook().getTitle(),
+                borrowing.getCopy().getIdentificationCode(),
+                borrowing.getEndDate(),
+                borrowing.getStatus() == net.booksnap.domain.borrowing.Status.overdue);
     }
 
     private static User newUser(CreateUserRequest request) {

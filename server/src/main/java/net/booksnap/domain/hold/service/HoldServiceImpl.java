@@ -20,6 +20,7 @@ import net.booksnap.exception.copy.CopyNotFoundException;
 import net.booksnap.exception.hold.BookHasAvailableCopyException;
 import net.booksnap.exception.hold.HoldAlreadyExistsException;
 import net.booksnap.exception.hold.NoCopyLeftException;
+import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -61,8 +62,11 @@ public class HoldServiceImpl implements HoldService {
         Copy copy = copyRepository.findByIdAndDeletedAtIsNull(createHoldRequest.copyId())
                 .orElseThrow(() -> new CopyNotFoundException(createHoldRequest.copyId()));
 
-        User user = userRepository.findById(createHoldRequest.userId())
+        User user = userRepository.findByIdForShare(createHoldRequest.userId())
                 .orElseThrow(() -> new UserNotFoundException(createHoldRequest.userId()));
+        if (user.isDeactivated()) {
+            throw new AccountDeactivatedException();
+        }
 
         Book book = copy.getBook();
         Library library = copy.getLibrary();
@@ -184,6 +188,37 @@ public class HoldServiceImpl implements HoldService {
         entityManager.refresh(copy);
         promoteNextPendingHold(copy);
         return true;
+    }
+
+    /**
+     * Expires every pending and active hold of an account that is being deactivated. Runs inside
+     * the deactivation's transaction: no hold may lapse for a deactivation that rolls back.
+     * Pending holds go first, in one flush, since they hold no copy. Each active one then goes
+     * through #expireHold, so its copy is freed and promoted before the next is touched.
+     *
+     * @return how many holds expired
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int expireAllOf(Long userId) {
+        List<Hold> holds = holdRepository.findByUserIdAndStatusInOrderByCreatedDateAsc(
+                userId, List.of(Status.pending, Status.active));
+        // Re-read once locked: a hold promoted by a concurrent return must be expired as the
+        // active hold it now is. Saving it as a stale 'pending' would clear its copy_id and
+        // leave the copy on hold for nobody.
+        holds.forEach(entityManager::refresh);
+
+        List<Hold> pending = holds.stream().filter(hold -> hold.getStatus() == Status.pending).toList();
+        pending.forEach(hold -> hold.setStatus(Status.expired));
+        holdRepository.saveAllAndFlush(pending);
+
+        long expiredActive = holds.stream()
+                .filter(hold -> hold.getStatus() == Status.active)
+                .filter(hold -> expireHold(hold.getId()))
+                .count();
+
+        int expired = pending.size() + (int) expiredActive;
+        log.info("{} holds of user {} expired on deactivation", expired, userId);
+        return expired;
     }
 
     @Transactional(readOnly = true)

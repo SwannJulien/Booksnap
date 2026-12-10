@@ -1,0 +1,23 @@
+meta {
+  name: getDeactivationPreview
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{vipa}}/api/v1/users/1/deactivation-preview
+  body: none
+  auth: inherit
+}
+
+docs {
+  admin only. What deactivating the account would run into, read by the confirmation.
+  200 returns { loansInProgress: [{ borrowingId, title, identificationCode, endDate, late }], holdsToExpire }.
+  loansInProgress are the "borrowed" and "overdue" loans, earliest due first; any of them refuses the
+  deactivation. holdsToExpire counts the "pending" and "active" holds. 404 when the id is unknown.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

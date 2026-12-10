@@ -26,6 +26,7 @@ import net.booksnap.exception.borrowing.BorrowingClosedException;
 import net.booksnap.exception.borrowing.BorrowingNotFoundException;
 import net.booksnap.exception.copy.CopyNotAvailableException;
 import net.booksnap.exception.copy.CopyNotFoundException;
+import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -67,8 +68,11 @@ public class BorrowingServiceImpl implements BorrowingService {
         Copy copy = copyRepository.findByIdAndDeletedAtIsNull(createBorrowingRequest.copyId())
                 .orElseThrow(() -> new CopyNotFoundException(createBorrowingRequest.copyId()));
 
-        User user = userRepository.findById(createBorrowingRequest.userId())
+        User user = userRepository.findByIdForShare(createBorrowingRequest.userId())
                 .orElseThrow(() -> new UserNotFoundException(createBorrowingRequest.userId()));
+        if (user.isDeactivated()) {
+            throw new AccountDeactivatedException();
+        }
 
         // A copy kept on hold is off-limits to everyone except the student it is held
         // for; them borrowing it is what fulfills the hold.

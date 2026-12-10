@@ -9,6 +9,7 @@ import net.booksnap.domain.user.UserStatusFilter;
 import net.booksnap.domain.user.api.dto.ChangeRoleRequest;
 import net.booksnap.domain.user.api.dto.CreateUserRequest;
 import net.booksnap.domain.user.api.dto.CreatedUserResponse;
+import net.booksnap.domain.user.api.dto.DeactivationPreviewResponse;
 import net.booksnap.domain.user.api.dto.UpdateUserRequest;
 import net.booksnap.domain.user.api.dto.UserResponse;
 import net.booksnap.domain.user.api.dto.UserSearchResponse;
@@ -86,6 +87,28 @@ public class UserController {
             sessionInvalidator.invalidateAllOf(id);
         }
         return change.account();
+    }
+
+    @PostMapping("/{id}/deactivate")
+    public UserResponse deactivate(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser caller) {
+        if (caller != null && caller.getId().equals(id)) {
+            throw new OwnAccountActionRefusedException("You cannot deactivate your own account.");
+        }
+        UserResponse account = userService.deactivate(id);
+        // Closed once the service has committed, and even when the account was already
+        // deactivated: that also signs out a session opened before is_active was cleared by hand.
+        sessionInvalidator.invalidateAllOf(id);
+        return account;
+    }
+
+    @PostMapping("/{id}/reactivate")
+    public UserResponse reactivate(@PathVariable Long id) {
+        return userService.reactivate(id);
+    }
+
+    @GetMapping("/{id}/deactivation-preview")
+    public DeactivationPreviewResponse getDeactivationPreview(@PathVariable Long id) {
+        return userService.getDeactivationPreview(id);
     }
 
     @GetMapping("/houses")

@@ -21,6 +21,8 @@ public interface HoldService {
 
     boolean expireHold(Long holdId);
 
+    int expireAllOf(Long userId);
+
     List<Hold> findHoldsLeftWithoutCopy(Copy lostCopy);
 
     List<Long> cancelHoldsLeftWithoutCopy(Copy lostCopy);

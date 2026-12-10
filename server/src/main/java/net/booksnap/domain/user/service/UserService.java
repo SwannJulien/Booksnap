@@ -6,6 +6,7 @@ import net.booksnap.domain.user.UserStatusFilter;
 import net.booksnap.domain.user.api.dto.ChangeRoleRequest;
 import net.booksnap.domain.user.api.dto.CreateUserRequest;
 import net.booksnap.domain.user.api.dto.CreatedUserResponse;
+import net.booksnap.domain.user.api.dto.DeactivationPreviewResponse;
 import net.booksnap.domain.user.api.dto.UpdateUserRequest;
 import net.booksnap.domain.user.api.dto.UserResponse;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,12 @@ public interface UserService {
     AccountUpdate updateUser(Long id, UpdateUserRequest request);
 
     RoleChange changeRole(Long id, ChangeRoleRequest request);
+
+    UserResponse deactivate(Long id);
+
+    UserResponse reactivate(Long id);
+
+    DeactivationPreviewResponse getDeactivationPreview(Long id);
 
     List<String> getHouses();
 }

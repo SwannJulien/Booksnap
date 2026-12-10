@@ -118,3 +118,60 @@ export async function getHouses() {
 
   return response.json();
 }
+
+// Returns { loansInProgress: [{ borrowingId, title, identificationCode, endDate, late }], holdsToExpire }.
+// Any loan in progress refuses the deactivation.
+export async function getDeactivationPreview(id) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.USERS}/${id}/deactivation-preview`,
+  );
+
+  if (!response.ok) {
+    const error = new Error(
+      `Failed to preview the deactivation: ${response.status}`,
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}
+
+// Resolves to the updated account. Closes the account's sessions and expires its holds.
+// A 409 means the account has loans in progress.
+export async function deactivateUser(id) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.USERS}/${id}/deactivate`,
+    { method: 'POST' },
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(
+      errorData.message || `Failed to deactivate account: ${response.status}`,
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}
+
+// Resolves to the updated account. Expired holds are not restored.
+export async function reactivateUser(id) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.USERS}/${id}/reactivate`,
+    { method: 'POST' },
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(
+      errorData.message || `Failed to reactivate account: ${response.status}`,
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}

@@ -164,3 +164,19 @@
   `server/src/main/java/net/booksnap/domain/user/service/UserServiceImpl.java`, `AuthIdentityRepository` (`existsByUserIdAndProvider`).
   Found: build US-04, 2026-11-01. Affects: US-05 (`deactivate` / `reactivate` renvoient un compte) : passer par `toResponse`, sans quoi `hasPassword` serait
   faux ; une nouvelle liste de comptes doit grouper la requête comme `getUsers`, pas la faire par ligne.
+
+- **`archive-view.spec.js` laisse deux emprunts `borrowed` de Clara Dupont dans `booksnap_e2e`, et il passe avant les specs de « Users ».**
+  `web/test/e2e/archive-view.spec.js` (`borrow(admin, second.copyId)` l. 349, `borrow(admin, created.copyId)` l. 487, jamais rendus ;
+  `borrow` prête à `clara()`, `web/test/e2e/support/lifecycle-fixtures.js`).
+  Found: plan US-05, 2026-12-10. Affects: tout test e2e qui suppose Clara sans emprunt en cours (désactivation US-05) doit clore ses
+  emprunts `borrowed`/`overdue` en `beforeEach`.
+
+- **Insérer un `borrowing` ou un `hold` ne verrouille la ligne `users` qu'en `FOR KEY SHARE` (clé étrangère), ce qui ne bloque pas une mise à jour de `is_active`.**
+  `BorrowingServiceImpl.createBorrowing`, `HoldServiceImpl.createHold` (lecture de l'élève par `userRepository.findById`, sans verrou) ;
+  `\d borrowing`, `\d hold` (`…_user_id_fkey`).
+  Found: plan US-05, 2026-12-10. Affects: toute règle « refuser un prêt ou une réservation selon l'état du compte » (désactivation US-05,
+  suspension datée `suspended_until`) : sans `FOR SHARE` explicite sur le compte, un prêt et un changement d'état simultanés valident tous les deux.
+
+- **Un `@Lock` posé sur une requête dérivée qui passe par une association (`HoldRepository.findByUserIdAndStatusInOrderByCreatedDateAsc`) est appliqué par Hibernate en « follow-on locking » : `SELECT` sans verrou (avec `left join users`), puis un `select id from hold where id=? for update` par ligne. Les entités gardent l'état lu avant le verrou.**
+  Journal de `./mvnw -q test` (requête des réservations du compte sans `for …`, suivie de `select id from hold where id=? for update`) ; à comparer avec `UserRepository.findByIdForUpdate` (`@Query` sans jointure → `for no key update` dans la requête). `Hold` n'a pas `@DynamicUpdate` : enregistrer une `Hold` périmée réécrit aussi `copy_id`, `start_date`, `end_date`.
+  Found: review US-05, 2026-12-10. Affects: tout verrou pessimiste sur `hold` (ou une autre entité) censé faire relire une ligne modifiée en concurrence : écrire la requête en `@Query` sans jointure et vérifier le SQL émis, ou relire les entités après le verrou.

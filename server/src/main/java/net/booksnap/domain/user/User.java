@@ -64,4 +64,8 @@ public class User extends Auditable {
     @Column(name = "genre")
     private String sex;
 
+    // is_active is nullable: a null counts as deactivated, as at sign-in.
+    public boolean isDeactivated() {
+        return !Boolean.TRUE.equals(isActive);
+    }
 }

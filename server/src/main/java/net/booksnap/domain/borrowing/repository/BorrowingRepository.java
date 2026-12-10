@@ -25,6 +25,11 @@ public interface BorrowingRepository extends JpaRepository<Borrowing, Long> {
     @Query("SELECT b FROM Borrowing b WHERE b.id = :id")
     Optional<Borrowing> findByIdForUpdate(@Param("id") Long id);
 
+    boolean existsByUserIdAndStatusIn(Long userId, Collection<Status> statuses);
+
+    @EntityGraph(attributePaths = {"copy", "copy.book"})
+    List<Borrowing> findByUserIdAndStatusInOrderByEndDateAsc(Long userId, Collection<Status> statuses);
+
     Optional<Borrowing> findFirstByCopyIdAndStatusIn(Long copyId, Collection<Status> statuses);
 
     @EntityGraph(attributePaths = {"user", "copy"})

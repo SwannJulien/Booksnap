@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from 'lit';
 import { roleModalBksStyles } from './role-modal-bks-styles.js';
 import { changeUserRole } from '../../../api/user.js';
 import { KEY_STAGES, ROLES } from '../account-options.js';
+import { accountName } from '../account-name.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
 
@@ -41,8 +42,7 @@ export class RoleModalBks extends LitElement {
   }
 
   get _name() {
-    const { firstName, lastName, email } = this.account;
-    return [firstName, lastName].filter(Boolean).join(' ') || email;
+    return accountName(this.account);
   }
 
   get _isChange() {

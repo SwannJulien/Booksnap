@@ -1,0 +1,28 @@
+meta {
+  name: deactivateUser
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{vipa}}/api/v1/users/1/deactivate
+  body: none
+  auth: inherit
+}
+
+headers {
+  X-XSRF-TOKEN: {{csrfToken}}
+}
+
+docs {
+  admin only. Deactivates the account: it can no longer sign in, borrow or hold, every session of it is
+  closed, and its "pending" and "active" holds expire (a copy set aside goes to the next in the queue).
+  200 returns the account. 403 when the account is the caller's own ("You cannot deactivate your own account.").
+  404 when the id is unknown. 409 "This account has loans in progress." while a loan is "borrowed" or "overdue".
+  An account already deactivated answers 200 and changes nothing.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

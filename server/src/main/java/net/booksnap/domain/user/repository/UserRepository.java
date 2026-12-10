@@ -1,10 +1,12 @@
 package net.booksnap.domain.user.repository;
 
+import jakarta.persistence.LockModeType;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -46,6 +48,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
                             @Param("includeDeactivated") boolean includeDeactivated,
                             @Param("q") String q,
                             Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Taken before a loan or a hold is written for the account. The foreign key of that insert
+     * only locks the row FOR KEY SHARE, which a concurrent deactivation does not wait for.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findByIdForShare(@Param("id") Long id);
 
     Optional<User> findByEmail(String email);
 

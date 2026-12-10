@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Administration des comptes |
-| **Statut** | draft |
+| **Statut** | approved — 2026-12-10 |
 | **Nature** | feature |
 | **Dépend de** | US-01 (vue « Users », filtre de statut) ; [FEAT10 US-01](../../FEAT10-perte-d-un-emprunt/US-01-marquer-un-emprunt-perdu/US-01-marquer-un-emprunt-perdu-spec.md) (marquer un emprunt comme perdu, auquel renvoie le refus) |
 | **Bloque** | — |
@@ -107,6 +107,12 @@ Règles : [règles accès §6](../../../business-rules/REGLES-METIER-ACCES.md),
   nombre ; griser « Deactivate » dans le menu. La modale ne propose pas de
   marquer un emprunt comme perdu : ce geste est dans « Loans », ce qui garde
   les deux stories indépendantes.
+- **Un refus `409` après une confirmation sans emprunt** (un prêt enregistré
+  entre l'ouverture de la modale et le clic) recharge l'aperçu et bascule la
+  modale sur la vue de refus, avec la raison donnée par le serveur et la liste
+  à jour. **Si l'aperçu ne se charge pas**, la modale affiche « The account
+  could not be deactivated. » avec le seul bouton « Cancel ». Décidé avec
+  l'utilisateur à la relecture du plan, 2026-12-10.
 - **Désactiver ferme toutes les sessions du compte, immédiatement** (décision de
   la feature).
 - **Désactiver expire les réservations `pending` et `active` du compte.** Une
@@ -351,28 +357,28 @@ Examples:
 
 ## Critères d'acceptation
 
-- [ ] `POST /api/v1/users/{id}/deactivate` et `POST /api/v1/users/{id}/reactivate`
+- [x] `POST /api/v1/users/{id}/deactivate` et `POST /api/v1/users/{id}/reactivate`
       → `200` avec le compte ; `403` (`ApiError`,
       `"You cannot deactivate your own account."`) pour sa propre
       désactivation ; `404` (`ApiError`) pour un compte inconnu ; `409`
       (`ApiError`, `"This account has loans in progress."`) pour la
       désactivation d'un compte qui a un emprunt `borrowed` ou `overdue` ;
       `ADMIN` seulement.
-- [ ] Une lecture renvoie, pour la confirmation, les emprunts en cours
+- [x] Une lecture renvoie, pour la confirmation, les emprunts en cours
       (`borrowed` ou `overdue`) d'un compte — titre, code de la copie, date
       d'échéance, retard — et le nombre de ses réservations `pending` ou
       `active` ; `ADMIN` seulement.
-- [ ] Le contrôle des emprunts en cours, le changement de statut et
+- [x] Le contrôle des emprunts en cours, le changement de statut et
       l'expiration des réservations sont dans une même transaction ; les
       sessions sont fermées après sa validation.
-- [ ] Une réservation `active` est expirée par le même chemin que
+- [x] Une réservation `active` est expirée par le même chemin que
       `HoldServiceImpl.expireHold` (promotion de la suivante comprise), pas par
       une mise à jour en masse.
-- [ ] `POST /borrowings` et `POST /holds` répondent `409` (`ApiError`,
+- [x] `POST /borrowings` et `POST /holds` répondent `409` (`ApiError`,
       `"This account is deactivated."`) pour un compte désactivé.
-- [ ] Les règles sont déclarées dans `SecurityConfig` et ajoutées à
+- [x] Les règles sont déclarées dans `SecurityConfig` et ajoutées à
       `ApiAuthorizationMatrixTest` comme `ADMIN_ONLY`.
-- [ ] Textes de l'interface : actions « Deactivate » et « Reactivate » ; modale
+- [x] Textes de l'interface : actions « Deactivate » et « Reactivate » ; modale
       « Deactivate account » avec « {Name} will be signed out and will no
       longer be able to sign in. », « Holds that will expire: {m}. », boutons
       « Deactivate » et « Cancel » ; modale « Deactivate account » d'un compte
@@ -385,20 +391,20 @@ Examples:
       « Reactivate » et « Cancel » ; en cas d'échec « The account could not be
       deactivated. » / « The account could not be reactivated. » {Name} comme
       dans US-04.
-- [ ] [Règles accès §6](../../../business-rules/REGLES-METIER-ACCES.md) décrit
+- [x] [Règles accès §6](../../../business-rules/REGLES-METIER-ACCES.md) décrit
       le refus de désactiver un compte qui a des emprunts en cours, et
       l'expiration de ses réservations, à la place de « Désactiver un compte
       n'annule pas ses emprunts en cours ».
-- [ ] Un `.bru` par endpoint dans `server/API/UserController/`.
-- [ ] Critères permanents :
-  - [ ] Chaque scénario a un test automatisé nommé `US-05: <titre du scénario>`
-  - [ ] Toute la suite passe (`./mvnw -q test` depuis `server/`), et
+- [x] Un `.bru` par endpoint dans `server/API/UserController/`.
+- [x] Critères permanents :
+  - [x] Chaque scénario a un test automatisé nommé `US-05: <titre du scénario>`
+  - [x] Toute la suite passe (`./mvnw -q test` depuis `server/`), et
         `npm run test:e2e` dans `web/`
-  - [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
-  - [ ] Un nouvel endpoint a son `.bru` dans `server/API/<Controller>/`
-  - [ ] Aucune migration appliquée n'est modifiée
-  - [ ] Le backend démarre avec `ddl-auto=validate`
-  - [ ] Commentaires de code en anglais, réduits à ce que le code ne peut pas dire
+  - [x] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
+  - [x] Un nouvel endpoint a son `.bru` dans `server/API/<Controller>/`
+  - [x] Aucune migration appliquée n'est modifiée
+  - [x] Le backend démarre avec `ddl-auto=validate`
+  - [x] Commentaires de code en anglais, réduits à ce que le code ne peut pas dire
 
 ---
 

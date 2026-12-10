@@ -24,6 +24,8 @@ import net.booksnap.exception.hold.HoldAlreadyExistsException;
 import net.booksnap.exception.hold.NoCopyLeftException;
 import net.booksnap.exception.library.LibraryNameTakenException;
 import net.booksnap.exception.library.LibraryNotFoundException;
+import net.booksnap.exception.user.AccountDeactivatedException;
+import net.booksnap.exception.user.AccountHasLoansInProgressException;
 import net.booksnap.exception.user.EmailTakenException;
 import net.booksnap.exception.user.OwnAccountActionRefusedException;
 import net.booksnap.exception.user.UserNotFoundException;
@@ -304,6 +306,28 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(AccountHasLoansInProgressException.class)
+    public ResponseEntity<ApiError> handleAccountHasLoansInProgress(AccountHasLoansInProgressException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(AccountDeactivatedException.class)
+    public ResponseEntity<ApiError> handleAccountDeactivated(AccountDeactivatedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(HoldAlreadyExistsException.class)

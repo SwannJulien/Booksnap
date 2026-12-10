@@ -10,6 +10,8 @@ import '../../components/button-bks/button-bks.js';
 import '../../components/dropdown-bks/dropdown-bks.js';
 import '../../features/user/account-modal-bks/account-modal-bks.js';
 import '../../features/user/role-modal-bks/role-modal-bks.js';
+import '../../features/user/deactivate-modal-bks/deactivate-modal-bks.js';
+import '../../features/user/reactivate-modal-bks/reactivate-modal-bks.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -19,6 +21,11 @@ const EDIT_ICON_PATH =
   'M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z';
 const CHANGE_ROLE_ICON_PATH =
   'M400-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM80-160v-112q0-33 17-62t47-44q51-26 115-44t141-18h14q6 0 12 2-8 18-13.500 37.500T404-360h-4q-71 0-127.500 18T180-306q-9 5-14.500 14t-5.500 20v32h250q5 21 14.500 41.500T439-160H80Zm600 40-12-60q-12-5-22.500-10.500T624-204l-58 18-40-68 46-40q-2-12-2-26t2-26l-46-40 40-68 58 18q11-8 21.500-13.500T668-460l12-60h80l12 60q12 5 22.500 11t21.500 15l58-20 40 70-46 40q2 12 2 25t-2 25l46 40-40 68-58-18q-11 8-21.500 13.500T772-180l-12 60h-80Zm40-120q33 0 56.500-23.500T800-320q0-33-23.500-56.500T720-400q-33 0-56.500 23.500T640-320q0 33 23.500 56.500T720-240Zm-320-320q33 0 56.500-23.500T480-640q0-33-23.500-56.500T400-720q-33 0-56.500 23.500T320-640q0 33 23.500 56.500T400-560Zm0-80Zm10 400Z';
+
+const DEACTIVATE_ICON_PATH =
+  'M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q54 0 104-17.5t92-50.5L228-676q-33 42-50.5 92T160-480q0 134 93 227t227 93Zm252-124q33-42 50.5-92T800-480q0-134-93-227t-227-93q-54 0-104 17.5T284-732l448 448Z';
+const REACTIVATE_ICON_PATH =
+  'M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Z';
 
 const ROLE_LABELS = {
   user: 'Student',
@@ -44,6 +51,8 @@ export class UsersView extends LitElement {
     _creating: { type: Boolean, state: true },
     _editing: { type: Object, state: true },
     _changingRole: { type: Object, state: true },
+    _deactivating: { type: Object, state: true },
+    _reactivating: { type: Object, state: true },
     _openActionMenuId: { state: true },
   };
 
@@ -57,6 +66,8 @@ export class UsersView extends LitElement {
     this._creating = false;
     this._editing = null;
     this._changingRole = null;
+    this._deactivating = null;
+    this._reactivating = null;
     this._openActionMenuId = null;
     this._debounceTimer = null;
     this._handleOutsideClick = this._handleOutsideClick.bind(this);
@@ -150,6 +161,22 @@ export class UsersView extends LitElement {
         }}
         @role-changed=${() => this.listTask.run()}
       ></role-modal-bks>
+      <deactivate-modal-bks
+        .account=${this._deactivating}
+        ?open=${!!this._deactivating}
+        @modal-close=${() => {
+          this._deactivating = null;
+        }}
+        @account-deactivated=${() => this.listTask.run()}
+      ></deactivate-modal-bks>
+      <reactivate-modal-bks
+        .account=${this._reactivating}
+        ?open=${!!this._reactivating}
+        @modal-close=${() => {
+          this._reactivating = null;
+        }}
+        @account-reactivated=${() => this.listTask.run()}
+      ></reactivate-modal-bks>
     `;
   }
 
@@ -194,6 +221,21 @@ export class UsersView extends LitElement {
         path: CHANGE_ROLE_ICON_PATH,
         label: 'Change role',
       });
+      actions.push(
+        user.active
+          ? {
+              action: 'deactivate',
+              data: user,
+              path: DEACTIVATE_ICON_PATH,
+              label: 'Deactivate',
+            }
+          : {
+              action: 'reactivate',
+              data: user,
+              path: REACTIVATE_ICON_PATH,
+              label: 'Reactivate',
+            },
+      );
     }
 
     return html`
@@ -259,6 +301,12 @@ export class UsersView extends LitElement {
         break;
       case 'change-role':
         this._changingRole = data;
+        break;
+      case 'deactivate':
+        this._deactivating = data;
+        break;
+      case 'reactivate':
+        this._reactivating = data;
         break;
       default:
         break;

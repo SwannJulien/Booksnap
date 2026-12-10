@@ -1,11 +1,13 @@
 package net.booksnap.domain.hold.repository;
 
+import jakarta.persistence.LockModeType;
 import net.booksnap.domain.hold.Hold;
 import net.booksnap.domain.hold.Status;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -52,6 +54,12 @@ public interface HoldRepository extends JpaRepository<Hold, Long> {
 
     // Size of the pending queue for a book at a library, used to report a new hold's position
     long countByBookIdAndLibraryIdAndStatus(Long bookId, Long libraryId, Status status);
+
+    long countByUserIdAndStatusIn(Long userId, Collection<Status> statuses);
+
+    // Hibernate locks these rows one by one after an unlocked read: the caller refreshes them
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Hold> findByUserIdAndStatusInOrderByCreatedDateAsc(Long userId, Collection<Status> statuses);
 
     @EntityGraph(attributePaths = {"user", "copy"})
     List<Hold> findByCopyIdAndStatusInOrderByCreatedDateAsc(Long copyId, Collection<Status> statuses);
