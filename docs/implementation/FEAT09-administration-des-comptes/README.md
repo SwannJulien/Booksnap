@@ -101,7 +101,7 @@ indépendantes entre elles.
 | [US-02](US-02-creer-un-compte/US-02-creer-un-compte-spec.md) | Créer un compte élève ou du personnel | feature | back + front | US-01 |
 | [US-03](US-03-modifier-un-compte/US-03-modifier-un-compte-spec.md) | Modifier les informations d'un compte | feature | back + front | US-02 |
 | [US-04](US-04-changer-le-role/US-04-changer-le-role-spec.md) | Changer le rôle d'un compte | feature | back + front | US-01 |
-| [US-05](US-05-desactiver-un-compte/US-05-desactiver-un-compte-spec.md) | Désactiver et réactiver un compte | feature | back + front | US-01 |
+| [US-05](US-05-desactiver-un-compte/US-05-desactiver-un-compte-spec.md) | Désactiver et réactiver un compte | feature | back + front | US-01, [FEAT10 US-01](../FEAT10-perte-d-un-emprunt/US-01-marquer-un-emprunt-perdu/US-01-marquer-un-emprunt-perdu-spec.md) |
 | [US-06](US-06-supprimer-un-compte/US-06-supprimer-un-compte-spec.md) | Supprimer un compte qui n'a jamais servi | feature | back + front | US-02 |
 
 ---
@@ -118,9 +118,11 @@ indépendantes entre elles.
   second administrateur le prépare dans `psql`
   (`UPDATE users SET role = 'admin' WHERE email = '…'`, plus une identité
   `local`, comme le fait le harnais).
-- **Parcours manuel** : sur la base `booksnap_e2e` après un `npm run test:e2e`,
-  avec un backend et un `npm run dev` pointés dessus, ou sur la base de
-  développement avec ses comptes admin et bibliothécaire. La base jetable est
+- **Parcours manuel** : sur la base `booksnap_e2e`, avec un backend et un
+  frontend pointés dessus — mise en place dans
+  [le guide technique](../../GUIDE-TECHNIQUE.md#environnement-des-vérifications-de-bout-en-bout),
+  ou sur la base de développement avec ses comptes admin et bibliothécaire. La
+  base jetable est
   préférable : les prêts et les réservations laissent des lignes définitives
   dans `lifecycle_event`.
 - **Nettoyage** : sur `booksnap_e2e`, rien (la base est reconstruite à chaque
@@ -145,9 +147,6 @@ indépendantes entre elles.
 - **`lifecycle_event` est en ajout seul** et fige le prénom, le nom, le key
   stage et la maison de l'élève au moment des faits (`V10__lifecycle_event.sql`).
   Ses colonnes `student_id` et `actor` ne sont pas des clés étrangères.
-- **Le travail sur les réservations de la branche `book-lifecycle` n'est pas
-  commité** au moment de l'écriture (`HoldServiceImpl`, `HoldExpirationScheduler`,
-  `Status`). US-05 s'appuie sur `HoldServiceImpl.expireHold`.
 - **`AdminBootstrapRunner` compte aussi les administrateurs désactivés**
   (`UserRepository.existsByRole`). Il ne rouvrira jamais la porte si le dernier
   administrateur actif disparaît : c'est la raison de la règle « jamais sur son

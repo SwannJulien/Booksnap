@@ -206,6 +206,11 @@ export class CopyTableBks extends LitElement {
         c.library?.id === copy.library?.id &&
         c.status?.toLowerCase() === 'available',
     );
+    const libraryHasCopyLeft = this.copies?.some(
+      c =>
+        c.library?.id === copy.library?.id &&
+        c.status?.toLowerCase() !== 'lost',
+    );
     return [
       // Only an available copy can be lent, so the entry is hidden otherwise
       ...(copy.status?.toLowerCase() === 'available'
@@ -241,7 +246,7 @@ export class CopyTableBks extends LitElement {
             },
           ]
         : []),
-      ...(!libraryHasAvailableCopy
+      ...(!libraryHasAvailableCopy && libraryHasCopyLeft
         ? [
             {
               action: 'hold-book',

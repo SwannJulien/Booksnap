@@ -11,6 +11,7 @@ public record BorrowingResponse(
         LocalDate startDate,
         LocalDate endDate,
         BookDetails book,
+        CopyDetails copy,
         UserDetails user
 ) {
     public record BookDetails(
@@ -19,6 +20,11 @@ public record BorrowingResponse(
             String isbn10,
             String isbn13,
             Set<String> authors
+    ) {}
+
+    public record CopyDetails(
+            Long id,
+            String identificationCode
     ) {}
 
     public record UserDetails(

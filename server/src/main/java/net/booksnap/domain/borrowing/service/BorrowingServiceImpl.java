@@ -10,6 +10,8 @@ import net.booksnap.domain.borrowing.api.dto.BorrowingResponse;
 import net.booksnap.domain.borrowing.api.dto.CreateBorrowingRequest;
 import net.booksnap.domain.borrowing.api.dto.CreateBorrowingResponse;
 import net.booksnap.domain.borrowing.api.dto.GetBorrowingResponse;
+import net.booksnap.domain.borrowing.api.dto.LostBorrowingResponse;
+import net.booksnap.domain.borrowing.api.dto.LostPreviewResponse;
 import net.booksnap.domain.borrowing.api.dto.ReturnBorrowingResponse;
 import net.booksnap.domain.borrowing.repository.BorrowingRepository;
 import net.booksnap.domain.common.dto.PagedResponse;
@@ -20,10 +22,11 @@ import net.booksnap.domain.hold.repository.HoldRepository;
 import net.booksnap.domain.hold.service.HoldService;
 import net.booksnap.domain.user.User;
 import net.booksnap.domain.user.repository.UserRepository;
-import net.booksnap.exception.borrowing.BorrowingAlreadyReturnedException;
+import net.booksnap.exception.borrowing.BorrowingClosedException;
 import net.booksnap.exception.borrowing.BorrowingNotFoundException;
 import net.booksnap.exception.copy.CopyNotAvailableException;
 import net.booksnap.exception.copy.CopyNotFoundException;
+import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -65,8 +68,11 @@ public class BorrowingServiceImpl implements BorrowingService {
         Copy copy = copyRepository.findByIdAndDeletedAtIsNull(createBorrowingRequest.copyId())
                 .orElseThrow(() -> new CopyNotFoundException(createBorrowingRequest.copyId()));
 
-        User user = userRepository.findById(createBorrowingRequest.userId())
+        User user = userRepository.findByIdForShare(createBorrowingRequest.userId())
                 .orElseThrow(() -> new UserNotFoundException(createBorrowingRequest.userId()));
+        if (user.isDeactivated()) {
+            throw new AccountDeactivatedException();
+        }
 
         // A copy kept on hold is off-limits to everyone except the student it is held
         // for; them borrowing it is what fulfills the hold.
@@ -129,11 +135,11 @@ public class BorrowingServiceImpl implements BorrowingService {
      */
     @Transactional
     public ReturnBorrowingResponse returnBorrowing(Long borrowingId) {
-        Borrowing borrowing = borrowingRepository.findById(borrowingId)
+        Borrowing borrowing = borrowingRepository.findByIdForUpdate(borrowingId)
                 .orElseThrow(() -> new BorrowingNotFoundException(borrowingId));
 
-        if (borrowing.getStatus() == Status.returned) {
-            throw new BorrowingAlreadyReturnedException(borrowingId);
+        if (!Status.ACTIVE.contains(borrowing.getStatus())) {
+            throw new BorrowingClosedException();
         }
 
         borrowing.setStatus(Status.returned);
@@ -155,6 +161,65 @@ public class BorrowingServiceImpl implements BorrowingService {
         );
     }
 
+    /**
+     * Closes a loan whose book will not come back. Unlike a return, no hold is promoted:
+     * no copy has become free. The trigger writes the copy's 'lost' and the journal. When
+     * it was the last copy of the book at its library, the pending queue there is cancelled.
+     */
+    @Transactional
+    public LostBorrowingResponse markBorrowingLost(Long borrowingId) {
+        Borrowing borrowing = borrowingRepository.findByIdForUpdate(borrowingId)
+                .orElseThrow(() -> new BorrowingNotFoundException(borrowingId));
+
+        if (!Status.ACTIVE.contains(borrowing.getStatus())) {
+            throw new BorrowingClosedException();
+        }
+
+        // Two losses of the library's last copies must not each count the other as left.
+        // The lock comes before the write: the trigger locks the lost copy's row, and
+        // locking the others afterwards would let two losses deadlock.
+        Copy copy = borrowing.getCopy();
+        copyRepository.lockByBookIdAndLibraryId(copy.getBook().getId(), copy.getLibrary().getId());
+
+        borrowing.setStatus(Status.lost);
+        borrowingRepository.saveAndFlush(borrowing);
+
+        entityManager.refresh(copy);
+        holdService.cancelHoldsLeftWithoutCopy(copy);
+
+        return new LostBorrowingResponse(
+                borrowing.getId(),
+                copy.getId(),
+                borrowing.getUser().getId(),
+                borrowing.getStatus(),
+                LocalDate.now(),
+                copy.getStatus()
+        );
+    }
+
+    /**
+     * What marking the loan as lost would cancel, without writing anything. A loan that is
+     * already closed announces nothing: the confirmation itself is what answers 409.
+     */
+    @Transactional(readOnly = true)
+    public LostPreviewResponse previewBorrowingLost(Long borrowingId) {
+        Borrowing borrowing = borrowingRepository.findById(borrowingId)
+                .orElseThrow(() -> new BorrowingNotFoundException(borrowingId));
+        Copy copy = borrowing.getCopy();
+
+        List<LostPreviewResponse.HoldToCancel> holdsToCancel = !Status.ACTIVE.contains(borrowing.getStatus())
+                ? List.of()
+                : holdService.findHoldsLeftWithoutCopy(copy).stream()
+                        .map(hold -> new LostPreviewResponse.HoldToCancel(
+                                hold.getId(),
+                                hold.getUser().getId(),
+                                hold.getUser().getFirstName(),
+                                hold.getUser().getLastName()))
+                        .toList();
+
+        return new LostPreviewResponse(copy.getLibrary().getName(), holdsToCancel);
+    }
+
     // Read-only transaction: the copy status and the hold read against it have to agree
     @Transactional(readOnly = true)
     public GetBorrowingResponse getActiveBorrowingByCopyId(Long copyId) {
@@ -162,7 +227,7 @@ public class BorrowingServiceImpl implements BorrowingService {
                 .orElseThrow(() -> new CopyNotFoundException(copyId));
 
         GetBorrowingResponse.BorrowingDetails borrowingDetails = borrowingRepository
-                .findFirstByCopyIdAndStatusIn(copy.getId(), List.of(Status.borrowed, Status.overdue))
+                .findFirstByCopyIdAndStatusIn(copy.getId(), Status.ACTIVE)
                 .map(borrowing -> new GetBorrowingResponse.BorrowingDetails(
                         borrowing.getId(),
                         borrowing.getCopy().getId(),
@@ -210,7 +275,7 @@ public class BorrowingServiceImpl implements BorrowingService {
     public PagedResponse<BorrowingResponse> getActiveBorrowings(String q, Status status, Pageable pageable) {
         List<Status> statuses = status != null
                 ? List.of(status)
-                : List.of(Status.borrowed, Status.overdue);
+                : Status.ACTIVE;
         String query = q == null ? "" : q.trim();
 
         return PagedResponse.of(borrowingRepository
@@ -235,6 +300,9 @@ public class BorrowingServiceImpl implements BorrowingService {
                         book.getAuthors().stream()
                                 .map(Author::getName)
                                 .collect(Collectors.toSet())),
+                new BorrowingResponse.CopyDetails(
+                        borrowing.getCopy().getId(),
+                        borrowing.getCopy().getIdentificationCode()),
                 new BorrowingResponse.UserDetails(
                         user.getId(),
                         user.getFirstName(),

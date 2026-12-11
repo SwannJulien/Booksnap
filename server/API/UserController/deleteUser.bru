@@ -1,0 +1,28 @@
+meta {
+  name: deleteUser
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{vipa}}/api/v1/users/1
+  body: none
+  auth: inherit
+}
+
+headers {
+  X-XSRF-TOKEN: {{csrfToken}}
+}
+
+docs {
+  admin only. Deletes an account that has never been used: never signed in, no borrowing, hold or
+  notification, whatever its status. Its "local" identity goes with it, and the email becomes free again.
+  204, no body. 403 when the account is the caller's own ("You cannot delete your own account.").
+  404 when the id is unknown. 409 "This account has been used and cannot be deleted. Deactivate it instead."
+  for any other account: deactivate it instead.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

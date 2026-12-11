@@ -1,13 +1,20 @@
 package net.booksnap.domain.user.repository;
 
+import jakarta.persistence.LockModeType;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     @Query("""
@@ -18,7 +25,79 @@ public interface UserRepository extends JpaRepository<User, Long> {
                 OR LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')))
             """)
     List<User> searchActiveUsers(@Param("query") String query);
+
+    /**
+     * Ordered here rather than through the {@code Pageable}: PostgreSQL sorts the nulls of an
+     * ascending order last, which is where accounts without a name belong. The email, unique,
+     * makes the order total.
+     *
+     * <p>Takes no nullable parameter, so the caller expands "any role" into every role. A
+     * null enum parameter has no type for PostgreSQL to infer under {@code stringtype=unspecified}.
+     * {@code is_active} is nullable: a null counts as deactivated, so the two flags partition all rows.
+     */
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.role IN :roles
+              AND ((:includeActive = true AND u.isActive = true)
+                OR (:includeDeactivated = true AND (u.isActive IS NULL OR u.isActive = false)))
+              AND (LOWER(u.firstName) LIKE LOWER(CONCAT('%', :q, '%'))
+                OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :q, '%'))
+                OR LOWER(u.email) LIKE LOWER(CONCAT('%', :q, '%')))
+            ORDER BY u.lastName, u.firstName, u.email
+            """)
+    Page<User> findMatching(@Param("roles") Collection<Role> roles,
+                            @Param("includeActive") boolean includeActive,
+                            @Param("includeDeactivated") boolean includeDeactivated,
+                            @Param("q") String q,
+                            Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Taken before a loan or a hold is written for the account. The foreign key of that insert
+     * only locks the row FOR KEY SHARE, which a concurrent deactivation does not wait for.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> findByIdForShare(@Param("id") Long id);
+
+    // FOR UPDATE, not the FOR NO KEY UPDATE that @Lock(PESSIMISTIC_WRITE) gives: only it blocks
+    // the FOR KEY SHARE of a borrowing insert, which the delete would otherwise cascade away.
+    @Query(value = "SELECT id FROM users WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockForDeletion(@Param("id") Long id);
+
+    // Native: notification has no entity
+    @Query(value = """
+            SELECT u.id FROM users u
+            WHERE u.id IN (:ids)
+              AND (u.last_login IS NOT NULL
+                OR EXISTS (SELECT 1 FROM borrowing b WHERE b.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM hold h WHERE h.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM notification n WHERE n.user_id = u.id))
+            """, nativeQuery = true)
+    Set<Long> findUsedIds(@Param("ids") Collection<Long> ids);
+
+    @Modifying
+    @Query("DELETE FROM User u WHERE u.id = :id")
+    int deleteUnusedAccount(@Param("id") Long id);
+
     Optional<User> findByEmail(String email);
+
+    // citext + stringtype=unspecified: ignores case
+    boolean existsByEmail(String email);
+
+    // citext + stringtype=unspecified: ignores case
+    boolean existsByEmailAndIdNot(String email, Long id);
+
+    @Query("""
+            SELECT MIN(u.house) FROM User u
+            WHERE TRIM(u.house) <> ''
+            GROUP BY LOWER(u.house)
+            ORDER BY MIN(u.house)
+            """)
+    List<String> findDistinctHouses();
 
     /**
      * Whether anyone at all can administer the application. Read at startup by

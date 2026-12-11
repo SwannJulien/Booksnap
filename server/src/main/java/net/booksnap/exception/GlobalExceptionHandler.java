@@ -8,7 +8,7 @@ import net.booksnap.exception.auth.PasswordRejectedException;
 import net.booksnap.exception.book.BookAlreadyExistsException;
 import net.booksnap.exception.book.BookHasActiveLoanOrHoldException;
 import net.booksnap.exception.book.BookNotFoundException;
-import net.booksnap.exception.borrowing.BorrowingAlreadyReturnedException;
+import net.booksnap.exception.borrowing.BorrowingClosedException;
 import net.booksnap.exception.borrowing.BorrowingNotFoundException;
 import net.booksnap.exception.common.BadRequestException;
 import net.booksnap.exception.copy.CopyHasActiveLoanOrHoldException;
@@ -21,8 +21,14 @@ import net.booksnap.exception.dewey.FictionBookHasDeweyCodeException;
 import net.booksnap.exception.hold.BookHasAvailableCopyException;
 import net.booksnap.exception.hold.HoldRefusalReason;
 import net.booksnap.exception.hold.HoldAlreadyExistsException;
+import net.booksnap.exception.hold.NoCopyLeftException;
 import net.booksnap.exception.library.LibraryNameTakenException;
 import net.booksnap.exception.library.LibraryNotFoundException;
+import net.booksnap.exception.user.AccountDeactivatedException;
+import net.booksnap.exception.user.AccountHasLoansInProgressException;
+import net.booksnap.exception.user.AccountUsedException;
+import net.booksnap.exception.user.EmailTakenException;
+import net.booksnap.exception.user.OwnAccountActionRefusedException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
@@ -32,6 +38,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
@@ -111,6 +118,20 @@ public class GlobalExceptionHandler {
                 "Internal server error",
                 request.getRequestURI());
         return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    /**
+     * A query parameter that does not convert, typically an unknown enum value. Names the
+     * parameter and never the value received, like the other handlers in this file.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleArgumentTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                "Invalid value for parameter '" + ex.getName() + "'",
+                request.getRequestURI());
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -266,6 +287,61 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(EmailTakenException.class)
+    public ResponseEntity<ApiError> handleEmailTaken(EmailTakenException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(OwnAccountActionRefusedException.class)
+    public ResponseEntity<ApiError> handleOwnAccountActionRefused(OwnAccountActionRefusedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.FORBIDDEN.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(AccountUsedException.class)
+    public ResponseEntity<ApiError> handleAccountUsed(AccountUsedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(AccountHasLoansInProgressException.class)
+    public ResponseEntity<ApiError> handleAccountHasLoansInProgress(AccountHasLoansInProgressException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(AccountDeactivatedException.class)
+    public ResponseEntity<ApiError> handleAccountDeactivated(AccountDeactivatedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(HoldAlreadyExistsException.class)
     public ResponseEntity<HoldRefusedError> handleHoldAlreadyExists(HoldAlreadyExistsException ex, HttpServletRequest request) {
         HoldRefusedError error = new HoldRefusedError(
@@ -290,6 +366,18 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(NoCopyLeftException.class)
+    public ResponseEntity<HoldRefusedError> handleNoCopyLeft(NoCopyLeftException ex, HttpServletRequest request) {
+        HoldRefusedError error = new HoldRefusedError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                HoldRefusalReason.no_copy_left
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(BorrowingNotFoundException.class)
     public ResponseEntity<ApiError> handleBorrowingNotFound(BorrowingNotFoundException ex, HttpServletRequest request) {
         ApiError error = new ApiError(
@@ -301,8 +389,8 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
 
-    @ExceptionHandler(BorrowingAlreadyReturnedException.class)
-    public ResponseEntity<ApiError> handleBorrowingAlreadyReturned(BorrowingAlreadyReturnedException ex, HttpServletRequest request) {
+    @ExceptionHandler(BorrowingClosedException.class)
+    public ResponseEntity<ApiError> handleBorrowingClosed(BorrowingClosedException ex, HttpServletRequest request) {
         ApiError error = new ApiError(
                 LocalDateTime.now(),
                 HttpStatus.CONFLICT.value(),

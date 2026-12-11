@@ -19,10 +19,12 @@ const EVENT_LABELS = {
   borrowed: event => `Borrowed by ${studentName(event)}`,
   overdue: event => `Overdue: ${studentName(event)}`,
   returned: event => `Returned by ${studentName(event)}`,
+  lost: event => `Lost while borrowed by ${studentName(event)}`,
   hold_placed: event => `Hold placed by ${studentName(event)}`,
   hold_promoted: event => `Set aside for ${studentName(event)}`,
   hold_expired: event => `Hold expired: ${studentName(event)}`,
   hold_fulfilled: event => `Hold collected by ${studentName(event)}`,
+  hold_cancelled: event => `Hold cancelled: ${studentName(event)}`,
 };
 
 export function formatEventLabel(event) {

@@ -29,12 +29,30 @@ returned. Its due date is fixed when it is created.
 _Avoid_: checkout, emprunt (in English text)
 _In code_: `borrowing`
 
+**Lost loan**:
+A loan closed because its copy will not come back. It ends the loan the way a
+return does, but the copy becomes lost instead of going back on the shelf.
+_Avoid_: returned as lost, lost return
+_In code_: `borrowing.status` `lost`; journal event `lost`
+
+**Loan in progress**:
+A loan that is not over yet, on time or late.
+_Avoid_: active loan, open loan, current borrowing
+_In code_: `borrowing.status` `borrowed` or `overdue`
+
 **Hold**:
 A student's place in the queue for a book at one library — the library of the
 copy it was placed from. It is served by whichever copy of that book in that
 library comes back first.
 _Avoid_: reservation, booking
 _In code_: `hold`
+
+**Cancelled hold**:
+A hold withdrawn before it was served, by the library or by its student. Unlike an
+expired hold, nobody failed to act: the hold was ended on purpose — today because
+no copy of the book is left at its library.
+_Avoid_: expired (that is a pickup window or a queue wait running out), deleted hold
+_In code_: `hold.status` `cancelled`
 
 **Borrowing duration**:
 The number of days a library lends a copy for; it sets a loan's due date.

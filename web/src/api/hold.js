@@ -3,7 +3,7 @@ import { apiFetch } from './http.js';
 
 // Lists holds that are still going somewhere (pending or active), oldest first.
 // status narrows the list: 'pending' (waiting), 'active' (ready for pickup),
-// 'expired' or 'fulfilled'.
+// 'expired', 'fulfilled' or 'cancelled'.
 export async function getHolds({ page = 1, size = 10, q = '', status = '' } = {}) {
   const params = new URLSearchParams({ page, size });
   if (q) params.set('q', q);
@@ -35,7 +35,7 @@ export async function createHold(copyId, userId) {
     const error = new Error(
       errorData.message || `Failed to create hold: ${response.status}`,
     );
-    // A 409 carries a reason: 'copy_available' or 'duplicate_hold'
+    // A 409 carries a reason: 'copy_available', 'no_copy_left' or 'duplicate_hold'
     error.status = response.status;
     error.reason = errorData.reason;
     throw error;

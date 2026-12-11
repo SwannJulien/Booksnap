@@ -7,7 +7,7 @@ export function uniqueTitle(prefix) {
   return `${prefix} ${randomUUID().slice(0, 8)}`;
 }
 
-async function csrfToken(page) {
+export async function csrfToken(page) {
   await page.request.get('/api/v1/auth/csrf');
   const cookies = await page.context().cookies();
   return cookies.find(cookie => cookie.name === 'XSRF-TOKEN').value;
@@ -90,11 +90,16 @@ export function clara() {
   return { id: Number(id), firstName, lastName };
 }
 
+export async function borrowFor(page, userId, copyId) {
+  return send(page, 'POST', '/api/v1/borrowings', { userId, copyId });
+}
+
 export async function borrow(page, copyId) {
-  return send(page, 'POST', '/api/v1/borrowings', {
-    userId: clara().id,
-    copyId,
-  });
+  return borrowFor(page, clara().id, copyId);
+}
+
+export async function markLost(page, borrowingId) {
+  return send(page, 'POST', `/api/v1/borrowings/${borrowingId}/lost`);
 }
 
 export async function giveBack(page, borrowingId) {

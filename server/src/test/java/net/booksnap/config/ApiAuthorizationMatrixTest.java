@@ -59,7 +59,7 @@ class ApiAuthorizationMatrixTest {
     private MockMvc mockMvc;
 
     /**
-     * The 37 business endpoints of the project, in controller order. The count is part of
+     * The 48 business endpoints of the project, in controller order. The count is part of
      * the story: a missing line here is an endpoint nobody checked.
      */
     private static Stream<Arguments> permissionMatrix() {
@@ -89,6 +89,8 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.GET, "/api/v1/borrowings/" + ABSENT_ID, STAFF),
                 Arguments.of(HttpMethod.POST, "/api/v1/borrowings", STAFF),
                 Arguments.of(HttpMethod.POST, "/api/v1/borrowings/" + ABSENT_ID + "/return", STAFF),
+                Arguments.of(HttpMethod.POST, "/api/v1/borrowings/" + ABSENT_ID + "/lost", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/borrowings/" + ABSENT_ID + "/lost-preview", STAFF),
 
                 // HoldController
                 Arguments.of(HttpMethod.POST, "/api/v1/holds", EVERYONE),
@@ -113,6 +115,16 @@ class ApiAuthorizationMatrixTest {
 
                 // UserController — the reason this story exists (access rules §4.4)
                 Arguments.of(HttpMethod.GET, "/api/v1/users/search", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/users", ADMIN_ONLY),
+                Arguments.of(HttpMethod.POST, "/api/v1/users", ADMIN_ONLY),
+                Arguments.of(HttpMethod.GET, "/api/v1/users/houses", ADMIN_ONLY),
+                Arguments.of(HttpMethod.GET, "/api/v1/users/" + ABSENT_ID, ADMIN_ONLY),
+                Arguments.of(HttpMethod.PUT, "/api/v1/users/" + ABSENT_ID, ADMIN_ONLY),
+                Arguments.of(HttpMethod.PUT, "/api/v1/users/" + ABSENT_ID + "/role", ADMIN_ONLY),
+                Arguments.of(HttpMethod.POST, "/api/v1/users/" + ABSENT_ID + "/deactivate", ADMIN_ONLY),
+                Arguments.of(HttpMethod.POST, "/api/v1/users/" + ABSENT_ID + "/reactivate", ADMIN_ONLY),
+                Arguments.of(HttpMethod.GET, "/api/v1/users/" + ABSENT_ID + "/deactivation-preview", ADMIN_ONLY),
+                Arguments.of(HttpMethod.DELETE, "/api/v1/users/" + ABSENT_ID, ADMIN_ONLY),
 
                 // LibraryController
                 Arguments.of(HttpMethod.GET, "/api/v1/libraries", ADMIN_ONLY),

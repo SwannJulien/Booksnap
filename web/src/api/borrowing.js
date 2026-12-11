@@ -69,6 +69,46 @@ export async function returnBorrowing(borrowingId) {
   return response.json();
 }
 
+// What marking a borrowing as lost would cancel, without doing it. Returns
+// { libraryName, holdsToCancel: [{ holdId, userId, firstName, lastName }] }, in queue order.
+export async function getLostPreview(borrowingId) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.BORROWINGS}/${borrowingId}/lost-preview`,
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(
+      errorData.message || `Failed to preview the loss: ${response.status}`,
+    );
+  }
+
+  return response.json();
+}
+
+// Closes a borrowing whose book will not come back. The copy becomes lost, and the pending
+// holds that no copy of their library can serve any more are cancelled.
+// Returns { id, copyId, userId, status, lostOn, copyStatus }.
+export async function markBorrowingLost(borrowingId) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.BORROWINGS}/${borrowingId}/lost`,
+    { method: 'POST' },
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(
+      errorData.message ||
+        `Failed to mark borrowing as lost: ${response.status}`,
+    );
+    // 409 means the loan was already closed, e.g. by another librarian
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}
+
 export async function createBorrowing(copyId, userId) {
   const response = await apiFetch(`${API_BASE_URL}${API_ROUTES.BORROWINGS}`, {
     method: 'POST',

@@ -5,7 +5,8 @@ import java.util.List;
 public enum Status {
     borrowed,
     returned,
-    overdue;
+    overdue,
+    lost;
 
     public static final List<Status> ACTIVE = List.of(borrowed, overdue);
 }

@@ -243,6 +243,11 @@ export class HoldModalBks extends LitElement {
         return;
       }
 
+      if (err.reason === 'no_copy_left') {
+        this._error = `No copy of this book is left at ${this.libraryName}: it cannot be held there.`;
+        return;
+      }
+
       // Nothing to retry: this student is already queued for this book
       if (err.reason === 'duplicate_hold') {
         this._error = 'This student already has an active hold on this book.';

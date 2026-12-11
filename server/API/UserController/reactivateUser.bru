@@ -1,0 +1,26 @@
+meta {
+  name: reactivateUser
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{vipa}}/api/v1/users/1/reactivate
+  body: none
+  auth: inherit
+}
+
+headers {
+  X-XSRF-TOKEN: {{csrfToken}}
+}
+
+docs {
+  admin only. Reactivates the account: it can sign in again (if it has a password), borrow and hold.
+  Holds expired by the deactivation stay expired.
+  200 returns the account. 404 when the id is unknown. An account already active answers 200 and changes nothing.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

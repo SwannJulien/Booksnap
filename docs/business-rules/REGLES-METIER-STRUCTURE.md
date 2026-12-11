@@ -171,7 +171,8 @@ L'archivage est l'opération du quotidien ; la suppression ne sert qu'au cas
 
 Hors création d'une copie, le code applicatif n'écrit `copy.status` que pour la
 déclarer `lost` (depuis `available`) ou retrouvée (`lost` vers `available`) ; tout
-le reste appartient aux triggers, et `damaged` ne s'écrit qu'en psql. Quatre
+le reste appartient aux triggers — y compris `lost`, quand un emprunt est marqué
+perdu — et `damaged` ne s'écrit qu'en psql. Quatre
 triggers synchronisent le statut depuis `borrowing` et `hold`. Le détail des
 règles est dans [règles emprunts §5](REGLES-METIER-EMPRUNTS-RESERVATIONS.md).
 

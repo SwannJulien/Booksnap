@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Administration des comptes |
-| **Statut** | draft |
+| **Statut** | approved — 2026-12-10 |
 | **Nature** | feature |
 | **Dépend de** | US-02 (créer un compte, donc en créer un par erreur) |
 | **Bloque** | — |
@@ -196,36 +196,36 @@ Examples:
 
 ## Critères d'acceptation
 
-- [ ] `DELETE /api/v1/users/{id}` → `204` ; `403` (`ApiError`,
+- [x] `DELETE /api/v1/users/{id}` → `204` ; `403` (`ApiError`,
       `"You cannot delete your own account."`) sur son propre compte ; `404`
       (`ApiError`) pour un compte inconnu ; `409` (`ApiError`,
       `"This account has been used and cannot be deleted. Deactivate it instead."`)
       pour un compte qui a servi ; `ADMIN` seulement.
-- [ ] La lecture d'un compte (liste de US-01) indique s'il est supprimable, pour
+- [x] La lecture d'un compte (liste de US-01) indique s'il est supprimable, pour
       que le menu n'affiche « Delete » qu'à bon escient ; le serveur revérifie
       à la suppression.
-- [ ] La vérification et la suppression se font dans une même transaction, et
+- [x] La vérification et la suppression se font dans une même transaction, et
       la suppression ne peut jamais retirer une ligne de `borrowing`.
-- [ ] La règle est déclarée dans `SecurityConfig` et ajoutée à
+- [x] La règle est déclarée dans `SecurityConfig` et ajoutée à
       `ApiAuthorizationMatrixTest` comme `ADMIN_ONLY`.
-- [ ] Textes de l'interface : action « Delete », modale « Delete account » avec
+- [x] Textes de l'interface : action « Delete », modale « Delete account » avec
       « {Name} has never been used. The account will be removed for good. »,
       boutons « Delete » et « Cancel » ; en cas d'échec « The account could not
       be deleted. » {Name} comme dans US-04.
-- [ ] [Règles accès §6](../../../business-rules/REGLES-METIER-ACCES.md) et la
+- [x] [Règles accès §6](../../../business-rules/REGLES-METIER-ACCES.md) et la
       ligne « Suppression d'un utilisateur » de
       [décisions §4](../../authentication-system/DECISIONS-MULTI-UTILISATEUR.md)
       mentionnent l'exception du compte qui n'a jamais servi.
-- [ ] Un `.bru` pour la suppression dans `server/API/UserController/`.
-- [ ] Critères permanents :
-  - [ ] Chaque scénario a un test automatisé nommé `US-06: <titre du scénario>`
-  - [ ] Toute la suite passe (`./mvnw -q test` depuis `server/`), et
+- [x] Un `.bru` pour la suppression dans `server/API/UserController/`.
+- [x] Critères permanents :
+  - [x] Chaque scénario a un test automatisé nommé `US-06: <titre du scénario>`
+  - [x] Toute la suite passe (`./mvnw -q test` depuis `server/`), et
         `npm run test:e2e` dans `web/`
-  - [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
-  - [ ] Un nouvel endpoint a son `.bru` dans `server/API/<Controller>/`
-  - [ ] Aucune migration appliquée n'est modifiée
-  - [ ] Le backend démarre avec `ddl-auto=validate`
-  - [ ] Commentaires de code en anglais, réduits à ce que le code ne peut pas dire
+  - [x] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
+  - [x] Un nouvel endpoint a son `.bru` dans `server/API/<Controller>/`
+  - [x] Aucune migration appliquée n'est modifiée
+  - [x] Le backend démarre avec `ddl-auto=validate`
+  - [x] Commentaires de code en anglais, réduits à ce que le code ne peut pas dire
 
 ---
 

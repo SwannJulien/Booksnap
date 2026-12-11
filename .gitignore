@@ -60,6 +60,9 @@ storybook-static
 # todo file
 todo.md
 
+# roadmap
+docs/ROADMAP.md
+
 # Claude config
 .claude
 

@@ -113,7 +113,7 @@ public class SecurityConfig {
      *
      * <p>The groups below follow the controllers, and every rule names both a method and a
      * path. That is deliberate: with no rule broader than the endpoints it is meant to
-     * cover, moving one line cannot silently mask another. The two places where order
+     * cover, moving one line cannot silently mask another. The three places where order
      * still decides are marked.
      *
      * <p><strong>Library scope does not exist yet.</strong> A {@code LIBRARIAN} passing a
@@ -171,7 +171,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/copies/*").hasRole(ADMIN)
 
                 // --- Borrowings ----------------------------------------------------------
-                // All four are desk operations. There is no "my borrowings" endpoint yet
+                // All six are desk operations. There is no "my borrowings" endpoint yet
                 // (access rules §7 item 3), so nothing here is open to a student: GET
                 // /borrowings lists the whole school, and GET /borrowings/{copyId} names
                 // whoever is holding that copy.
@@ -179,6 +179,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/borrowings/*").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/borrowings").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/borrowings/*/return").hasAnyRole(LIBRARIAN, ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/borrowings/*/lost").hasAnyRole(LIBRARIAN, ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/v1/borrowings/*/lost-preview").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Holds ---------------------------------------------------------------
                 .requestMatchers(HttpMethod.POST, "/api/v1/holds").authenticated()
@@ -199,6 +201,16 @@ public class SecurityConfig {
                 // Name, first name and email of every active user. Staff only, and the
                 // student journey must never call it (access rules §4.4).
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/search").hasAnyRole(LIBRARIAN, ADMIN)
+                // Ordered after /search, which `/api/v1/users/*` would otherwise take from the librarians.
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/users").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/v1/users/*").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.PUT, "/api/v1/users/*/role").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/*/deactivation-preview").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/users/*/deactivate").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/users/*/reactivate").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/users/*").hasRole(ADMIN)
 
                 // --- Archive -------------------------------------------------------------
                 .requestMatchers(HttpMethod.GET, "/api/v1/archive/books", "/api/v1/archive/copies").hasAnyRole(LIBRARIAN, ADMIN)

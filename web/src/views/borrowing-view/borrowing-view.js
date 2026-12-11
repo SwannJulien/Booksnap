@@ -11,6 +11,7 @@ import '../../components/button-bks/button-bks.js';
 import '../../components/spinner-bks/spinner-bks.js';
 import '../../components/dropdown-bks/dropdown-bks.js';
 import '../../features/borrowing/return-modal-bks/return-modal-bks.js';
+import '../../features/borrowing/mark-lost-modal-bks/mark-lost-modal-bks.js';
 import '../../features/borrowing/loan-modal-bks/loan-modal-bks.js';
 
 const MIN_QUERY_LENGTH = 3;
@@ -18,6 +19,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 const RETURN_ICON_PATH =
   'M280-200v-80h284q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l104 104-56 56-200-200 200-200 56 56-104 104h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H280Z';
+const LOST_ICON_PATH =
+  'M480-280q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-160h80v-240h-80v240ZM330-120 120-330v-300l210-210h300l210 210v300L630-120H330Zm34-80h232l164-164v-232L596-760H364L200-596v232l164 164Zm116-280Z';
 const HAND_OVER_ICON_PATH =
   'M240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Zm190 520 226-226-56-58-170 170-86-84-56 56 142 142Z';
 const MORE_ACTIONS_ICON_PATH =
@@ -38,6 +41,7 @@ const QUICK_FILTERS = {
     { label: 'Ready', status: 'active' },
     { label: 'Waiting', status: 'pending' },
     { label: 'Expired', status: 'expired' },
+    { label: 'Cancelled', status: 'cancelled' },
   ],
 };
 
@@ -53,6 +57,7 @@ export class BorrowingView extends LitElement {
     _status: { type: String, state: true },
     _openActionMenuId: { state: true },
     _borrowingToReturn: { type: Object, state: true },
+    _borrowingToMarkLost: { type: Object, state: true },
     _holdToHandOver: { type: Object, state: true },
     _isMobile: { state: true },
   };
@@ -69,6 +74,7 @@ export class BorrowingView extends LitElement {
     this._status = '';
     this._openActionMenuId = null;
     this._borrowingToReturn = null;
+    this._borrowingToMarkLost = null;
     this._holdToHandOver = null;
     this._isMobile = false;
     this._debounceTimer = null;
@@ -139,6 +145,13 @@ export class BorrowingView extends LitElement {
         label: 'Return',
         class: '',
       },
+      {
+        action: 'mark-lost',
+        data: borrowing,
+        path: LOST_ICON_PATH,
+        label: 'Mark as lost',
+        class: '',
+      },
     ];
   }
 
@@ -171,7 +184,8 @@ export class BorrowingView extends LitElement {
           this._isMobile ? this._cardListTpl(results) : this._tableTpl(results),
         error: err => html`<p>Error loading ${this._mode}s: ${err.message}</p>`,
       })}
-      ${this._returnModalTpl} ${this._handOverModalTpl}
+      ${this._returnModalTpl} ${this._markLostModalTpl}
+      ${this._handOverModalTpl}
     `;
   }
 
@@ -229,9 +243,9 @@ export class BorrowingView extends LitElement {
         ${QUICK_FILTERS[this._mode].map(
           filter => html`
             <button
-              class="filter-chip ${
-                this._status === filter.status ? 'active' : ''
-              }"
+              class="filter-chip ${this._status === filter.status
+                ? 'active'
+                : ''}"
               @click=${() => this._handleFilterChange(filter.status)}
             >
               ${filter.label}
@@ -258,17 +272,15 @@ export class BorrowingView extends LitElement {
           </tr>
         </thead>
         <tbody>
-          ${
-            results.data.length
-              ? results.data.map(row =>
-                  isHold ? this._holdRowTpl(row) : this._borrowingRowTpl(row),
-                )
-              : html`<tr>
-                  <td colspan="6" class="empty-state">
-                    ${isHold ? 'No holds found' : 'No borrowings found'}
-                  </td>
-                </tr>`
-          }
+          ${results.data.length
+            ? results.data.map(row =>
+                isHold ? this._holdRowTpl(row) : this._borrowingRowTpl(row),
+              )
+            : html`<tr>
+                <td colspan="6" class="empty-state">
+                  ${isHold ? 'No holds found' : 'No borrowings found'}
+                </td>
+              </tr>`}
         </tbody>
         <tfoot>
           <tr>
@@ -290,15 +302,13 @@ export class BorrowingView extends LitElement {
 
     return html`
       <div class="card-list">
-        ${
-          results.data.length
-            ? results.data.map(row =>
-                isHold ? this._holdCardTpl(row) : this._borrowingCardTpl(row),
-              )
-            : html`<p class="empty-state">
-                ${isHold ? 'No holds found' : 'No borrowings found'}
-              </p>`
-        }
+        ${results.data.length
+          ? results.data.map(row =>
+              isHold ? this._holdCardTpl(row) : this._borrowingCardTpl(row),
+            )
+          : html`<p class="empty-state">
+              ${isHold ? 'No holds found' : 'No borrowings found'}
+            </p>`}
         <div class="card-footer">${this._paginationTpl(results.page)}</div>
       </div>
     `;
@@ -446,6 +456,10 @@ export class BorrowingView extends LitElement {
         return html`<span class="status-pill status-ready">Ready</span>`;
       case 'expired':
         return html`<span class="status-pill status-late">Expired</span>`;
+      case 'cancelled':
+        return html`<span class="status-pill status-cancelled"
+          >Cancelled</span
+        >`;
       default:
         return html`<span class="status-pill status-waiting">Waiting</span>`;
     }
@@ -465,16 +479,14 @@ export class BorrowingView extends LitElement {
             <path d=${MORE_ACTIONS_ICON_PATH} />
           </svg>
         </button>
-        ${
-          isMenuOpen
-            ? html`
-                <dropdown-bks
-                  .options=${options}
-                  @dropdown-selected-option=${this._handleDropdownAction}
-                ></dropdown-bks>
-              `
-            : ''
-        }
+        ${isMenuOpen
+          ? html`
+              <dropdown-bks
+                .options=${options}
+                @dropdown-selected-option=${this._handleDropdownAction}
+              ></dropdown-bks>
+            `
+          : ''}
       </div>
     `;
   }
@@ -519,6 +531,21 @@ export class BorrowingView extends LitElement {
         @modal-close=${this._handleReturnModalClose}
         @borrowing-returned=${this._handleListChanged}
       ></return-modal-bks>
+    `;
+  }
+
+  get _markLostModalTpl() {
+    return html`
+      <mark-lost-modal-bks
+        ?open=${!!this._borrowingToMarkLost}
+        .borrowingId=${this._borrowingToMarkLost?.id}
+        .bookTitle=${this._borrowingToMarkLost?.bookTitle ?? ''}
+        .identificationCode=${this._borrowingToMarkLost?.identificationCode ??
+        ''}
+        .studentName=${this._borrowingToMarkLost?.studentName ?? ''}
+        @modal-close=${this._handleMarkLostModalClose}
+        @borrowing-lost=${this._handleListChanged}
+      ></mark-lost-modal-bks>
     `;
   }
 
@@ -568,6 +595,9 @@ export class BorrowingView extends LitElement {
       case 'return-book':
         this._handleReturnBook(data);
         break;
+      case 'mark-lost':
+        this._handleMarkLost(data);
+        break;
       case 'hand-over-hold':
         this._handleHandOverHold(data);
         break;
@@ -587,6 +617,20 @@ export class BorrowingView extends LitElement {
 
   _handleReturnModalClose() {
     this._borrowingToReturn = null;
+  }
+
+  _handleMarkLost(borrowing) {
+    const { book, copy, user } = borrowing;
+    this._borrowingToMarkLost = {
+      id: borrowing.id,
+      bookTitle: book.title,
+      identificationCode: copy.identificationCode,
+      studentName: `${user.firstName} ${user.lastName}`,
+    };
+  }
+
+  _handleMarkLostModalClose() {
+    this._borrowingToMarkLost = null;
   }
 
   _handleHandOverHold(hold) {
