@@ -52,7 +52,10 @@ export const booksnapApp = [
       padding-bottom: 0;
     }
 
+    /* A grid item's min-width defaults to its content's: without this, one wide table
+       widens <main> past the viewport instead of scrolling inside its own container. */
     main {
+      min-width: 0;
       padding-top: 20px;
       min-height: 100vh;
     }
@@ -287,12 +290,16 @@ export const booksnapApp = [
         justify-content: center;
         z-index: 100;
 
+        /* Cells shrink below 60px rather than overflow: nav clips its content, so on
+           a phone the last entries (sign-out included) would be out of reach. */
         > ul {
+          width: 100%;
           margin: 0;
           padding: 0;
           display: grid;
-          grid-auto-columns: 60px;
+          grid-auto-columns: minmax(0, 60px);
           grid-auto-flow: column;
+          justify-content: center;
           align-items: center;
           overflow-y: hidden;
         }
@@ -317,7 +324,7 @@ export const booksnapApp = [
 
         .sign-out {
           margin-left: 0;
-          width: 60px;
+          width: 100%;
           height: 60px;
           justify-content: center;
         }
@@ -327,7 +334,7 @@ export const booksnapApp = [
         }
 
         ul a {
-          width: 60px;
+          width: 100%;
           height: 60px;
           padding: 0;
           border-radius: 0;
@@ -344,6 +351,9 @@ export const booksnapApp = [
       nav ul li a {
         border-bottom: 4px solid transparent;
         transition: border-bottom 0.5s ease;
+      }
+      nav svg {
+        width: min(30px, 70%);
       }
       nav ul li.active a {
         border-left: none;

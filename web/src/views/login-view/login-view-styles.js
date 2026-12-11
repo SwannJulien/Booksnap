@@ -58,6 +58,37 @@ export const loginView = [
       color: var(--clr-text-light);
     }
 
+    .password-field {
+      position: relative;
+    }
+
+    .password-field input {
+      padding-right: 3rem;
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 0.5rem;
+      transform: translateY(-50%);
+      display: flex;
+      padding: 0.25rem;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .password-toggle svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--clr-text-muted);
+    }
+
+    .password-toggle:hover svg,
+    .password-toggle:focus-visible svg {
+      fill: var(--clr-text-light);
+    }
+
     .login-form label:not(:first-of-type) {
       margin-top: 0.75rem;
     }

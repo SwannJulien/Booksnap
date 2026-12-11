@@ -7,7 +7,6 @@ import { isAdmin, isStaff } from '../../../auth-state.js';
 import '../../../components/dropdown-bks/dropdown-bks.js';
 import '../../copy/copy-table-bks/copy-table-bks.js';
 
-
 function getGenreChipClass(genre) {
   const hash = [...genre].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return `genre-chip-${hash % 4}`;
@@ -27,6 +26,52 @@ function renderGenreChips(book) {
       )}
     </ul>
   `;
+}
+
+function getPrimaryIsbn(book) {
+  return book.isbn13 || book.isbn10 || null;
+}
+
+function getAvailabilityStyles(countCopies) {
+  const percent = countCopies?.totalNumberOfCopies
+    ? (countCopies.availableCopies / countCopies.totalNumberOfCopies) * 100
+    : 0;
+  return { '--availability-percent': `${percent}%` };
+}
+
+/** @returns {import('../dropdown-bks/dropdown-bks.js').DropdownOption[]} */
+function getDropdownOptions(book) {
+  return [
+    {
+      action: 'update-book',
+      data: book,
+      path: 'M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z',
+      label: 'Update book',
+      class: '',
+    },
+    ...(isStaff()
+      ? [
+          {
+            action: 'view-book-history',
+            data: book,
+            path: 'M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z',
+            label: 'View history',
+            class: '',
+          },
+        ]
+      : []),
+    ...(isAdmin()
+      ? [
+          {
+            action: 'delete-book',
+            data: book,
+            path: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
+            label: 'Delete book',
+            class: 'dropdown-item-danger',
+          },
+        ]
+      : []),
+  ];
 }
 
 export class BookTableBks extends LitElement {
@@ -52,6 +97,7 @@ export class BookTableBks extends LitElement {
     this.books = [];
     this.coverUrls = new Map();
     this._bookCopies = new Map();
+    this._refreshedCounts = new Map();
     this.isSearchMode = false;
     this.searchQuery = '';
     this.searchGenre = '';
@@ -80,6 +126,12 @@ export class BookTableBks extends LitElement {
     super.disconnectedCallback();
     document.removeEventListener('click', this._handleOutsideClick);
     this._mobileQuery.removeEventListener('change', this._handleMobileChange);
+  }
+
+  willUpdate(changedProperties) {
+    if (changedProperties.has('books')) {
+      this._refreshedCounts.clear();
+    }
   }
 
   render() {
@@ -159,10 +211,11 @@ export class BookTableBks extends LitElement {
   }
 
   _renderBookCard(book) {
-    const isbn = this._getPrimaryIsbn(book);
+    const isbn = getPrimaryIsbn(book);
     const isExpanded = this.expandedRows.has(book.id);
-    const available = book.countCopies?.availableCopies ?? 0;
-    const total = book.countCopies?.totalNumberOfCopies ?? 0;
+    const countCopies = this._countCopiesOf(book);
+    const available = countCopies?.availableCopies ?? 0;
+    const total = countCopies?.totalNumberOfCopies ?? 0;
 
     return html`
       <article class="book-card">
@@ -176,7 +229,7 @@ export class BookTableBks extends LitElement {
               class="availability-container ${available > 0
                 ? 'available'
                 : 'unavailable'}"
-              style=${styleMap(this._getAvailabilityStyles(book.countCopies))}
+              style=${styleMap(getAvailabilityStyles(countCopies))}
             >
               <span class="availability-label"
                 >${available > 0 ? 'Available' : 'All out'}</span
@@ -210,7 +263,7 @@ export class BookTableBks extends LitElement {
               ${this.openActionMenuId === book.id
                 ? html`
                     <dropdown-bks
-                      .options=${this._getDropdownOptions(book)}
+                      .options=${getDropdownOptions(book)}
                       @dropdown-selected-option=${this._handleDropdownAction}
                     ></dropdown-bks>
                   `
@@ -240,8 +293,11 @@ export class BookTableBks extends LitElement {
   }
 
   _renderBookRow(book) {
-    const isbn = this._getPrimaryIsbn(book);
+    const isbn = getPrimaryIsbn(book);
     const isExpanded = this.expandedRows.has(book.id);
+    const countCopies = this._countCopiesOf(book);
+    const available = countCopies?.availableCopies ?? 0;
+    const total = countCopies?.totalNumberOfCopies ?? 0;
 
     return html`
       <tr>
@@ -249,7 +305,7 @@ export class BookTableBks extends LitElement {
           <div class="book-detail-container">
             ${this._renderCover(isbn)}
             <div class="book-info">
-              <span class="book-title">${book.title}</span>
+              <span class="book-title" title=${book.title}>${book.title}</span>
               ${book.publishingYear
                 ? html`<span class="book-year"
                     >Published ${book.publishingYear}</span
@@ -272,15 +328,13 @@ export class BookTableBks extends LitElement {
         <td>${book.isbn10 || book.isbn13}</td>
         <td>
           <div
-            class="availability-container ${book.countCopies?.availableCopies >
-            0
+            class="availability-container ${available > 0
               ? 'available'
               : 'unavailable'}"
-            style=${styleMap(this._getAvailabilityStyles(book.countCopies))}
+            style=${styleMap(getAvailabilityStyles(countCopies))}
           >
             <span class="availability-text">
-              ${book.countCopies?.availableCopies ?? 0} of
-              ${book.countCopies?.totalNumberOfCopies ?? 0} available
+              ${available} of ${total} available
             </span>
             <div class="availability-bar">
               <div class="availability-bar-fill"></div>
@@ -320,7 +374,7 @@ export class BookTableBks extends LitElement {
               ${this.openActionMenuId === book.id
                 ? html`
                     <dropdown-bks
-                      .options=${this._getDropdownOptions(book)}
+                      .options=${getDropdownOptions(book)}
                       @dropdown-selected-option=${this._handleDropdownAction}
                     ></dropdown-bks>
                   `
@@ -377,15 +431,8 @@ export class BookTableBks extends LitElement {
     `;
   }
 
-  _getPrimaryIsbn(book) {
-    return book.isbn13 || book.isbn10 || null;
-  }
-
-  _getAvailabilityStyles(countCopies) {
-    const percent = countCopies?.totalNumberOfCopies
-      ? (countCopies.availableCopies / countCopies.totalNumberOfCopies) * 100
-      : 0;
-    return { '--availability-percent': `${percent}%` };
+  _countCopiesOf(book) {
+    return this._refreshedCounts.get(book.id) ?? book.countCopies;
   }
 
   _getPaginationText() {
@@ -393,41 +440,6 @@ export class BookTableBks extends LitElement {
     const start = (page - 1) * size + 1;
     const end = Math.min(page * size, totalElements);
     return `Showing ${start} to ${end} of ${totalElements} results`;
-  }
-
-  /** @returns {import('../dropdown-bks/dropdown-bks.js').DropdownOption[]} */
-  _getDropdownOptions(book) {
-    return [
-      {
-        action: 'update-book',
-        data: book,
-        path: 'M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z',
-        label: 'Update book',
-        class: '',
-      },
-      ...(isStaff()
-        ? [
-            {
-              action: 'view-book-history',
-              data: book,
-              path: 'M480-120q-138 0-240.5-91.5T122-440h82q14 104 92.5 172T480-200q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h110v80H120v-240h80v94q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm112-192L440-464v-216h80v184l128 128-56 56Z',
-              label: 'View history',
-              class: '',
-            },
-          ]
-        : []),
-      ...(isAdmin()
-        ? [
-            {
-              action: 'delete-book',
-              data: book,
-              path: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
-              label: 'Delete book',
-              class: 'dropdown-item-danger',
-            },
-          ]
-        : []),
-    ];
   }
 
   _handleRowToggle(bookId) {
@@ -486,9 +498,23 @@ export class BookTableBks extends LitElement {
     this.refreshCopies(bookId);
   }
 
-  refreshCopies(bookId) {
+  // The row's availability count comes with the page of books, which is not refetched
+  // after a loan or a return: it is recounted from the copies just reloaded, which the
+  // server filters exactly like the count (no deleted copy, lost ones for staff only).
+  async refreshCopies(bookId) {
     this._bookCopies.delete(bookId);
-    this._fetchBookCopies(bookId);
+    await this._fetchBookCopies(bookId);
+
+    const copies = this._bookCopies.get(bookId)?.data;
+    if (copies) {
+      this._refreshedCounts.set(bookId, {
+        totalNumberOfCopies: copies.length,
+        availableCopies: copies.filter(
+          copy => copy.status?.toLowerCase() === 'available',
+        ).length,
+      });
+      this.requestUpdate();
+    }
   }
 
   async _fetchBookCopies(bookId) {

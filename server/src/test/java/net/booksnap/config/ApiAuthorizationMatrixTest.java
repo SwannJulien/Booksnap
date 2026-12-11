@@ -127,7 +127,7 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.DELETE, "/api/v1/users/" + ABSENT_ID, ADMIN_ONLY),
 
                 // LibraryController
-                Arguments.of(HttpMethod.GET, "/api/v1/libraries", ADMIN_ONLY),
+                Arguments.of(HttpMethod.GET, "/api/v1/libraries", STAFF),
                 Arguments.of(HttpMethod.POST, "/api/v1/libraries", ADMIN_ONLY),
                 Arguments.of(HttpMethod.PUT, "/api/v1/libraries/" + ABSENT_ID, ADMIN_ONLY),
                 Arguments.of(HttpMethod.GET, "/api/v1/libraries/loan-rules", STAFF),

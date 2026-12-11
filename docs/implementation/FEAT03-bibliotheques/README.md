@@ -39,6 +39,9 @@ ne se vérifie sans `psql`.
   que le sélecteur en a besoin ». Le sélecteur (US-022) lit les bibliothèques
   dans `/auth/me` (US-020), pas dans cette liste : aucun appelant non-admin
   n'existe. Si la phase 5 en a besoin, elle l'ouvrira.
+  **Révisé le 2026-12-11** : la lecture est ouverte au `LIBRARIAN`, qui choisit
+  la bibliothèque d'un nouveau livre ou d'une nouvelle copie. Créer et renommer
+  restent réservés à l'`ADMIN`.
 - **Pas d'endpoint de détail** (`GET /libraries/{id}`) : aucun écran ne
   l'appelle.
 - **`library.is_active` n'est pas créé ici.** Aucune story de cette feature ne

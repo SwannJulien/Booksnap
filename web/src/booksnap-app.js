@@ -99,11 +99,6 @@ class BooksnapApp extends LitElement {
         () => import('./views/borrowing-view/borrowing-view.js'),
       ),
       this._protectedRoute(
-        '/analytics',
-        'analytics-view',
-        () => import('./views/analytics-view/analytics-view.js'),
-      ),
-      this._protectedRoute(
         '/archive',
         'archive-view',
         () => import('./views/archive-view/archive-view.js'),
@@ -539,19 +534,6 @@ class BooksnapApp extends LitElement {
                 />
               </svg>
               <span>Borrowings</span>
-            </a>
-          </li>
-          <li>
-            <a href="/analytics" @click=${this.toggleActive}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 -960 960 960"
-              >
-                <path
-                  d="M120-120v-80l80-80v160h-80Zm160 0v-240l80-80v320h-80Zm160 0v-320l80 81v239h-80Zm160 0v-239l80-80v319h-80Zm160 0v-400l80-80v480h-80ZM120-327v-113l280-280 160 160 280-280v113L560-447 400-607 120-327Z"
-                />
-              </svg>
-              <span>Analytics</span>
             </a>
           </li>
           ${isStaff()

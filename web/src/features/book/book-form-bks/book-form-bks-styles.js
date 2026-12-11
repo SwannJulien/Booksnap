@@ -18,8 +18,15 @@ export const bookFormBksStyles = css`
     color: var(--clr-warning);
   }
 
-  input, select {
+  input,
+  select {
     padding: 1rem;
+    background-color: var(--clr-main-dark);
+    color: var(--clr-text-light);
+  }
+
+  select {
+    padding-right: 36px;
   }
 
   .book-form {
@@ -36,7 +43,7 @@ export const bookFormBksStyles = css`
   .book-form.update {
     grid-template-columns: 30% 70%;
   }
-  
+
   .cover-section {
     grid-column: 2;
     margin-bottom: 2rem;

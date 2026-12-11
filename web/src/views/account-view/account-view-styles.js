@@ -38,6 +38,11 @@ export const accountView = [
       gap: 0.5rem 1em;
     }
 
+    .password-form input {
+      background-color: var(--clr-main-dark);
+      color: var(--clr-text-light);
+    }
+
     .password-form button-bks {
       margin-top: 1rem;
       justify-self: start;

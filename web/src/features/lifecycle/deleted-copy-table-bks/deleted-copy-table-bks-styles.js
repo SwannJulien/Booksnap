@@ -3,6 +3,7 @@ import { css } from 'lit';
 export const deletedCopyTableBksStyles = css`
   :host {
     display: block;
+    overflow-x: auto;
   }
 
   table {

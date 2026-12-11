@@ -216,10 +216,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/archive/books", "/api/v1/archive/copies").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Libraries -----------------------------------------------------------
-                .requestMatchers(HttpMethod.GET, "/api/v1/libraries").hasRole(ADMIN)
+                // Readable by librarians: they pick the library a new book or copy belongs to.
+                .requestMatchers(HttpMethod.GET, "/api/v1/libraries").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/libraries").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/v1/libraries/*").hasRole(ADMIN)
-                // Read-only Settings section for librarians, while the library list stays admin-only.
                 .requestMatchers(HttpMethod.GET, "/api/v1/libraries/loan-rules").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/v1/libraries/*/loan-rules").hasRole(ADMIN)
 

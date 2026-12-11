@@ -9,6 +9,9 @@ import {
   getDeweyDivisions,
   getDeweyCategories,
 } from '../../../api/dewey.js';
+import { getLibraries } from '../../../api/library.js';
+
+const TEXT_FIELD_PATTERN = String.raw`^[A-Za-z0-9\u00C0-\u017F\s:',.!?&\(\)\-]{1,255}$`;
 
 export class BookFormBks extends LitElement {
   static styles = [sharedStyles, bookFormBksStyles];
@@ -24,6 +27,7 @@ export class BookFormBks extends LitElement {
     selectedClass: { type: String },
     selectedDivision: { type: String },
     selectedCategory: { type: String },
+    _libraries: { state: true },
   };
 
   constructor() {
@@ -38,6 +42,23 @@ export class BookFormBks extends LitElement {
     this.selectedClass = '';
     this.selectedDivision = '';
     this.selectedCategory = '';
+    this._libraries = [];
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.mode !== 'update') {
+      this._loadLibraries();
+    }
+  }
+
+  async _loadLibraries() {
+    try {
+      this._libraries = await getLibraries();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to load libraries:', error);
+    }
   }
 
   willUpdate(changedProperties) {
@@ -113,7 +134,7 @@ export class BookFormBks extends LitElement {
           name="title"
           .defaultValue="${this.book?.title || ''}"
           placeholder="Book title"
-          pattern="^[A-Za-z0-9\\u00C0-\\u017F\\s:',.!?&\\(\\)\\-]{1,255}$"
+          pattern=${TEXT_FIELD_PATTERN}
           required
           @input=${() => {
             this.requestUpdate();
@@ -154,7 +175,7 @@ export class BookFormBks extends LitElement {
           name="publisher"
           .defaultValue="${this._getPublisher()}"
           placeholder="e.g.: Penguin books"
-          pattern="^[A-Za-z0-9\\u00C0-\\u017F\\s:',.!?&\\(\\)\\-]{1,255}$"
+          pattern=${TEXT_FIELD_PATTERN}
         />
 
         <label for="isbn" class="required">ISBN</label>
@@ -215,6 +236,24 @@ export class BookFormBks extends LitElement {
 
         ${this.mode !== 'update'
           ? html`
+              <label for="libraryId" class="required">Library</label>
+              <select
+                id="libraryId"
+                name="libraryId"
+                required
+                @change=${() => this.requestUpdate()}
+              >
+                ${this._libraries.length === 1
+                  ? ''
+                  : html`<option value="" disabled selected hidden>
+                      Select the library holding this copy
+                    </option>`}
+                ${this._libraries.map(
+                  library =>
+                    html`<option value=${library.id}>${library.name}</option>`,
+                )}
+              </select>
+
               <label for="sectionName" class="required">Section</label>
               <input
                 id="sectionName"

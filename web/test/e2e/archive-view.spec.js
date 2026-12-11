@@ -37,7 +37,7 @@ const HISTORY_FAILURE = 'Could not load the history.';
 
 const userName = page => page.locator('nav span.user-name');
 const archiveEntry = page =>
-  page.locator('nav li:has(> a[href="/analytics"]) + li > a');
+  page.locator('nav li:has(> a[href="/borrowings"]) + li > a');
 const deletedBooks = page =>
   page.getByRole('region', { name: 'Deleted books' });
 const deletedCopies = page =>
@@ -119,7 +119,7 @@ test('US-06: a student does not see it', async ({ page }) => {
   await signIn(page, ACCOUNTS.user);
 
   await expect(userName(page)).toHaveText(ACCOUNTS.user.fullName);
-  await expect(page.locator('nav a[href="/analytics"]')).toBeVisible();
+  await expect(page.locator('nav a[href="/borrowings"]')).toBeVisible();
   await expect(page.locator('nav a[href="/archive"]')).toHaveCount(0);
 });
 

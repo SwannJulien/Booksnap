@@ -3,6 +3,8 @@ import { css } from 'lit';
 export const paginationBksStyles = css`
   :host {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     justify-content: space-between;
     align-items: center;
     padding: 1.2rem;

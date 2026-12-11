@@ -13,6 +13,7 @@ export class CreateBookBks extends LitElement {
     _modalType: { type: String, state: true },
     _modalData: { type: Object, state: true },
     _sectionName: { type: String, state: true },
+    _libraryId: { type: Number, state: true },
     _bookTitle: { type: String, state: true },
     _coverError: { type: String, state: true },
   };
@@ -23,6 +24,7 @@ export class CreateBookBks extends LitElement {
     this._modalType = null;
     this._modalData = null;
     this._sectionName = '';
+    this._libraryId = null;
     this._bookTitle = '';
     this._coverError = '';
   }
@@ -49,6 +51,7 @@ export class CreateBookBks extends LitElement {
         this._modalType = 'conflict';
         this._modalData = response.body;
         this._sectionName = bookData.sectionName;
+        this._libraryId = parseInt(bookData.libraryId, 10);
       } else {
         this._modalType = 'error';
         this._modalData = response.body;
@@ -99,7 +102,7 @@ export class CreateBookBks extends LitElement {
         <button-bks
           class="print-btn"
           label="Print QR Code"
-          @click=${this._handlePrint}
+          @click=${() => window.print()}
         ></button-bks>
       </div>
     `;
@@ -133,7 +136,7 @@ export class CreateBookBks extends LitElement {
   async _handleCreateCopy() {
     const payload = {
       bookId: this._modalData.bookId,
-      libraryId: 1, // TODO: remove the hardcoded libraryID
+      libraryId: this._libraryId,
       sectionName: this._sectionName,
       status: 'available',
     };
@@ -147,10 +150,6 @@ export class CreateBookBks extends LitElement {
       this._modalData = { message: error.message };
       this._modalType = 'error';
     }
-  }
-
-  _handlePrint() {
-    window.print();
   }
 
   _closeModal() {

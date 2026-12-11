@@ -73,10 +73,10 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-01: the API refuses the list to a non-admin")
-    void refusesTheListToANonAdmin() throws Exception {
+    @DisplayName("A librarian can read the list, a student cannot")
+    void listIsReadableByStaffOnly() throws Exception {
         mockMvc.perform(get(LIBRARIES).with(user("librarian@booksnap.net").roles("LIBRARIAN")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
 
         mockMvc.perform(get(LIBRARIES).with(user("student@booksnap.net").roles("USER")))
                 .andExpect(status().isForbidden());

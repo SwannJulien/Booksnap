@@ -41,6 +41,10 @@ export function mapBookFormData(formData) {
     data.isFiction = null;
   }
 
+  if (data.libraryId) {
+    data.libraryId = parseInt(data.libraryId, 10);
+  }
+
   if (!data.yearRecommendation) {
     data.yearRecommendation = null;
   }

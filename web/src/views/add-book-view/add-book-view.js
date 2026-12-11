@@ -16,7 +16,7 @@ export class AddBookView extends LitElement {
     isbn: { type: String },
     isFetching: { type: Boolean },
     showBookForm: { type: Boolean },
-    showNotFound: { type: Boolean },
+    _lookupFailure: { state: true },
     _scannerLoaded: { type: Boolean, state: true },
   };
 
@@ -27,7 +27,7 @@ export class AddBookView extends LitElement {
     this.isbn = '';
     this.isFetching = false;
     this.showBookForm = false;
-    this.showNotFound = false;
+    this._lookupFailure = null;
     this._scannerLoaded = false;
     this._resetOnModalClose = false;
   }
@@ -113,6 +113,7 @@ export class AddBookView extends LitElement {
       ${this.isFetching
         ? html`<spinner-bks></spinner-bks>`
         : this._renderScanner()}
+      ${this._lookupFailureTpl}
       ${this.showBookForm
         ? html`<book-form-bks
             .book=${this.book}
@@ -140,9 +141,7 @@ export class AddBookView extends LitElement {
   _renderIsbnTab() {
     return html`
       <h2 class="card-title">
-        ${this.showBookForm
-          ? 'Review the details'
-          : "Enter your book's ISBN"}
+        ${this.showBookForm ? 'Review the details' : "Enter your book's ISBN"}
       </h2>
       ${this.isFetching
         ? html`<spinner-bks></spinner-bks>`
@@ -172,6 +171,7 @@ export class AddBookView extends LitElement {
               ></button-bks>
             </form>
           `}
+      ${this._lookupFailureTpl}
       ${this.showBookForm
         ? html`<book-form-bks
             .book=${this.book}
@@ -180,6 +180,37 @@ export class AddBookView extends LitElement {
           ></book-form-bks>`
         : ''}
     `;
+  }
+
+  get _lookupFailureTpl() {
+    if (!this._lookupFailure || this.showBookForm) {
+      return '';
+    }
+
+    const { isbn, notFound } = this._lookupFailure;
+    return html`
+      <div class="lookup-failure" role="alert">
+        <p>
+          ${notFound
+            ? html`No book with ISBN <strong>${isbn}</strong> was found on Open
+                Library.`
+            : 'Open Library could not be reached. Try again in a moment.'}
+        </p>
+        <button-bks
+          variant="secondary"
+          label="Fill in the details manually"
+          @button-click=${this._fillInManually}
+        ></button-bks>
+      </div>
+    `;
+  }
+
+  _fillInManually() {
+    const { isbn } = this._lookupFailure;
+    const isbnKey = isbn.length === 13 ? 'isbn_13' : 'isbn_10';
+    this.book = { identifiers: { [isbnKey]: [isbn] } };
+    this._lookupFailure = null;
+    this.showBookForm = true;
   }
 
   _renderFormTab() {
@@ -196,7 +227,7 @@ export class AddBookView extends LitElement {
   async _switchTab(tabName) {
     this.activeTab = tabName;
     this.showBookForm = tabName === 'form';
-    this.showNotFound = false;
+    this._lookupFailure = null;
     this.isbn = '';
 
     if (tabName !== 'form') {
@@ -240,13 +271,16 @@ export class AddBookView extends LitElement {
   async _fetchBookByIsbn(isbn) {
     this.isbn = isbn;
     this.isFetching = true;
-    this.showNotFound = false;
+    this._lookupFailure = null;
 
     try {
       this.book = await BookService.fetchByIsbn(isbn);
       this.showBookForm = true;
     } catch (err) {
-      this.showNotFound = true;
+      this._lookupFailure = {
+        isbn,
+        notFound: !!err.notFound,
+      };
     } finally {
       this.isFetching = false;
     }

@@ -41,6 +41,21 @@ export const sharedStyles = css`
     }
   }
 
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url('../../../assets/arrow_down.svg');
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 26px;
+    padding-right: 36px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   input:user-invalid,
   select:user-invalid {
     border: solid 2px red;

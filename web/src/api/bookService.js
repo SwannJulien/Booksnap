@@ -26,6 +26,11 @@ export class BookService {
   static async fetchByIsbn(isbn) {
     const book = await fetchBookByIsbn(isbn);
     const [firstBook] = Object.values(book);
+    if (!firstBook) {
+      const error = new Error(`No book found for ISBN ${isbn}`);
+      error.notFound = true;
+      throw error;
+    }
     return firstBook;
   }
 
@@ -33,16 +38,14 @@ export class BookService {
    * Creates a new book in the system with optional cover upload
    * @param {Object} formData - The book form data
    * @param {File|string|null} cover - Cover file or URL (optional)
-   * @param {number} libraryId - The library ID
    * @returns {Promise<Object>} Response with status and body
    */
-  static async createBook(formData, cover = null, libraryId = 1) {
+  static async createBook(formData, cover = null) {
     // Get the primary ISBN BEFORE mapping (while isbn field still exists)
     const primaryIsbn = getPrimaryIsbn(formData);
 
     // Transform and prepare book data
     const bookData = mapBookFormData(formData);
-    bookData.libraryId = libraryId;
 
     // Create the book
     const response = await postBook(bookData);
@@ -76,16 +79,13 @@ export class BookService {
    * @param {Object} [options]
    * @param {File|string|null} [options.cover] - Cover file or URL currently shown
    * @param {boolean} [options.coverChanged] - Whether the user picked a new image
-   * @param {number} [libraryId] - The library ID
    * @returns {Promise<{status: number, isbn: string|null, coverUpdated: boolean, coverError?: string}>}
    */
   static async updateBook(
     formData,
     { cover = null, coverChanged = false } = {},
-    libraryId = 1,
   ) {
     const bookData = mapBookFormData(formData);
-    bookData.libraryId = libraryId;
 
     const status = await putBook(bookData.id, bookData);
 
