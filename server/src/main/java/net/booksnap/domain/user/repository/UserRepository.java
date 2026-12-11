@@ -7,12 +7,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     @Query("""
@@ -60,6 +62,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> findByIdForShare(@Param("id") Long id);
+
+    // FOR UPDATE, not the FOR NO KEY UPDATE that @Lock(PESSIMISTIC_WRITE) gives: only it blocks
+    // the FOR KEY SHARE of a borrowing insert, which the delete would otherwise cascade away.
+    @Query(value = "SELECT id FROM users WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockForDeletion(@Param("id") Long id);
+
+    // Native: notification has no entity
+    @Query(value = """
+            SELECT u.id FROM users u
+            WHERE u.id IN (:ids)
+              AND (u.last_login IS NOT NULL
+                OR EXISTS (SELECT 1 FROM borrowing b WHERE b.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM hold h WHERE h.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM notification n WHERE n.user_id = u.id))
+            """, nativeQuery = true)
+    Set<Long> findUsedIds(@Param("ids") Collection<Long> ids);
+
+    @Modifying
+    @Query("DELETE FROM User u WHERE u.id = :id")
+    int deleteUnusedAccount(@Param("id") Long id);
 
     Optional<User> findByEmail(String email);
 

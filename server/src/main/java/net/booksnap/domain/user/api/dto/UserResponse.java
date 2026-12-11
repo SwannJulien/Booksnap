@@ -15,9 +15,10 @@ public record UserResponse(
         String house,
         String parentEmail,
         String sex,
-        boolean hasPassword
+        boolean hasPassword,
+        boolean deletable
 ) {
-    public static UserResponse from(User user, boolean hasPassword) {
+    public static UserResponse from(User user, boolean hasPassword, boolean deletable) {
         return new UserResponse(
                 user.getId(),
                 user.getFirstName(),
@@ -29,6 +30,7 @@ public record UserResponse(
                 user.getHouse(),
                 user.getParentEmail(),
                 user.getSex(),
-                hasPassword);
+                hasPassword,
+                deletable);
     }
 }

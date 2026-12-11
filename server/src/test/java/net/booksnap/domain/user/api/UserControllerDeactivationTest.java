@@ -120,7 +120,7 @@ class UserControllerDeactivationTest {
 
     private static UserResponse account() {
         return new UserResponse(ID, "Clara", "Dupont", "clara.dupont@example.com", Role.user, false,
-                KeyStage.ks_1, null, null, null, true);
+                KeyStage.ks_1, null, null, null, true, false);
     }
 
     private static AuthenticatedUser caller() {

@@ -124,6 +124,7 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.POST, "/api/v1/users/" + ABSENT_ID + "/deactivate", ADMIN_ONLY),
                 Arguments.of(HttpMethod.POST, "/api/v1/users/" + ABSENT_ID + "/reactivate", ADMIN_ONLY),
                 Arguments.of(HttpMethod.GET, "/api/v1/users/" + ABSENT_ID + "/deactivation-preview", ADMIN_ONLY),
+                Arguments.of(HttpMethod.DELETE, "/api/v1/users/" + ABSENT_ID, ADMIN_ONLY),
 
                 // LibraryController
                 Arguments.of(HttpMethod.GET, "/api/v1/libraries", ADMIN_ONLY),

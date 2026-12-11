@@ -12,6 +12,7 @@ import '../../features/user/account-modal-bks/account-modal-bks.js';
 import '../../features/user/role-modal-bks/role-modal-bks.js';
 import '../../features/user/deactivate-modal-bks/deactivate-modal-bks.js';
 import '../../features/user/reactivate-modal-bks/reactivate-modal-bks.js';
+import '../../features/user/delete-account-modal-bks/delete-account-modal-bks.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -26,6 +27,8 @@ const DEACTIVATE_ICON_PATH =
   'M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q54 0 104-17.5t92-50.5L228-676q-33 42-50.5 92T160-480q0 134 93 227t227 93Zm252-124q33-42 50.5-92T800-480q0-134-93-227t-227-93q-54 0-104 17.5T284-732l448 448Z';
 const REACTIVATE_ICON_PATH =
   'M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Z';
+const DELETE_ICON_PATH =
+  'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z';
 
 const ROLE_LABELS = {
   user: 'Student',
@@ -53,6 +56,7 @@ export class UsersView extends LitElement {
     _changingRole: { type: Object, state: true },
     _deactivating: { type: Object, state: true },
     _reactivating: { type: Object, state: true },
+    _deleting: { type: Object, state: true },
     _openActionMenuId: { state: true },
   };
 
@@ -68,6 +72,7 @@ export class UsersView extends LitElement {
     this._changingRole = null;
     this._deactivating = null;
     this._reactivating = null;
+    this._deleting = null;
     this._openActionMenuId = null;
     this._debounceTimer = null;
     this._handleOutsideClick = this._handleOutsideClick.bind(this);
@@ -177,6 +182,14 @@ export class UsersView extends LitElement {
         }}
         @account-reactivated=${() => this.listTask.run()}
       ></reactivate-modal-bks>
+      <delete-account-modal-bks
+        .account=${this._deleting}
+        ?open=${!!this._deleting}
+        @modal-close=${() => {
+          this._deleting = null;
+        }}
+        @account-deleted=${() => this.listTask.run()}
+      ></delete-account-modal-bks>
     `;
   }
 
@@ -236,6 +249,15 @@ export class UsersView extends LitElement {
               label: 'Reactivate',
             },
       );
+      if (user.deletable) {
+        actions.push({
+          action: 'delete',
+          data: user,
+          path: DELETE_ICON_PATH,
+          label: 'Delete',
+          class: 'dropdown-item-danger',
+        });
+      }
     }
 
     return html`
@@ -307,6 +329,9 @@ export class UsersView extends LitElement {
         break;
       case 'reactivate':
         this._reactivating = data;
+        break;
+      case 'delete':
+        this._deleting = data;
         break;
       default:
         break;

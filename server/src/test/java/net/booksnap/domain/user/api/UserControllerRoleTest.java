@@ -111,7 +111,7 @@ class UserControllerRoleTest {
 
     private static UserResponse account() {
         return new UserResponse(ID, "Clara", "Dupont", "clara.dupont@example.com", Role.librarian, true,
-                KeyStage.ks_1, null, null, null, true);
+                KeyStage.ks_1, null, null, null, true, false);
     }
 
     private static AuthenticatedUser caller() {

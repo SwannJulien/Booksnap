@@ -210,6 +210,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/*/deactivation-preview").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/users/*/deactivate").hasRole(ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/users/*/reactivate").hasRole(ADMIN)
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/users/*").hasRole(ADMIN)
 
                 // --- Archive -------------------------------------------------------------
                 .requestMatchers(HttpMethod.GET, "/api/v1/archive/books", "/api/v1/archive/copies").hasAnyRole(LIBRARIAN, ADMIN)

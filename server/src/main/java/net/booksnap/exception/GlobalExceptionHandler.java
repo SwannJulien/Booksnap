@@ -26,6 +26,7 @@ import net.booksnap.exception.library.LibraryNameTakenException;
 import net.booksnap.exception.library.LibraryNotFoundException;
 import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.AccountHasLoansInProgressException;
+import net.booksnap.exception.user.AccountUsedException;
 import net.booksnap.exception.user.EmailTakenException;
 import net.booksnap.exception.user.OwnAccountActionRefusedException;
 import net.booksnap.exception.user.UserNotFoundException;
@@ -306,6 +307,17 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(AccountUsedException.class)
+    public ResponseEntity<ApiError> handleAccountUsed(AccountUsedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(AccountHasLoansInProgressException.class)

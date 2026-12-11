@@ -180,3 +180,19 @@
 - **Un `@Lock` posé sur une requête dérivée qui passe par une association (`HoldRepository.findByUserIdAndStatusInOrderByCreatedDateAsc`) est appliqué par Hibernate en « follow-on locking » : `SELECT` sans verrou (avec `left join users`), puis un `select id from hold where id=? for update` par ligne. Les entités gardent l'état lu avant le verrou.**
   Journal de `./mvnw -q test` (requête des réservations du compte sans `for …`, suivie de `select id from hold where id=? for update`) ; à comparer avec `UserRepository.findByIdForUpdate` (`@Query` sans jointure → `for no key update` dans la requête). `Hold` n'a pas `@DynamicUpdate` : enregistrer une `Hold` périmée réécrit aussi `copy_id`, `start_date`, `end_date`.
   Found: review US-05, 2026-12-10. Affects: tout verrou pessimiste sur `hold` (ou une autre entité) censé faire relire une ligne modifiée en concurrence : écrire la requête en `@Query` sans jointure et vérifier le SQL émis, ou relire les entités après le verrou.
+
+- **`@Lock(PESSIMISTIC_WRITE)` donne `for no key update` sur PostgreSQL, qui ne bloque pas le `FOR KEY SHARE` d'une clé étrangère : un `INSERT INTO borrowing` passe pendant qu'on tient ce verrou sur `users`.**
+  `PostgreSQLSqlAstTranslator.getForUpdate` (`hibernate-core-6.6.11.Final`, chaîne `" for no key update"`) ; `UserRepository.findByIdForUpdate` ; `\d users` (`borrowing_user_id_fkey … ON DELETE CASCADE`).
+  Found: plan US-06, 2026-12-10. Affects: supprimer une ligne `users` après un contrôle « aucun emprunt » : sans un `SELECT … FOR UPDATE` natif, un emprunt inséré hors de `findByIdForShare` entre le contrôle et le `DELETE` est effacé par la cascade, sans erreur.
+
+- **`notification` n'a aucune entité JPA et aucun code ne l'écrit ; la lire demande du SQL natif.**
+  Aucune classe `Notification` dans `server/src/main/java` ; `HoldServiceImpl` (`TODO: notify the user (hold_ready) once NotificationService exists`).
+  Found: plan US-06, 2026-12-10. Affects: toute règle qui dépend des notifications d'un compte (compte jamais servi US-06) ; un test qui en a besoin l'insère en SQL (`type` de l'enum `notification_type`, p. ex. `hold_ready`).
+
+- **Dans une `booksnap_e2e` neuve, Frank Brown, Grace Taylor, Henry Anderson et Isla Thomas n'ont ni connexion, ni emprunt, ni réservation, ni notification : ce sont des comptes jamais servis, supprimables.**
+  `server/sql/seed.sql` (aucun `borrowing`, `hold`, `notification`, `last_login`) ; requête sur `booksnap_e2e` après une exécution, 2026-12-10.
+  Found: plan US-06, 2026-12-10. Affects: un test e2e qui supprime un compte de fixture casse les specs qui passent après lui ; ne supprimer que les comptes créés par le test.
+
+- **Dans une exécution complète de `npm run test:e2e`, Clara Dupont et Bob Johnson ont déjà servi bien avant les specs de « Users » : `last_login` renseigné pour les deux, et Clara cumule des dizaines d'emprunts (dont beaucoup en cours) et des réservations ; Daniel Smith n'a rien.**
+  Requête sur `booksnap_e2e` après la suite du 2026-12-10 (Clara : 28 emprunts, 15 `borrowed`/`overdue`, 3 réservations ; Bob : 0 emprunt) ; `signIn` met `last_login` à jour (`AuthController.recordLastLogin`).
+  Found: review US-06, 2026-12-10. Affects: un test e2e qui veut prouver qu'*une* donnée précise rend Clara ou Bob « déjà servi » ne l'isole pas ; prendre un compte créé par le test (ou Daniel), et garder la preuve par raison au niveau back.

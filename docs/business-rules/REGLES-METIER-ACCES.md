@@ -256,6 +256,13 @@ d'emprunts, ou échoue sur une violation de clé étrangère si l'usager a une
 réservation — selon ses données. Voir
 [règles structurelles §3](REGLES-METIER-STRUCTURE.md).
 
+**Une seule exception : le compte qui n'a jamais servi** (_Unused account_) — jamais
+connecté (`last_login` vide), sans aucun emprunt, réservation ni notification, quel
+qu'en soit le statut. Seul l'administrateur peut le supprimer, jamais le sien ; la
+suppression retire aussi son identité `local`, et l'email redevient libre. Le contrôle
+est refait par le serveur dans la transaction de la suppression, compte verrouillé, si
+bien qu'elle ne peut jamais atteindre `borrowing`. Un compte qui a servi se désactive.
+
 **Désactiver un compte est refusé tant qu'il a un emprunt en cours** (`borrowed`
 ou `overdue`) : chaque livre est d'abord rendu au comptoir, ou son emprunt
 marqué comme perdu. Un compte désactivé n'est plus proposé au comptoir, et rien

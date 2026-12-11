@@ -29,6 +29,8 @@ public interface UserService {
 
     UserResponse reactivate(Long id);
 
+    void deleteUser(Long id);
+
     DeactivationPreviewResponse getDeactivationPreview(Long id);
 
     List<String> getHouses();

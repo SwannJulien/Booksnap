@@ -22,6 +22,7 @@ import net.booksnap.domain.user.api.dto.UserResponse;
 import net.booksnap.domain.user.repository.UserRepository;
 import net.booksnap.exception.common.BadRequestException;
 import net.booksnap.exception.user.AccountHasLoansInProgressException;
+import net.booksnap.exception.user.AccountUsedException;
 import net.booksnap.exception.user.EmailTakenException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
@@ -76,11 +77,14 @@ public class UserServiceImpl implements UserService {
                 status.includesDeactivated(),
                 q == null ? "" : q.trim(),
                 unsorted);
-        Set<Long> withPassword = page.isEmpty()
-                ? Set.of()
-                : authIdentityRepository.findUserIdsWithProvider(
-                        Provider.local, page.map(User::getId).getContent());
-        return PagedResponse.of(page.map(user -> UserResponse.from(user, withPassword.contains(user.getId()))));
+        if (page.isEmpty()) {
+            return PagedResponse.of(page.map(user -> UserResponse.from(user, false, false)));
+        }
+        List<Long> ids = page.map(User::getId).getContent();
+        Set<Long> withPassword = authIdentityRepository.findUserIdsWithProvider(Provider.local, ids);
+        Set<Long> used = userRepository.findUsedIds(ids);
+        return PagedResponse.of(page.map(user -> UserResponse.from(
+                user, withPassword.contains(user.getId()), !used.contains(user.getId()))));
     }
 
     @Override
@@ -108,7 +112,7 @@ public class UserServiceImpl implements UserService {
         }
 
         log.info("Account {} created with role {}", saved.getId(), saved.getRole());
-        return new CreatedUserResponse(UserResponse.from(saved, temporaryPassword != null), temporaryPassword);
+        return new CreatedUserResponse(UserResponse.from(saved, temporaryPassword != null, true), temporaryPassword);
     }
 
     @Override
@@ -195,6 +199,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
+    public void deleteUser(Long id) {
+        // Checked after the lock: a loan committed while waiting for it is then seen
+        userRepository.lockForDeletion(id).orElseThrow(() -> new UserNotFoundException(id));
+        if (!userRepository.findUsedIds(List.of(id)).isEmpty()) {
+            throw new AccountUsedException();
+        }
+        // The identity first: auth_identity_user_id_fkey does not cascade
+        authIdentityRepository.deleteAllOfUser(id);
+        userRepository.deleteUnusedAccount(id);
+
+        log.info("Account {} deleted", id);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public DeactivationPreviewResponse getDeactivationPreview(Long id) {
         if (!userRepository.existsById(id)) {
@@ -217,7 +236,10 @@ public class UserServiceImpl implements UserService {
     }
 
     private UserResponse toResponse(User user) {
-        return UserResponse.from(user, authIdentityRepository.existsByUserIdAndProvider(user.getId(), Provider.local));
+        return UserResponse.from(
+                user,
+                authIdentityRepository.existsByUserIdAndProvider(user.getId(), Provider.local),
+                userRepository.findUsedIds(List.of(user.getId())).isEmpty());
     }
 
     private static DeactivationPreviewResponse.LoanInProgress toLoanInProgress(Borrowing borrowing) {

@@ -14,7 +14,7 @@ export async function searchUsers(query) {
   return response.json();
 }
 
-// Returns a PagedResponse of { id, firstName, lastName, email, role, active, keyStage, house, parentEmail, sex, hasPassword }.
+// Returns a PagedResponse of { id, firstName, lastName, email, role, active, keyStage, house, parentEmail, sex, hasPassword, deletable }.
 // role narrows to 'user', 'librarian' or 'admin'; status is 'active', 'deactivated' or 'all'.
 export async function getUsers({
   page = 1,
@@ -174,4 +174,20 @@ export async function reactivateUser(id) {
   }
 
   return response.json();
+}
+
+// Only an account that has never been used can be deleted; a 409 means it has been.
+export async function deleteUser(id) {
+  const response = await apiFetch(`${API_BASE_URL}${API_ROUTES.USERS}/${id}`, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(
+      errorData.message || `Failed to delete account: ${response.status}`,
+    );
+    error.status = response.status;
+    throw error;
+  }
 }

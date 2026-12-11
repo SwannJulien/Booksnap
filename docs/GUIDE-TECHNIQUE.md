@@ -309,9 +309,10 @@ cd server
 BOOKSNAP_E2E_BACKEND_PORT=8180 scripts/run-e2e-backend.sh --database booksnap_e2e
 
 # 2. Terminal 2 — une fois le backend démarré
-#    (curl http://127.0.0.1:8180/actuator/health répond UP)
+#    (curl http://127.0.0.1:8180/actuator/health répond UP), depuis la racine
+#    du dépôt. Le second script doit afficher « ✓ 3 accounts in booksnap_e2e ».
 server/scripts/load-dev-fixtures.sh --database booksnap_e2e --yes
-BOOKSNAP_E2E_PASSWORD=<mot de passe> server/scripts/load-e2e-accounts.sh --database booksnap_e2e
+BOOKSNAP_E2E_PASSWORD=e2e-password-123 server/scripts/load-e2e-accounts.sh --database booksnap_e2e
 
 # 3. Terminal 2 — frontend sur :5180, avec un proxy /api vers :8180
 cd web
@@ -319,7 +320,8 @@ BOOKSNAP_API_ORIGIN=http://127.0.0.1:8180 npx vite --port 5180 --strictPort
 ```
 
 Le mot de passe est la constante `E2E_PASSWORD` de
-`web/test/e2e/support/accounts.js`, partagée par les trois comptes.
+`web/test/e2e/support/accounts.js`, partagée par les trois comptes. Si elle
+change, mettre à jour la commande de l'étape 2.
 
 Ouvrir ensuite **http://localhost:5180**. Pour jouer deux personnes à la fois
 (Alice et Bob), ouvrir un second navigateur ou une fenêtre privée : la session
@@ -365,6 +367,11 @@ Il n'y a donc **rien à nettoyer** après une vérification sur `booksnap_e2e`.
   `expected 3 local accounts … found 0`, les fixtures ne sont pas chargées :
   soit l'étape a été sautée, soit le backend a été relancé depuis, ce qui
   recrée la base vide.
+- **Connexion refusée pour Alice, Bob et Clara** alors que l'application
+  s'affiche : les comptes n'ont pas été chargés. Vérifier avec
+  `SELECT email, role FROM users WHERE email LIKE '%@example.com';` dans `psql` :
+  si les trois ont le rôle `user`, rejouer `load-e2e-accounts.sh` (sans
+  redémarrer le backend).
 - **Pas de compte admin de bootstrap** sur cette base : le script le désactive,
   car les fixtures apportent leurs propres comptes.
 - **Port déjà pris** : `ss -ltnp | grep -E '8180|5180'` montre le processus,

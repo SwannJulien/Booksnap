@@ -175,7 +175,7 @@ Voir le [plan d'implémentation](implementation/README.md).
 | Rôle « parent », délégation, usurpation d'identité | D7 — le compte de l'élève suffit |
 | Création de compte à la volée (JIT) au premier SSO | Toute personne du tenant deviendrait usager au premier clic |
 | Rôle par bibliothèque intégral | D3 — coût de contexte disproportionné |
-| Suppression d'un utilisateur | Détruit l'historique ou échoue, selon ses données ([règles structurelles §3](REGLES-METIER-STRUCTURE.md)) |
+| Suppression d'un utilisateur, sauf un compte qui n'a jamais servi (FEAT09 US-06) | Détruit l'historique ou échoue, selon ses données ([règles structurelles §3](REGLES-METIER-STRUCTURE.md)) |
 | JWT en `localStorage` | D8 — lisible par XSS |
 | Second compte à l'obtention d'une adresse de l'école | D9 — scinderait l'historique d'emprunts de la personne |
 
