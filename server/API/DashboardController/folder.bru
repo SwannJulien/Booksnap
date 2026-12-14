@@ -1,0 +1,16 @@
+meta {
+  name: DashboardController
+  seq: 12
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+    GET  /dashboard/counters   librarian, admin
+
+  The home page counters: owned copies, copies on the shelf, loans in progress,
+  overdue loans, holds in the queue and holds ready for pickup. Without `libraryId`
+  they cover every library; an unknown `libraryId` gets 404. A student gets 403.
+}

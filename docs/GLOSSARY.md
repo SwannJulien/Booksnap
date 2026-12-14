@@ -39,6 +39,11 @@ A loan that is not over yet, on time or late.
 _Avoid_: active loan, open loan, current borrowing
 _In code_: `borrowing.status` `borrowed` or `overdue`
 
+**Overdue loan**:
+A loan in progress whose due date has passed.
+_Avoid_: late loan, late borrowing, retard (in English text)
+_In code_: `borrowing.status` `overdue`; shown as "Late" in the Borrowings filters
+
 **Hold**:
 A student's place in the queue for a book — not for one particular copy — at
 one library: the library of the copy it was placed from.
@@ -103,6 +108,17 @@ What an account may administer: student, librarian or admin. One per account,
 school-wide.
 _In code_: `users.role` (`user`, `librarian`, `admin`)
 
+**House**:
+The school house a student belongs to, independent of their key stage. Houses
+compete with one another; staff members have none.
+_Avoid_: team, group
+_In code_: `users.house` (free text)
+
+**Key stage**:
+The stage of schooling a student is in: Pre-school, then KS-1 to KS-5.
+_Avoid_: year group, grade, level
+_In code_: `KeyStage` (`pre_school`, `ks_1` … `ks_5`), `users.key_stage`
+
 **Deactivated account**:
 An account that can no longer sign in and is no longer offered for new loans,
 but keeps its whole history. The opposite is an _active_ account.
@@ -126,3 +142,21 @@ A titled block of the Settings page that groups what one kind of thing can be
 configured, such as _Libraries_.
 _Avoid_: sub-menu, tab, panel
 _In code_: `library-section-bks` for _Libraries_
+
+### Dashboard
+
+**Dashboard**:
+The home page as staff members see it: the state of the libraries right now,
+the overdue loans, and the statistics of a period. Students do not have one.
+_Avoid_: overview (except as its on-screen title), analytics, home (when the dashboard is meant)
+
+**Statistics period**:
+The stretch of time the dashboard's statistics count loans over: this week,
+this month, this quarter or this school year, each running up to today.
+_Avoid_: range, timeframe, window (a pickup window is something else)
+
+**School year**:
+The year of schooling that starts on 1 September and runs to the next
+1 September.
+_Avoid_: academic year, année scolaire (in English text), year (alone)
+

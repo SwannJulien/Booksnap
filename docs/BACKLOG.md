@@ -87,6 +87,13 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 - **Déjà décidé** (session FEAT09) : FEAT09 crée des comptes sans bibliothèque,
   et réserve leur gestion à l'`ADMIN`, parce que rien ne lirait la bibliothèque
   d'un compte avant cette feature.
+- **Déjà décidé** (session spec de la page d'accueil, 2026-12-13) : le
+  sélecteur de bibliothèque du tableau de bord de la page d'accueil (« All
+  libraries » par défaut) n'existe que parce que personne n'est encore rattaché.
+  Il **doit disparaître** avec cette feature : le tableau de bord montre alors
+  les bibliothèques de la personne connectée.
+- **À trancher** : ce que voit un bibliothécaire rattaché à plusieurs
+  bibliothèques, et l'administrateur, qui n'est rattaché à aucune.
 - **Débloque** : le nombre maximal d'emprunts par élève, et la question du prêt
   entre bibliothèques (voir FEAT08, hors périmètre).
 
@@ -215,6 +222,22 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 - **À trancher** : ce que deviennent les maisons déjà saisies qui ne figurent
   pas dans la liste gérée, et si une maison peut être retirée alors que des
   élèves y sont.
+
+---
+
+## Dates de l'année scolaire
+
+- **Contenu** : l'administrateur configure les dates de début et de fin de
+  l'année scolaire (et, à terme, de ses trimestres : Autumn, Spring, Summer
+  term). Ces dates deviennent la base du calcul des périodes des statistiques
+  de la page d'accueil.
+- **Déjà décidé** (session spec de la page d'accueil, 2026-12-13) : en
+  attendant, les statistiques utilisent des périodes calendaires en cours — la
+  semaine depuis lundi, le mois depuis le 1er, le trimestre civil, et
+  l'**année scolaire depuis le 1er septembre**, règle fixe sans configuration.
+- **À trancher** : si les trimestres scolaires remplacent le trimestre civil
+  dans les statistiques, et ce qu'affiche une période qui tombe pendant les
+  vacances.
 
 ---
 

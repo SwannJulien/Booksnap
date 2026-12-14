@@ -33,6 +33,10 @@ public interface HoldRepository extends JpaRepository<Hold, Long> {
                                              @Param("q") String q,
                                              Pageable pageable);
 
+    @Query("SELECT count(h) FROM Hold h WHERE h.status = :status " +
+           "AND (:libraryId IS NULL OR h.library.id = :libraryId)")
+    long countByStatus(@Param("status") Status status, @Param("libraryId") Long libraryId);
+
     // Queue head: the student who has been waiting longest for this book at this library
     Optional<Hold> findFirstByBookIdAndLibraryIdAndStatusOrderByCreatedDateAsc(Long bookId, Long libraryId, Status status);
 

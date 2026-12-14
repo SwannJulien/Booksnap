@@ -27,6 +27,10 @@ public interface BorrowingRepository extends JpaRepository<Borrowing, Long> {
 
     boolean existsByUserIdAndStatusIn(Long userId, Collection<Status> statuses);
 
+    @Query("SELECT count(b) FROM Borrowing b WHERE b.status IN :statuses " +
+           "AND (:libraryId IS NULL OR b.copy.library.id = :libraryId)")
+    long countByStatusIn(@Param("statuses") Collection<Status> statuses, @Param("libraryId") Long libraryId);
+
     @EntityGraph(attributePaths = {"copy", "copy.book"})
     List<Borrowing> findByUserIdAndStatusInOrderByEndDateAsc(Long userId, Collection<Status> statuses);
 
