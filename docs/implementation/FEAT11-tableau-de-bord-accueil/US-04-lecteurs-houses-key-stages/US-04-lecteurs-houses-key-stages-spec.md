@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Tableau de bord de la page d'accueil |
-| **Statut** | draft |
+| **Statut** | approved 14/12/2026 |
 | **Nature** | feature |
 | **Dépend de** | [US-03](../US-03-livres-sur-une-periode/US-03-livres-sur-une-periode-spec.md) (le sélecteur de période et ses bornes) |
 | **Bloque** | — |
