@@ -153,7 +153,7 @@ const usersLink = page =>
 const archiveLink = page =>
   page.getByRole('link', { name: 'Archive', exact: true });
 
-test('US-02: the administrator creates a student', async ({ page }) => {
+test('feat-09: the administrator creates a student', async ({ page }) => {
   await openNewAccountModal(page);
   await expect(roleSelect(page).locator('option:checked')).toHaveText(
     'Student',
@@ -177,7 +177,7 @@ test('US-02: the administrator creates a student', async ({ page }) => {
   ]);
 });
 
-test('US-02: a created student can borrow right away', async ({
+test('feat-09: a created student can borrow right away', async ({
   page,
   browser,
 }) => {
@@ -211,7 +211,7 @@ test('US-02: a created student can borrow right away', async ({
   }
 });
 
-test('US-02: a created student has no password', async ({ page, browser }) => {
+test('feat-09: a created student has no password', async ({ page, browser }) => {
   await createStudentAsAdmin(page);
   const visitor = await newVisitor(browser);
 
@@ -224,7 +224,7 @@ test('US-02: a created student has no password', async ({ page, browser }) => {
   }
 });
 
-test('US-02: the sex is chosen from a closed list', async ({ page }) => {
+test('feat-09: the sex is chosen from a closed list', async ({ page }) => {
   await openNewAccountModal(page);
 
   const options = await field(page, 'Sex').locator('option').allTextContents();
@@ -242,7 +242,7 @@ test('US-02: the sex is chosen from a closed list', async ({ page }) => {
   ).toBe('other');
 });
 
-test("US-02: the student's optional fields can stay empty", async ({
+test("feat-09: the student's optional fields can stay empty", async ({
   page,
 }) => {
   await openNewAccountModal(page);
@@ -257,7 +257,7 @@ test("US-02: the student's optional fields can stay empty", async ({
   ).toBe('t|t|t');
 });
 
-test('US-02: the house suggests the houses already in use', async ({
+test('feat-09: the house suggests the houses already in use', async ({
   page,
 }) => {
   await openNewAccountModal(page);
@@ -276,7 +276,7 @@ test('US-02: the house suggests the houses already in use', async ({
   await expect(house).toHaveValue('Velazquez');
 });
 
-test('US-02: a new house is accepted', async ({ page }) => {
+test('feat-09: a new house is accepted', async ({ page }) => {
   await openNewAccountModal(page);
 
   await createAccount(page, { ...LEA, house: 'Miró' });
@@ -293,7 +293,7 @@ test('US-02: a new house is accepted', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('US-02: the student fields disappear for a staff member', async ({
+test('feat-09: the student fields disappear for a staff member', async ({
   page,
 }) => {
   await openNewAccountModal(page);
@@ -308,7 +308,7 @@ test('US-02: the student fields disappear for a staff member', async ({
   await expectStudentFields(page, 'toBeVisible');
 });
 
-test('US-02: the administrator creates a librarian and receives their temporary password', async ({
+test('feat-09: the administrator creates a librarian and receives their temporary password', async ({
   page,
 }) => {
   await openNewAccountModal(page);
@@ -340,7 +340,7 @@ test('US-02: the administrator creates a librarian and receives their temporary 
   await expect(row.locator('td').nth(3)).toHaveText('Active');
 });
 
-test('US-02: the temporary password opens a session with the right role', async ({
+test('feat-09: the temporary password opens a session with the right role', async ({
   page,
   browser,
 }) => {
@@ -372,7 +372,7 @@ test('US-02: the temporary password opens a session with the right role', async 
   }
 });
 
-test('US-02: a created administrator is an administrator', async ({
+test('feat-09: a created administrator is an administrator', async ({
   page,
   browser,
 }) => {
@@ -394,7 +394,7 @@ test('US-02: a created administrator is an administrator', async ({
   }
 });
 
-test('US-02: "Copy" copies the temporary password', async ({
+test('feat-09: "Copy" copies the temporary password', async ({
   page,
   context,
 }) => {
@@ -414,7 +414,7 @@ test('US-02: "Copy" copies the temporary password', async ({
   );
 });
 
-test('US-02: a created student does not receive a temporary password (browser)', async ({
+test('feat-09: a created student does not receive a temporary password (browser)', async ({
   page,
 }) => {
   await openNewAccountModal(page);
@@ -433,7 +433,7 @@ test('US-02: a created student does not receive a temporary password (browser)',
   await expect(page.getByText('Account created.')).toHaveCount(0);
 });
 
-test('US-02: an email already in use is refused, whatever the case', async ({
+test('feat-09: an email already in use is refused, whatever the case', async ({
   page,
 }) => {
   await openNewAccountModal(page);
@@ -460,7 +460,7 @@ const MISSING_FIELDS = [
 ];
 
 for (const { role, label, blank } of MISSING_FIELDS) {
-  test(`US-02: a required field is missing [${role} / ${label}]`, async ({
+  test(`feat-09: a required field is missing [${role} / ${label}]`, async ({
     page,
   }) => {
     await openNewAccountModal(page);
@@ -476,7 +476,7 @@ for (const { role, label, blank } of MISSING_FIELDS) {
   });
 }
 
-test('US-02: a field made only of spaces counts as empty', async ({ page }) => {
+test('feat-09: a field made only of spaces counts as empty', async ({ page }) => {
   await openNewAccountModal(page);
 
   await createAccount(page, { ...LEA, lastName: '   ' });
@@ -492,7 +492,7 @@ for (const { label, values } of [
   { label: 'Parent email', values: { parentEmail: 'a..b@x.com' } },
 ]) {
   const value = Object.values(values)[0];
-  test(`US-02: an invalid address is refused [${label}: ${value}]`, async ({
+  test(`feat-09: an invalid address is refused [${label}: ${value}]`, async ({
     page,
   }) => {
     await openNewAccountModal(page);
@@ -506,7 +506,7 @@ for (const { label, values } of [
   });
 }
 
-test('US-02: spaces around the fields are removed', async ({ page }) => {
+test('feat-09: spaces around the fields are removed', async ({ page }) => {
   await openNewAccountModal(page);
 
   await createAccount(page, {
@@ -523,7 +523,7 @@ test('US-02: spaces around the fields are removed', async ({ page }) => {
   ).toBe(`Léa|${LEA_EMAIL}`);
 });
 
-test('US-02: abandoning the creation', async ({ page }) => {
+test('feat-09: abandoning the creation', async ({ page }) => {
   await openNewAccountModal(page);
   const before = totalAccounts();
   await fillAccount(page, { ...LEA, house: 'Goya' });
@@ -534,7 +534,7 @@ test('US-02: abandoning the creation', async ({ page }) => {
   expect(totalAccounts()).toBe(before);
 });
 
-test('US-02: closing the modal while the account is being created discards the temporary password', async ({
+test('feat-09: closing the modal while the account is being created discards the temporary password', async ({
   page,
 }) => {
   let releaseRequest;

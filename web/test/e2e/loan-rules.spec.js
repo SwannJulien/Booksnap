@@ -52,7 +52,7 @@ test.afterEach(() => {
   );
 });
 
-test("US-01: an administrator sees each library's loan rules", async ({
+test("feat-08: an administrator sees each library's loan rules", async ({
   page,
 }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
@@ -69,7 +69,7 @@ test("US-01: an administrator sees each library's loan rules", async ({
   expect(loanRules.y).toBeGreaterThanOrEqual(libraries.y + libraries.height);
 });
 
-test('US-01: a value of one day is written in the singular', async ({
+test('feat-08: a value of one day is written in the singular', async ({
   page,
 }) => {
   queryE2eDb(
@@ -83,7 +83,7 @@ test('US-01: a value of one day is written in the singular', async ({
   );
 });
 
-test('US-01: a created library starts at 14 and 7 days', async ({ page }) => {
+test('feat-08: a created library starts at 14 and 7 days', async ({ page }) => {
   const name = uniqueTitle('Secondary');
   try {
     await openSettingsAs(page, ACCOUNTS.admin);
@@ -99,7 +99,7 @@ test('US-01: a created library starts at 14 and 7 days', async ({ page }) => {
   }
 });
 
-test('US-01: the administrator changes the rules of a library', async ({
+test('feat-08: the administrator changes the rules of a library', async ({
   page,
 }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
@@ -119,7 +119,7 @@ test('US-01: the administrator changes the rules of a library', async ({
   );
 });
 
-test('US-01: the form opens on the current values', async ({ page }) => {
+test('feat-08: the form opens on the current values', async ({ page }) => {
   queryE2eDb(
     "UPDATE library SET borrowing_duration_days = 21, pickup_window_days = 3 WHERE name = 'Primary'",
   );
@@ -131,7 +131,7 @@ test('US-01: the form opens on the current values', async ({ page }) => {
   await expect(pickupField(page)).toHaveValue('3');
 });
 
-test('US-01: the change is abandoned', async ({ page }) => {
+test('feat-08: the change is abandoned', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   await editPrimary(page);
 
@@ -150,7 +150,7 @@ test('US-01: the change is abandoned', async ({ page }) => {
   ['2.5', '2.5'],
   ['(empty)', ''],
 ].forEach(([label, value]) => {
-  test(`US-01: an out-of-range value is reported in the form - ${label}`, async ({
+  test(`feat-08: an out-of-range value is reported in the form - ${label}`, async ({
     page,
   }) => {
     await openSettingsAs(page, ACCOUNTS.admin);
@@ -168,7 +168,7 @@ test('US-01: the change is abandoned', async ({ page }) => {
   });
 });
 
-test('US-01: the librarian sees the loan rules without being able to change them', async ({
+test('feat-08: the librarian sees the loan rules without being able to change them', async ({
   page,
 }) => {
   queryE2eDb(

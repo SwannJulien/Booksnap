@@ -23,7 +23,7 @@ async function openAddFormAsAdmin(page) {
   await expect(librariesSection(page).getByLabel('Name')).toBeVisible();
 }
 
-test('US-02: the administrator adds a library', async ({ page }) => {
+test('feat-03: the administrator adds a library', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await page.goto('/settings');
   const section = librariesSection(page);
@@ -41,7 +41,7 @@ test('US-02: the administrator adds a library', async ({ page }) => {
   await expect(section.getByLabel('Name')).toHaveCount(0);
 });
 
-test('US-02: the duplicate is reported in the form', async ({ page }) => {
+test('feat-03: the duplicate is reported in the form', async ({ page }) => {
   await openAddFormAsAdmin(page);
   const section = librariesSection(page);
   const namesBefore = await libraryNames(page);
@@ -56,7 +56,7 @@ test('US-02: the duplicate is reported in the form', async ({ page }) => {
   expect(await libraryNames(page)).toEqual(namesBefore);
 });
 
-test('US-02: empty name in the form', async ({ page }) => {
+test('feat-03: empty name in the form', async ({ page }) => {
   await openAddFormAsAdmin(page);
   const section = librariesSection(page);
   const countBefore = libraryCount();
@@ -69,7 +69,7 @@ test('US-02: empty name in the form', async ({ page }) => {
   expect(libraryCount()).toBe(countBefore);
 });
 
-test('US-02: empty name in the form - only spaces', async ({ page }) => {
+test('feat-03: empty name in the form - only spaces', async ({ page }) => {
   await openAddFormAsAdmin(page);
   const section = librariesSection(page);
   const countBefore = libraryCount();
@@ -83,7 +83,7 @@ test('US-02: empty name in the form - only spaces', async ({ page }) => {
   expect(libraryCount()).toBe(countBefore);
 });
 
-test('US-02: adding is cancelled', async ({ page }) => {
+test('feat-03: adding is cancelled', async ({ page }) => {
   await openAddFormAsAdmin(page);
   const section = librariesSection(page);
   const countBefore = libraryCount();

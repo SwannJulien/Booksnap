@@ -154,7 +154,7 @@ async function createLibrarianPaul(page) {
   return password;
 }
 
-test('US-06: the administrator deletes an account created by mistake', async ({
+test('feat-09: the administrator deletes an account created by mistake', async ({
   page,
 }) => {
   await signIn(page, ACCOUNTS.admin);
@@ -180,7 +180,7 @@ test('US-06: the administrator deletes an account created by mistake', async ({
   expect(accountsWithEmail(LEA_EMAIL)).toBe(0);
 });
 
-test('US-06: a staff member who never signed in can be deleted, with their password', async ({
+test('feat-09: a staff member who never signed in can be deleted, with their password', async ({
   page,
   browser,
 }) => {
@@ -213,7 +213,7 @@ test('US-06: a staff member who never signed in can be deleted, with their passw
   }
 });
 
-test('US-06: "Delete" is only offered for an account that has never been used', async ({
+test('feat-09: "Delete" is only offered for an account that has never been used', async ({
   page,
 }) => {
   insertLea();
@@ -238,7 +238,7 @@ test('US-06: "Delete" is only offered for an account that has never been used', 
   });
 });
 
-test('US-06: a deactivated account that has never been used can be deleted', async ({
+test('feat-09: a deactivated account that has never been used can be deleted', async ({
   page,
 }) => {
   insertLea({ active: false });
@@ -253,7 +253,7 @@ test('US-06: a deactivated account that has never been used can be deleted', asy
   expect(accountsWithEmail(LEA_EMAIL)).toBe(0);
 });
 
-test('US-06: abandoning the deletion', async ({ page }) => {
+test('feat-09: abandoning the deletion', async ({ page }) => {
   insertLea();
   await openUsersAsAdmin(page);
   await openDeleteFor(page, LEA_EMAIL);

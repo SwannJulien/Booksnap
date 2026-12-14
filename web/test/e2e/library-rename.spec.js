@@ -41,7 +41,7 @@ test.afterEach(() => {
   );
 });
 
-test('US-03: the administrator renames a library', async ({ page }) => {
+test('feat-03: the administrator renames a library', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await newNameField(page).fill('Primary School');
@@ -57,7 +57,7 @@ test('US-03: the administrator renames a library', async ({ page }) => {
   await expect(newNameField(page)).toHaveCount(0);
 });
 
-test('US-03: the rename field is pre-filled', async ({ page }) => {
+test('feat-03: the rename field is pre-filled', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await expect(newNameField(page)).toHaveValue('Primary');
@@ -67,7 +67,7 @@ test('US-03: the rename field is pre-filled', async ({ page }) => {
   await expect(row.getByRole('button', { name: 'Cancel' })).toBeVisible();
 });
 
-test('US-03: the conflict is reported in the row', async ({ page }) => {
+test('feat-03: the conflict is reported in the row', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await newNameField(page).fill('preschool');
@@ -79,7 +79,7 @@ test('US-03: the conflict is reported in the row', async ({ page }) => {
   );
 });
 
-test('US-03: saving without a change', async ({ page }) => {
+test('feat-03: saving without a change', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await editingRow(page).getByRole('button', { name: 'Save' }).click();
@@ -88,7 +88,7 @@ test('US-03: saving without a change', async ({ page }) => {
   expect(await libraryNames(page)).toContain('Primary');
 });
 
-test('US-03: the rename is abandoned', async ({ page }) => {
+test('feat-03: the rename is abandoned', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await newNameField(page).fill('Primary School');
@@ -99,7 +99,7 @@ test('US-03: the rename is abandoned', async ({ page }) => {
   expect(storedPrimaryName()).toBe('Primary');
 });
 
-test('US-03: empty name in the row', async ({ page }) => {
+test('feat-03: empty name in the row', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await newNameField(page).fill('');
@@ -111,7 +111,7 @@ test('US-03: empty name in the row', async ({ page }) => {
   expect(storedPrimaryName()).toBe('Primary');
 });
 
-test('US-03: empty name in the row - only spaces', async ({ page }) => {
+test('feat-03: empty name in the row - only spaces', async ({ page }) => {
   await openRenameRowAsAdmin(page);
 
   await newNameField(page).fill('   ');

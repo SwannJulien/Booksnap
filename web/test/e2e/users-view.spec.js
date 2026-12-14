@@ -70,7 +70,7 @@ function deactivateDaniel() {
   );
 }
 
-test('US-01: the administrator opens the accounts view', async ({ page }) => {
+test('feat-09: the administrator opens the accounts view', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
 
   await usersLink(page).click();
@@ -107,7 +107,7 @@ test('US-01: the administrator opens the accounts view', async ({ page }) => {
   ).toHaveText('Student');
 });
 
-test('US-01: accounts are sorted by name', async ({ page }) => {
+test('feat-09: accounts are sorted by name', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.admin);
   await expectTotal(page, countAccounts('is_active = true'));
 
@@ -121,7 +121,7 @@ test('US-01: accounts are sorted by name', async ({ page }) => {
   expect(alice).toBeLessThan(daniel);
 });
 
-test('US-01: an account without a name shows a dash', async ({ page }) => {
+test('feat-09: an account without a name shows a dash', async ({ page }) => {
   queryE2eDb(
     `INSERT INTO users (email, role) VALUES ('${BOOTSTRAP_ADMIN_EMAIL}', 'admin')`,
   );
@@ -136,7 +136,7 @@ test('US-01: an account without a name shows a dash', async ({ page }) => {
 });
 
 for (const term of ['ALI', 'art', 'MARTIN@EXAMPLE']) {
-  test(`US-01: search matches first name, last name and email, ignoring case [${term}]`, async ({
+  test(`feat-09: search matches first name, last name and email, ignoring case [${term}]`, async ({
     page,
   }) => {
     await openUsersAs(page, ACCOUNTS.admin);
@@ -148,7 +148,7 @@ for (const term of ['ALI', 'art', 'MARTIN@EXAMPLE']) {
   });
 }
 
-test('US-01: a search without results', async ({ page }) => {
+test('feat-09: a search without results', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.admin);
 
   await searchBox(page).fill('zzzz');
@@ -157,7 +157,7 @@ test('US-01: a search without results', async ({ page }) => {
   await expect(accountRows(page)).toHaveCount(0);
 });
 
-test('US-01: filter by role', async ({ page }) => {
+test('feat-09: filter by role', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.admin);
 
   await roleFilter(page).selectOption({ label: 'Librarian' });
@@ -171,7 +171,7 @@ test('US-01: filter by role', async ({ page }) => {
   await expect(rowOf(page, 'Clara Dupont')).toHaveCount(0);
 });
 
-test('US-01: deactivated accounts are hidden by default', async ({ page }) => {
+test('feat-09: deactivated accounts are hidden by default', async ({ page }) => {
   deactivateDaniel();
 
   await openUsersAs(page, ACCOUNTS.admin);
@@ -185,7 +185,7 @@ test('US-01: deactivated accounts are hidden by default', async ({ page }) => {
   expect(names).not.toContain('Daniel Smith');
 });
 
-test('US-01: see deactivated accounts', async ({ page }) => {
+test('feat-09: see deactivated accounts', async ({ page }) => {
   deactivateDaniel();
   await openUsersAs(page, ACCOUNTS.admin);
 
@@ -203,7 +203,7 @@ test('US-01: see deactivated accounts', async ({ page }) => {
   expect(names).toContain('Clara Dupont');
 });
 
-test('US-01: the list is paginated', async ({ page }) => {
+test('feat-09: the list is paginated', async ({ page }) => {
   const active = Number(
     queryE2eDb('SELECT count(*) FROM users WHERE is_active = true'),
   );
@@ -251,7 +251,7 @@ test('US-01: the list is paginated', async ({ page }) => {
   await expect(next).toBeDisabled();
 });
 
-test('US-01: the list fails to load', async ({ page }) => {
+test('feat-09: the list fails to load', async ({ page }) => {
   await page.route(
     url => new URL(url).pathname === '/api/v1/users',
     route => route.fulfill({ status: 500, body: '{}' }),
@@ -264,7 +264,7 @@ test('US-01: the list fails to load', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('US-01: non-admin staff do not see the navigation entry', async ({
+test('feat-09: non-admin staff do not see the navigation entry', async ({
   page,
 }) => {
   await signIn(page, ACCOUNTS.librarian);
@@ -275,7 +275,7 @@ test('US-01: non-admin staff do not see the navigation entry', async ({
   await expect(usersLink(page)).toHaveCount(0);
 });
 
-test('US-01: a non-admin opening the address is sent home', async ({
+test('feat-09: a non-admin opening the address is sent home', async ({
   page,
 }) => {
   await openUsersAs(page, ACCOUNTS.librarian);

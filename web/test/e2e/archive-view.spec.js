@@ -99,7 +99,7 @@ async function mockEmptyHistory(page) {
   );
 }
 
-test('US-06: staff have an Archive entry', async ({ page, browser }) => {
+test('feat-05: staff have an Archive entry', async ({ page, browser }) => {
   await signIn(page, ACCOUNTS.admin);
   await expect(userName(page)).toHaveText(ACCOUNTS.admin.fullName);
   await expect(archiveEntry(page)).toHaveText('Archive');
@@ -115,7 +115,7 @@ test('US-06: staff have an Archive entry', async ({ page, browser }) => {
   await context.close();
 });
 
-test('US-06: a student does not see it', async ({ page }) => {
+test('feat-05: a student does not see it', async ({ page }) => {
   await signIn(page, ACCOUNTS.user);
 
   await expect(userName(page)).toHaveText(ACCOUNTS.user.fullName);
@@ -123,7 +123,7 @@ test('US-06: a student does not see it', async ({ page }) => {
   await expect(page.locator('nav a[href="/archive"]')).toHaveCount(0);
 });
 
-test('US-06: a student opening the address is refused', async ({ page }) => {
+test('feat-05: a student opening the address is refused', async ({ page }) => {
   await openArchiveAs(page, ACCOUNTS.user);
 
   await expect(alertWith(page, ACCESS_DENIED_BANNER)).toBeVisible();
@@ -139,7 +139,7 @@ test('US-06: a student opening the address is refused', async ({ page }) => {
   await expect(alertWith(page, ARCHIVE_REFUSAL)).toBeVisible();
 });
 
-test('US-06: the archive shows both lists', async ({ page, browser }) => {
+test('feat-05: the archive shows both lists', async ({ page, browser }) => {
   emptyArchive();
   const { first, second, living } = await withAdmin(browser, async admin => {
     const firstBook = await createDeletedBook(admin, 'US06 first deleted');
@@ -200,7 +200,7 @@ test('US-06: the archive shows both lists', async ({ page, browser }) => {
   );
 });
 
-test('US-06: an empty archive says so', async ({ page }) => {
+test('feat-05: an empty archive says so', async ({ page }) => {
   const empty = size => ({
     data: [],
     page: { size, page: 1, totalElements: 0, totalPages: 0 },
@@ -219,7 +219,7 @@ test('US-06: an empty archive says so', async ({ page }) => {
   await expect(page.locator('table')).toHaveCount(0);
 });
 
-test('US-06: the archive is browsed page by page', async ({
+test('feat-05: the archive is browsed page by page', async ({
   page,
   browser,
 }) => {
@@ -252,7 +252,7 @@ test('US-06: the archive is browsed page by page', async ({
   expect(await copies.innerText()).toBe(copiesBefore);
 });
 
-test('US-06: a server failure does not leave a blank screen', async ({
+test('feat-05: a server failure does not leave a blank screen', async ({
   page,
 }) => {
   await page.route('**/api/v1/archive/books*', route =>
@@ -269,7 +269,7 @@ test('US-06: a server failure does not leave a blank screen', async ({
   await expect(page.locator('spinner-bks')).toHaveCount(0);
 });
 
-test("US-06: a deleted book's history opens from the archive", async ({
+test("feat-05: a deleted book's history opens from the archive", async ({
   page,
   browser,
 }) => {
@@ -309,7 +309,7 @@ test("US-06: a deleted book's history opens from the archive", async ({
   }
 });
 
-test("US-06: a book's history names the copy of each event", async ({
+test("feat-05: a book's history names the copy of each event", async ({
   page,
   browser,
 }) => {
@@ -339,7 +339,7 @@ test("US-06: a book's history names the copy of each event", async ({
   expect(copiesOf('Book deleted')).toEqual(['']);
 });
 
-test('US-06: the history of a copy deleted alone holds only that copy', async ({
+test('feat-05: the history of a copy deleted alone holds only that copy', async ({
   page,
   browser,
 }) => {
@@ -454,7 +454,7 @@ function outlineBook(browser) {
 }
 
 for (const { type, label } of EVENT_LABELS) {
-  test(`US-06: each event type has its label (${type})`, async ({
+  test(`feat-05: each event type has its label (${type})`, async ({
     page,
     browser,
   }) => {
@@ -478,7 +478,7 @@ for (const { type, label } of EVENT_LABELS) {
   });
 }
 
-test('US-06: an unknown type does not break the list', async ({
+test('feat-05: an unknown type does not break the list', async ({
   page,
   browser,
 }) => {
@@ -506,7 +506,7 @@ test('US-06: an unknown type does not break the list', async ({
   ]);
 });
 
-test('US-06: an approximate date flags itself', async ({ page, browser }) => {
+test('feat-05: an approximate date flags itself', async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin =>
     createBook(admin, 'US06 approximate date'),
   );
@@ -530,7 +530,7 @@ test('US-06: an approximate date flags itself', async ({ page, browser }) => {
     .toBe('Jan 9, 2023 (approx.)');
 });
 
-test('US-06: a long history loads in chunks', async ({ page, browser }) => {
+test('feat-05: a long history loads in chunks', async ({ page, browser }) => {
   const book = await bookWithHistoryOf(browser, 60);
 
   await signIn(page, ACCOUNTS.admin);
@@ -551,7 +551,7 @@ test('US-06: a long history loads in chunks', async ({ page, browser }) => {
   await expect(loadMore).toHaveCount(0);
 });
 
-test('US-06: a short history has no Load more button', async ({
+test('feat-05: a short history has no Load more button', async ({
   page,
   browser,
 }) => {
@@ -570,7 +570,7 @@ test('US-06: a short history has no Load more button', async ({
   await expect(modal.getByRole('button', { name: 'Load more' })).toHaveCount(0);
 });
 
-test('US-06: a failed Load more keeps what is shown', async ({
+test('feat-05: a failed Load more keeps what is shown', async ({
   page,
   browser,
 }) => {
@@ -597,7 +597,7 @@ test('US-06: a failed Load more keeps what is shown', async ({
   expect(failureBox.y).toBeGreaterThanOrEqual(tableBox.y + tableBox.height - 1);
 });
 
-test('US-06: a failed history load says so', async ({ page, browser }) => {
+test('feat-05: a failed history load says so', async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin =>
     createBook(admin, 'US06 failing history'),
   );
@@ -615,7 +615,7 @@ test('US-06: a failed history load says so', async ({ page, browser }) => {
   await expect(modal.locator('spinner-bks')).toHaveCount(0);
 });
 
-test('US-06: an empty history says so', async ({ page, browser }) => {
+test('feat-05: an empty history says so', async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin =>
     createBook(admin, 'US06 empty history'),
   );
@@ -629,7 +629,7 @@ test('US-06: an empty history says so', async ({ page, browser }) => {
   await expect(modal.locator('table')).toHaveCount(0);
 });
 
-test('US-06: closing the history leaves the archive where it was', async ({
+test('feat-05: closing the history leaves the archive where it was', async ({
   page,
   browser,
 }) => {
@@ -656,7 +656,7 @@ test('US-06: closing the history leaves the archive where it was', async ({
   await expect(books.getByText('Showing 11 to 12 of 12 results')).toBeVisible();
 });
 
-test("US-06: a living book's history opens from the catalog", async ({
+test("feat-05: a living book's history opens from the catalog", async ({
   page,
   browser,
 }) => {
@@ -675,7 +675,7 @@ test("US-06: a living book's history opens from the catalog", async ({
   );
 });
 
-test("US-06: and a living copy's history", async ({ page, browser }) => {
+test("feat-05: and a living copy's history", async ({ page, browser }) => {
   const { book, second } = await withAdmin(browser, async admin => {
     const created = await createBook(admin, 'Le Petit Prince');
     const other = await addCopy(admin, created.bookId);
@@ -702,7 +702,7 @@ test("US-06: and a living copy's history", async ({ page, browser }) => {
   expect(copyCells).not.toContain(second.code);
 });
 
-test('US-06: a student has no history entry', async ({ page, browser }) => {
+test('feat-05: a student has no history entry', async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin =>
     createBook(admin, 'US06 student menus'),
   );

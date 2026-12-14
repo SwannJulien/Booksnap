@@ -51,7 +51,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: the archive lists deleted books, latest first")
+    @DisplayName("feat-05: the archive lists deleted books, latest first")
     void archiveListsDeletedBooksNewestFirst() throws Exception {
         scenario.actAs(ADMIN);
         List<BookFixture> deletedInOrder = new ArrayList<>();
@@ -76,7 +76,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: a living book is not in the archive")
+    @DisplayName("feat-05: a living book is not in the archive")
     void livingBookIsNotInTheArchive() throws Exception {
         BookFixture book = scenario.createBook("US05 archive living");
         entityManager.flush();
@@ -85,7 +85,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: a book's archive row counts the copies that left with it")
+    @DisplayName("feat-05: a book's archive row counts the copies that left with it")
     void bookRowCountsTheCopiesThatLeftWithIt() throws Exception {
         BookFixture book = scenario.createBook("US05 archive count");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -100,7 +100,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: a copy deleted alone appears in the copy archive")
+    @DisplayName("feat-05: a copy deleted alone appears in the copy archive")
     void copyDeletedAloneAppearsInTheCopyArchive() throws Exception {
         BookFixture book = scenario.createBook("US05 archive copy");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -115,7 +115,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: copies taken away with their book do not clutter the copy archive")
+    @DisplayName("feat-05: copies taken away with their book do not clutter the copy archive")
     void copiesTakenByTheirBookStayOutOfTheCopyArchive() throws Exception {
         BookFixture book = scenario.createBook("US05 archive swept");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -129,7 +129,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: a copy deleted alone stays there when its book is deleted later")
+    @DisplayName("feat-05: a copy deleted alone stays there when its book is deleted later")
     void copyDeletedAloneStaysAfterItsBookIsDeleted() throws Exception {
         BookFixture book = scenario.createBook("US05 archive stays");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -141,7 +141,7 @@ class ArchiveTest {
     }
 
     @Test
-    @DisplayName("US-05: the archive is browsed page by page")
+    @DisplayName("feat-05: the archive is browsed page by page")
     void archiveIsBrowsedPageByPage() throws Exception {
         for (int i = 0; i < 11; i++) {
             scenario.deleteBook(scenario.createBook("US05 archive paging " + i).bookId());

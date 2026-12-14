@@ -55,7 +55,7 @@ class UserControllerUpdateTest {
     }
 
     @Test
-    @DisplayName("US-03: the sessions of the account are closed after the service when the email changed")
+    @DisplayName("feat-09: the sessions of the account are closed after the service when the email changed")
     void closesTheSessionsAfterTheServiceWhenTheEmailChanged() throws Exception {
         when(userService.updateUser(eq(ID), any(UpdateUserRequest.class)))
                 .thenReturn(new AccountUpdate(account(), true));
@@ -70,7 +70,7 @@ class UserControllerUpdateTest {
     }
 
     @Test
-    @DisplayName("US-03: the sessions stay open when the email did not change")
+    @DisplayName("feat-09: the sessions stay open when the email did not change")
     void keepsTheSessionsWhenTheEmailDidNotChange() throws Exception {
         when(userService.updateUser(eq(ID), any(UpdateUserRequest.class)))
                 .thenReturn(new AccountUpdate(account(), false));
@@ -82,7 +82,7 @@ class UserControllerUpdateTest {
     }
 
     @Test
-    @DisplayName("US-03: the sessions stay open when the update is refused")
+    @DisplayName("feat-09: the sessions stay open when the update is refused")
     void keepsTheSessionsWhenTheUpdateIsRefused() throws Exception {
         when(userService.updateUser(eq(ID), any(UpdateUserRequest.class)))
                 .thenThrow(new EmailTakenException());

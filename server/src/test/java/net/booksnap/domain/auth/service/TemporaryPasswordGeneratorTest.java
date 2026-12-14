@@ -17,14 +17,14 @@ class TemporaryPasswordGeneratorTest {
     private final PasswordPolicy passwordPolicy = new PasswordPolicy();
 
     @Test
-    @DisplayName("US-02: a generated temporary password satisfies the password policy")
+    @DisplayName("feat-09: a generated temporary password satisfies the password policy")
     void generatedPasswordSatisfiesThePolicy() {
         IntStream.range(0, SAMPLES).forEach(i ->
                 assertThat(passwordPolicy.violation(generator.generate())).isEmpty());
     }
 
     @Test
-    @DisplayName("US-02: two generated temporary passwords differ")
+    @DisplayName("feat-09: two generated temporary passwords differ")
     void generatedPasswordsDiffer() {
         Set<String> passwords = new HashSet<>();
         IntStream.range(0, SAMPLES).forEach(i -> passwords.add(generator.generate()));

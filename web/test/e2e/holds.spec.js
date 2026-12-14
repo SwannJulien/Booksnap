@@ -87,7 +87,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
 });
 
-test("US-02: the menu offers to hold depending on the row's library", async ({
+test("feat-08: the menu offers to hold depending on the row's library", async ({
   page,
 }) => {
   const book = await createMatilda(page);
@@ -105,7 +105,7 @@ test("US-02: the menu offers to hold depending on the row's library", async ({
   await expect(holdMenuItem(page)).toHaveCount(0);
 });
 
-test('US-02: the menu does not offer to hold when a copy of the library is available', async ({
+test('feat-08: the menu does not offer to hold when a copy of the library is available', async ({
   page,
 }) => {
   const book = await createMatilda(page);
@@ -123,7 +123,7 @@ test('US-02: the menu does not offer to hold when a copy of the library is avail
   await expect(holdMenuItem(page)).toBeVisible();
 });
 
-test("US-02: the modal holds in the row's library", async ({ page }) => {
+test("feat-08: the modal holds in the row's library", async ({ page }) => {
   const book = await createMatilda(page);
   await borrow(page, book.p1.copyId);
   await borrow(page, book.p2.copyId);
@@ -137,7 +137,7 @@ test("US-02: the modal holds in the row's library", async ({ page }) => {
   expect(holdLibrary(alice)).toBe('Preschool');
 });
 
-test('US-02: the modal flags a copy that became available', async ({
+test('feat-08: the modal flags a copy that became available', async ({
   page,
 }) => {
   const book = await createMatilda(page);
@@ -154,7 +154,7 @@ test('US-02: the modal flags a copy that became available', async ({
   await expect(page.locator('p.error')).toHaveText(COPY_AVAILABLE);
 });
 
-test("US-02: the position counts the library's queue only", async ({
+test("feat-08: the position counts the library's queue only", async ({
   page,
 }) => {
   const book = await createMatilda(page);
@@ -171,7 +171,7 @@ test("US-02: the position counts the library's queue only", async ({
   await expect(page.locator('p.hold-detail')).toHaveText(NEXT_IN_LINE);
 });
 
-test('US-02: a student does not hold the same book twice, even elsewhere', async ({
+test('feat-08: a student does not hold the same book twice, even elsewhere', async ({
   page,
 }) => {
   const book = await createMatilda(page);
@@ -189,7 +189,7 @@ test('US-02: a student does not hold the same book twice, even elsewhere', async
   await expect(page.locator('p.error')).toHaveText(ALREADY_HELD);
 });
 
-test('US-02: the menu no longer offers to hold where no copy is left', async ({
+test('feat-10: the menu no longer offers to hold where no copy is left', async ({
   page,
 }) => {
   const book = await createBook(page, 'US-02 Hobbit');
@@ -205,7 +205,7 @@ test('US-02: the menu no longer offers to hold where no copy is left', async ({
   await expect(holdMenuItem(page)).toHaveCount(0);
 });
 
-test('US-02: a lost copy still offers to hold where another copy is left', async ({
+test('feat-10: a lost copy still offers to hold where another copy is left', async ({
   page,
 }) => {
   const book = await createBook(page, 'US-02 Hobbit');
@@ -220,7 +220,7 @@ test('US-02: a lost copy still offers to hold where another copy is left', async
   await expect(holdMenuItem(page)).toBeVisible();
 });
 
-test('US-02: the modal flags that the last copy was lost in the meantime', async ({
+test('feat-10: the modal flags that the last copy was lost in the meantime', async ({
   page,
 }) => {
   const book = await createBook(page, 'US-02 Hobbit');
@@ -237,7 +237,7 @@ test('US-02: the modal flags that the last copy was lost in the meantime', async
   expect(holdLibrary(daniel)).toBe('');
 });
 
-test('US-03: the loan modal announces the last pickup day', async ({
+test('feat-08: the loan modal announces the last pickup day', async ({
   page,
 }) => {
   const book = await createBook(page, 'US-03 Matilda');

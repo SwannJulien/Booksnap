@@ -76,21 +76,21 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @CsvSource({"ADMIN, 200", "LIBRARIAN, 403", "USER, 403"})
-    @DisplayName("US-01: only the administrator reads the accounts list through the API")
+    @DisplayName("feat-09: only the administrator reads the accounts list through the API")
     void onlyTheAdministratorReadsTheList(String role, int expectedStatus) throws Exception {
         mockMvc.perform(get(USERS).with(user("test@booksnap.net").roles(role)))
                 .andExpect(status().is(expectedStatus));
     }
 
     @Test
-    @DisplayName("US-01: reading without a session is refused")
+    @DisplayName("feat-09: reading without a session is refused")
     void refusesTheListWithoutASession() throws Exception {
         mockMvc.perform(get(USERS))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("US-01: response shape")
+    @DisplayName("feat-09: response shape")
     void responseShape() throws Exception {
         insertProbe("true");
 
@@ -122,7 +122,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}={1}]")
     @CsvSource({"role, superuser", "status, disabled"})
-    @DisplayName("US-01: unknown role or status is a bad request")
+    @DisplayName("feat-09: unknown role or status is a bad request")
     void unknownRoleOrStatusIsABadRequest(String parameter, String value) throws Exception {
         mockMvc.perform(get(USERS).param(parameter, value).with(admin()))
                 .andExpect(status().isBadRequest())
@@ -132,7 +132,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-01: an account with a null is_active is deactivated")
+    @DisplayName("feat-09: an account with a null is_active is deactivated")
     void nullIsActiveIsDeactivated() throws Exception {
         insertProbe("NULL");
 
@@ -152,7 +152,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-01: search ignores case on the email")
+    @DisplayName("feat-09: search ignores case on the email")
     void searchIgnoresCaseOnTheEmail() throws Exception {
         insertProbe("true");
 
@@ -163,7 +163,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the student's information is saved")
+    @DisplayName("feat-09: the student's information is saved")
     void studentInformationIsSaved() throws Exception {
         String created = create(admin(), """
                 {"role": "user", "firstName": "Léa", "lastName": "Moreau", "email": "%s",
@@ -187,7 +187,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the API refuses a sex outside the list")
+    @DisplayName("feat-09: the API refuses a sex outside the list")
     void refusesASexOutsideTheList() throws Exception {
         create(admin(), """
                 {"role": "user", "firstName": "Léa", "lastName": "Moreau", "email": "%s",
@@ -199,7 +199,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the temporary password is never read back")
+    @DisplayName("feat-09: the temporary password is never read back")
     void temporaryPasswordIsNeverReadBack() throws Exception {
         String created = create(admin(), staffBody("librarian", NEW_EMAIL))
                 .andExpect(status().isCreated())
@@ -223,7 +223,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: a created student does not receive a temporary password (API response)")
+    @DisplayName("feat-09: a created student does not receive a temporary password (API response)")
     void createdStudentReceivesNoTemporaryPassword() throws Exception {
         create(admin(), """
                 {"role": "user", "firstName": "Léa", "lastName": "Moreau", "email": "%s", "keyStage": "ks_2"}
@@ -235,7 +235,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the API refuses an email already in use")
+    @DisplayName("feat-09: the API refuses an email already in use")
     void refusesAnEmailAlreadyInUse() throws Exception {
         String taken = "us02.clara.dupont@booksnap.test";
         jdbcTemplate.update(
@@ -253,7 +253,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @MethodSource("incompleteAccounts")
-    @DisplayName("US-02: the API refuses an incomplete account")
+    @DisplayName("feat-09: the API refuses an incomplete account")
     void refusesAnIncompleteAccount(String caseName, String body) throws Exception {
         create(admin(), body)
                 .andExpect(status().isBadRequest())
@@ -291,7 +291,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @ValueSource(strings = {"LIBRARIAN", "USER"})
-    @DisplayName("US-02: only the administrator creates an account")
+    @DisplayName("feat-09: only the administrator creates an account")
     void onlyTheAdministratorCreatesAnAccount(String role) throws Exception {
         create(user("test@booksnap.net").roles(role), staffBody("librarian", NEW_EMAIL))
                 .andExpect(status().isForbidden());
@@ -300,7 +300,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: reading an account that does not exist")
+    @DisplayName("feat-09: reading an account that does not exist")
     void readingAnAbsentAccount() throws Exception {
         mockMvc.perform(get(USERS + "/" + ABSENT_ID).with(admin()))
                 .andExpect(status().isNotFound())
@@ -311,7 +311,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @ValueSource(strings = {"LIBRARIAN", "USER"})
-    @DisplayName("US-02: only the administrator reads an account")
+    @DisplayName("feat-09: only the administrator reads an account")
     void onlyTheAdministratorReadsAnAccount(String role) throws Exception {
         Long id = jdbcTemplate.queryForObject(
                 "INSERT INTO users (first_name, last_name, email) VALUES ('Léa', 'Moreau', ?) RETURNING id",
@@ -322,7 +322,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the author of the creation is recorded")
+    @DisplayName("feat-09: the author of the creation is recorded")
     void theAuthorOfTheCreationIsRecorded() throws Exception {
         create(user("alice.martin@example.com").roles("ADMIN"), staffBody("librarian", NEW_EMAIL))
                 .andExpect(status().isCreated());
@@ -333,7 +333,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the suggested houses are distinct ignoring case, and never empty")
+    @DisplayName("feat-09: the suggested houses are distinct ignoring case, and never empty")
     void suggestedHousesAreDistinctAndNonEmpty() throws Exception {
         insertStudentInHouse("us02.house.a@booksnap.test", "us02-house");
         insertStudentInHouse("us02.house.b@booksnap.test", "US02-HOUSE");
@@ -349,7 +349,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the temporary password is stored hashed in a local identity")
+    @DisplayName("feat-09: the temporary password is stored hashed in a local identity")
     void temporaryPasswordIsStoredHashedInALocalIdentity() throws Exception {
         String created = create(admin(), staffBody("librarian", NEW_EMAIL))
                 .andExpect(status().isCreated())
@@ -367,7 +367,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-02: the temporary password appears in no log")
+    @DisplayName("feat-09: the temporary password appears in no log")
     void temporaryPasswordAppearsInNoLog(CapturedOutput output) throws Exception {
         String created = create(admin(), staffBody("admin", NEW_EMAIL))
                 .andExpect(status().isCreated())
@@ -378,7 +378,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-03: an unknown account")
+    @DisplayName("feat-09: editing an unknown account is not found")
     void editingAnAbsentAccount() throws Exception {
         update(admin(), ABSENT_ID, studentBody(EDITED_EMAIL))
                 .andExpect(status().isNotFound())
@@ -389,7 +389,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @ValueSource(strings = {"LIBRARIAN", "USER"})
-    @DisplayName("US-03: only the administrator edits an account")
+    @DisplayName("feat-09: only the administrator edits an account")
     void onlyTheAdministratorEditsAnAccount(String role) throws Exception {
         String id = insertStudent(EDITED_EMAIL);
 
@@ -400,7 +400,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-03: the updated account is returned and a role sent is ignored")
+    @DisplayName("feat-09: the updated account is returned and a role sent is ignored")
     void theUpdatedAccountIsReturnedAndTheRoleIsIgnored() throws Exception {
         String id = insertStudent(EDITED_EMAIL);
 
@@ -429,7 +429,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @MethodSource("invalidUpdates")
-    @DisplayName("US-03: the API refuses an invalid update")
+    @DisplayName("feat-09: the API refuses an invalid update")
     void refusesAnInvalidUpdate(String caseName, String body) throws Exception {
         String id = insertStudent(EDITED_EMAIL);
 
@@ -443,7 +443,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-03: an email used by another account is refused whatever the case, but not one's own")
+    @DisplayName("feat-09: an email used by another account is refused whatever the case, but not one's own")
     void emailUniquenessExcludesTheAccountItself() throws Exception {
         String id = insertStudent(EDITED_EMAIL);
         insertStudent(OTHER_EMAIL);
@@ -460,7 +460,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-03: the student fields sent for a staff member are ignored")
+    @DisplayName("feat-09: the student fields sent for a staff member are ignored")
     void studentFieldsAreIgnoredForStaff() throws Exception {
         jdbcTemplate.update(
                 "INSERT INTO users (first_name, last_name, email, role, key_stage, house) "
@@ -479,7 +479,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-03: the key stage is required for a student only")
+    @DisplayName("feat-09: the key stage is required for a student only")
     void keyStageIsRequiredForAStudentOnly() throws Exception {
         String id = insertStudent(EDITED_EMAIL);
 
@@ -492,7 +492,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-04: the API refuses to demote to student without a key stage")
+    @DisplayName("feat-09: the API refuses to demote to student without a key stage")
     void refusesDemotionToStudentWithoutAKeyStage() throws Exception {
         String id = insertAccount(ROLE_EMAIL, "librarian");
 
@@ -505,7 +505,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-04: the student information comes back with the role")
+    @DisplayName("feat-09: the student information comes back with the role")
     void studentInformationComesBackWithTheRole() throws Exception {
         String id = insertStudent(ROLE_EMAIL);
 
@@ -518,7 +518,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-04: an unknown role or an unknown account [superuser]")
+    @DisplayName("feat-09: an unknown role or an unknown account [superuser]")
     void anUnknownRoleIsABadRequest() throws Exception {
         String id = insertStudent(ROLE_EMAIL);
 
@@ -532,7 +532,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-04: an unknown role or an unknown account [absent]")
+    @DisplayName("feat-09: an unknown role or an unknown account [absent]")
     void anUnknownAccountIsNotFound() throws Exception {
         changeRole(admin(), ABSENT_ID, "{\"role\": \"librarian\"}")
                 .andExpect(status().isNotFound())
@@ -543,7 +543,7 @@ class UserTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @ValueSource(strings = {"LIBRARIAN", "USER"})
-    @DisplayName("US-04: only the administrator changes a role")
+    @DisplayName("feat-09: only the administrator changes a role")
     void onlyTheAdministratorChangesARole(String role) throws Exception {
         String id = insertStudent(ROLE_EMAIL);
 
@@ -554,7 +554,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-04: an administrator cannot change their own role (API)")
+    @DisplayName("feat-09: an administrator cannot change their own role (API)")
     void anAdministratorCannotChangeTheirOwnRole() throws Exception {
         String id = insertAccount(ROLE_EMAIL, "admin");
         User account = new User();
@@ -571,7 +571,7 @@ class UserTest {
     }
 
     @Test
-    @DisplayName("US-04: the list says whether an account has a password and never exposes the hash")
+    @DisplayName("feat-09: the list says whether an account has a password and never exposes the hash")
     void theListSaysWhetherAnAccountHasAPasswordWithoutExposingTheHash() throws Exception {
         String withPassword = "us04.with.password@booksnap.test";
         String withoutPassword = "us04.without.password@booksnap.test";

@@ -106,7 +106,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
 });
 
-test('US-01: the menu of a loan in progress offers Mark as lost', async ({
+test('feat-10: the menu of a loan in progress offers Mark as lost', async ({
   page,
 }) => {
   const { student } = await createLoan(page);
@@ -119,7 +119,7 @@ test('US-01: the menu of a loan in progress offers Mark as lost', async ({
   ).toBeVisible();
 });
 
-test('US-01: the confirmation says what is going to happen', async ({
+test('feat-10: the confirmation says what is going to happen', async ({
   page,
 }) => {
   const { book, student } = await createLoan(page);
@@ -138,7 +138,7 @@ test('US-01: the confirmation says what is going to happen', async ({
   ).toBeVisible();
 });
 
-test('US-01: the librarian marks a loan as lost', async ({ page }) => {
+test('feat-10: the librarian marks a loan as lost', async ({ page }) => {
   const { book, student } = await createLoan(page);
   await openMarkAsLostModal(page, student);
 
@@ -155,7 +155,7 @@ test('US-01: the librarian marks a loan as lost', async ({ page }) => {
   await expect(copyRow(page, book.code)).toContainText('Lost');
 });
 
-test("US-01: the copy's history says it was lost", async ({ page }) => {
+test("feat-10: the copy's history says it was lost", async ({ page }) => {
   const { book, student, borrowing } = await createLoan(page);
   await markLost(page, borrowing.id);
 
@@ -178,7 +178,7 @@ test("US-01: the copy's history says it was lost", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test('US-01: giving up', async ({ page }) => {
+test('feat-10: giving up', async ({ page }) => {
   const { book, student } = await createLoan(page);
   await openMarkAsLostModal(page, student);
 
@@ -194,7 +194,7 @@ test('US-01: giving up', async ({ page }) => {
   expect(copyStatus(book.copyId)).toBe('borrowed');
 });
 
-test('US-01: the loan was closed in the meantime', async ({ page }) => {
+test('feat-10: the loan was closed in the meantime', async ({ page }) => {
   const { book, student, borrowing } = await createLoan(page);
   await openMarkAsLostModal(page, student);
   await giveBack(page, borrowing.id);
@@ -219,7 +219,7 @@ test('US-01: the loan was closed in the meantime', async ({ page }) => {
   expect(copyStatus(book.copyId)).not.toBe('lost');
 });
 
-test('US-02: the modal announces the cancellation of a hold', async ({
+test('feat-10: the modal announces the cancellation of a hold', async ({
   page,
 }) => {
   const { book, student } = await createLoan(page);
@@ -233,7 +233,7 @@ test('US-02: the modal announces the cancellation of a hold', async ({
   ).toBeVisible();
 });
 
-test('US-02: the modal names every cancelled hold, in queue order', async ({
+test('feat-10: the modal names every cancelled hold, in queue order', async ({
   page,
 }) => {
   const { book, student } = await createLoan(page);
@@ -255,7 +255,7 @@ test('US-02: the modal names every cancelled hold, in queue order', async ({
   ).toBeVisible();
 });
 
-test('US-02: confirming cancels the holds', async ({ page }) => {
+test('feat-10: confirming cancels the holds', async ({ page }) => {
   const { book, student } = await createLoan(page);
   const daniel = createStudent();
   insertPendingHold(book, daniel);
@@ -280,7 +280,7 @@ test('US-02: confirming cancels the holds', async ({ page }) => {
   await expect(loanRow(page, daniel)).toHaveCount(0);
 });
 
-test('US-02: the book history says the hold was cancelled', async ({
+test('feat-10: the book history says the hold was cancelled', async ({
   page,
 }) => {
   const { book, student, borrowing } = await createLoan(page);
@@ -304,7 +304,7 @@ test('US-02: the book history says the hold was cancelled', async ({
   );
 });
 
-test('US-02: without a hold, the modal announces nothing', async ({ page }) => {
+test('feat-10: without a hold, the modal announces nothing', async ({ page }) => {
   const { book, student } = await createLoan(page);
 
   await openMarkAsLostModalAfterPreview(page, student);
@@ -318,7 +318,7 @@ test('US-02: without a hold, the modal announces nothing', async ({ page }) => {
   await expect(page.getByText('will be cancelled')).toHaveCount(0);
 });
 
-test('US-02: giving up leaves the holds alone', async ({ page }) => {
+test('feat-10: giving up leaves the holds alone', async ({ page }) => {
   const { book, student } = await createLoan(page);
   const daniel = createStudent();
   const holdId = insertPendingHold(book, daniel);
@@ -390,7 +390,7 @@ async function openBorrowingsFromOverdueLink(page) {
   await expect(pressedChip(page, 'Late')).toBeVisible();
 }
 
-test('US-02: choosing another filter removes "Late" from the Borrowings address', async ({
+test('feat-11: choosing another filter removes "Late" from the Borrowings address', async ({
   page,
 }) => {
   insertLoanInTestLibrary('overdue');
@@ -412,7 +412,7 @@ test('US-02: choosing another filter removes "Late" from the Borrowings address'
   await expect(pressedChip(page, 'All Loans')).toBeVisible();
 });
 
-test('US-02: switching tabs removes "Late" from the Borrowings address', async ({
+test('feat-11: switching tabs removes "Late" from the Borrowings address', async ({
   page,
 }) => {
   insertLoanInTestLibrary('overdue');
@@ -423,7 +423,7 @@ test('US-02: switching tabs removes "Late" from the Borrowings address', async (
   await expect(page).toHaveURL(isPlainBorrowings);
 });
 
-test('US-02: a Borrowings address with an unknown filter falls back to "All Loans"', async ({
+test('feat-11: a Borrowings address with an unknown filter falls back to "All Loans"', async ({
   page,
 }) => {
   const token = `Mix${randomUUID().slice(0, 8)}`;
@@ -439,7 +439,7 @@ test('US-02: a Borrowings address with an unknown filter falls back to "All Loan
   await expect(page.getByRole('row').filter({ hasText: token })).toHaveCount(2);
 });
 
-test('US-02: Borrowings opened from the menu does not change', async ({
+test('feat-11: Borrowings opened from the menu does not change', async ({
   page,
 }) => {
   await page.goto('/');

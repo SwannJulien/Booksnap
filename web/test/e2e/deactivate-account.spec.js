@@ -198,7 +198,7 @@ async function searchInHoldModal(page, book, query) {
 const studentRow = (page, email) =>
   page.getByRole('row').filter({ hasText: email });
 
-test('US-05: the confirmation announces what the deactivation triggers', async ({
+test('feat-09: the confirmation announces what the deactivation triggers', async ({
   page,
 }) => {
   await signIn(page, ACCOUNTS.admin);
@@ -219,7 +219,7 @@ test('US-05: the confirmation announces what the deactivation triggers', async (
   await expect(modalButton(modal, 'Deactivate')).toBeVisible();
 });
 
-test('US-05: an account with loans in progress cannot be deactivated', async ({
+test('feat-09: an account with loans in progress cannot be deactivated', async ({
   page,
 }) => {
   await signIn(page, ACCOUNTS.admin);
@@ -267,7 +267,7 @@ test('US-05: an account with loans in progress cannot be deactivated', async ({
   expect(isActive(ids.clara)).toBe('t');
 });
 
-test('US-05: the administrator deactivates a student', async ({ page }) => {
+test('feat-09: the administrator deactivates a student', async ({ page }) => {
   await openUsersAsAdmin(page);
   await openDeactivateFor(page, CLARA_EMAIL);
 
@@ -284,7 +284,7 @@ test('US-05: the administrator deactivates a student', async ({ page }) => {
   );
 });
 
-test('US-05: a deactivated account can no longer sign in', async ({ page }) => {
+test('feat-09: a deactivated account can no longer sign in', async ({ page }) => {
   deactivateInDb(ids.clara);
 
   await attemptSignIn(page, CLARA_EMAIL);
@@ -292,7 +292,7 @@ test('US-05: a deactivated account can no longer sign in', async ({ page }) => {
   await expect(page.getByText(INVALID_CREDENTIALS)).toBeVisible();
 });
 
-test('US-05: an open session is closed on deactivation', async ({
+test('feat-09: an open session is closed on deactivation', async ({
   page,
   browser,
 }) => {
@@ -312,7 +312,7 @@ test('US-05: an open session is closed on deactivation', async ({
   }
 });
 
-test('US-05: a deactivated account is no longer offered at the counter', async ({
+test('feat-09: a deactivated account is no longer offered at the counter', async ({
   page,
 }) => {
   await signIn(page, ACCOUNTS.librarian);
@@ -336,7 +336,7 @@ test('US-05: a deactivated account is no longer offered at the counter', async (
   }
 });
 
-test('US-05: reactivating an account', async ({ page, browser }) => {
+test('feat-09: reactivating an account', async ({ page, browser }) => {
   deactivateInDb(ids.clara);
   await openUsersAsAdmin(page);
   await statusFilter(page).selectOption({ label: 'Deactivated' });
@@ -371,7 +371,7 @@ test('US-05: reactivating an account', async ({ page, browser }) => {
   }
 });
 
-test('US-05: the menu offers the action that matches the status', async ({
+test('feat-09: the menu offers the action that matches the status', async ({
   page,
 }) => {
   deactivateInDb(ids.daniel);
@@ -387,7 +387,7 @@ test('US-05: the menu offers the action that matches the status', async ({
   await expect(menuItem(page, 'Deactivate')).toHaveCount(0);
 });
 
-test('US-05: abandoning the deactivation', async ({ page }) => {
+test('feat-09: abandoning the deactivation', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await pendingHoldForClara(page, 'US-05 Abandon');
   const holdsBefore = holdsOf(ids.clara);
@@ -402,7 +402,7 @@ test('US-05: abandoning the deactivation', async ({ page }) => {
   expect(holdsOf(ids.clara)).toBe(holdsBefore);
 });
 
-test('US-05: the administrator cannot deactivate themselves', async ({
+test('feat-09: the administrator cannot deactivate themselves', async ({
   page,
 }) => {
   await openUsersAsAdmin(page);

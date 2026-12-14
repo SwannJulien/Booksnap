@@ -131,7 +131,7 @@ async function expectSessionClosed(page) {
   await expect(page.getByText(SESSION_EXPIRED)).toBeVisible();
 }
 
-test('US-04: an administrator promotes a student to librarian', async ({
+test('feat-09: an administrator promotes a student to librarian', async ({
   page,
 }) => {
   await openChangeRoleAsAdmin(page, CLARA_EMAIL);
@@ -149,7 +149,7 @@ test('US-04: an administrator promotes a student to librarian', async ({
   await expect(row.locator('td').nth(2)).toHaveText('Librarian');
 });
 
-test('US-04: the promoted account signs in with its new role', async ({
+test('feat-09: the promoted account signs in with its new role', async ({
   page,
 }) => {
   queryE2eDb(`UPDATE users SET role = 'librarian' WHERE id = ${ids.clara}`);
@@ -163,7 +163,7 @@ test('US-04: the promoted account signs in with its new role', async ({
   await giveBack(page, (await response.json()).id);
 });
 
-test('US-04: the confirmation warns that an account without a password cannot sign in', async ({
+test('feat-09: the confirmation warns that an account without a password cannot sign in', async ({
   page,
 }) => {
   await openChangeRoleAsAdmin(page, DANIEL_EMAIL);
@@ -182,7 +182,7 @@ test('US-04: the confirmation warns that an account without a password cannot si
   ).toBeVisible();
 });
 
-test('US-04: a promoted account without a password does not receive one', async ({
+test('feat-09: a promoted account without a password does not receive one', async ({
   page,
   browser,
 }) => {
@@ -199,7 +199,7 @@ test('US-04: a promoted account without a password does not receive one', async 
   }
 });
 
-test('US-04: an open session takes the new role immediately', async ({
+test('feat-09: an open session takes the new role immediately', async ({
   page,
   browser,
 }) => {
@@ -217,7 +217,7 @@ test('US-04: an open session takes the new role immediately', async ({
   }
 });
 
-test('US-04: a demoted staff member keeps their password', async ({
+test('feat-09: a demoted staff member keeps their password', async ({
   page,
   browser,
 }) => {
@@ -236,7 +236,7 @@ test('US-04: a demoted staff member keeps their password', async ({
   }
 });
 
-test('US-04: demoting an account without a key stage asks for the key stage', async ({
+test('feat-09: demoting an account without a key stage asks for the key stage', async ({
   page,
 }) => {
   queryE2eDb(`UPDATE users SET key_stage = NULL WHERE id = ${ids.bob}`);
@@ -254,7 +254,7 @@ test('US-04: demoting an account without a key stage asks for the key stage', as
   expect(roleAndKeyStage(ids.bob)).toBe('user|ks_3');
 });
 
-test('US-04: an account that already has a key stage keeps it without a question', async ({
+test('feat-09: an account that already has a key stage keeps it without a question', async ({
   page,
 }) => {
   queryE2eDb(`UPDATE users SET role = 'librarian' WHERE id = ${ids.clara}`);
@@ -269,7 +269,7 @@ test('US-04: an account that already has a key stage keeps it without a question
   expect(roleAndKeyStage(ids.clara)).toBe('user|ks_1');
 });
 
-test('US-04: the key stage is only asked for when becoming a student', async ({
+test('feat-09: the key stage is only asked for when becoming a student', async ({
   page,
 }) => {
   queryE2eDb(`UPDATE users SET key_stage = NULL WHERE id = ${ids.bob}`);
@@ -280,7 +280,7 @@ test('US-04: the key stage is only asked for when becoming a student', async ({
   await expect(field(page, 'Key stage')).toHaveCount(0);
 });
 
-test('US-04: an administrator appoints a second administrator', async ({
+test('feat-09: an administrator appoints a second administrator', async ({
   page,
   browser,
 }) => {
@@ -295,7 +295,7 @@ test('US-04: an administrator appoints a second administrator', async ({
   }
 });
 
-test('US-04: the current role is preselected and cannot be confirmed as is', async ({
+test('feat-09: the current role is preselected and cannot be confirmed as is', async ({
   page,
 }) => {
   await openChangeRoleAsAdmin(page, CLARA_EMAIL);
@@ -306,7 +306,7 @@ test('US-04: the current role is preselected and cannot be confirmed as is', asy
   await expect(confirmButton(page)).toBeDisabled();
 });
 
-test('US-04: abandoning the change', async ({ page }) => {
+test('feat-09: abandoning the change', async ({ page }) => {
   await openChangeRoleAsAdmin(page, CLARA_EMAIL);
 
   await chooseRole(page, 'Admin');
@@ -318,7 +318,7 @@ test('US-04: abandoning the change', async ({ page }) => {
   expect(roleOf(ids.clara)).toBe('user');
 });
 
-test('US-04: an administrator cannot change their own role', async ({
+test('feat-09: an administrator cannot change their own role', async ({
   page,
 }) => {
   await openUsersAsAdmin(page);

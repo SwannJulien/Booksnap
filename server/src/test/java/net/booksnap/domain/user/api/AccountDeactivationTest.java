@@ -56,7 +56,7 @@ class AccountDeactivationTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    @DisplayName("US-05: the API refuses to deactivate an account that has a loan in progress (borrowed)")
+    @DisplayName("feat-09: the API refuses to deactivate an account that has a loan in progress (borrowed)")
     void apiRefusesToDeactivateAnAccountWithABorrowedLoan() throws Exception {
         long clara = createStudent();
         borrow(clara, createBook().copyId());
@@ -66,7 +66,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: the API refuses to deactivate an account that has a loan in progress (overdue)")
+    @DisplayName("feat-09: the API refuses to deactivate an account that has a loan in progress (overdue)")
     void apiRefusesToDeactivateAnAccountWithAnOverdueLoan() throws Exception {
         long clara = createStudent();
         long loan = borrow(clara, createBook().copyId());
@@ -77,7 +77,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: a closed loan no longer blocks the deactivation (returned)")
+    @DisplayName("feat-09: a closed loan no longer blocks the deactivation (returned)")
     void returnedLoanNoLongerBlocksTheDeactivation() throws Exception {
         long clara = createStudent();
         long loan = borrow(clara, createBook().copyId());
@@ -91,7 +91,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: a closed loan no longer blocks the deactivation (marked as lost)")
+    @DisplayName("feat-09: a closed loan no longer blocks the deactivation (marked as lost)")
     void lostLoanNoLongerBlocksTheDeactivation() throws Exception {
         long clara = createStudent();
         long loan = borrow(clara, createBook().copyId());
@@ -105,7 +105,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: the API refuses a loan or a hold for a deactivated account (loan of an available copy)")
+    @DisplayName("feat-09: the API refuses a loan or a hold for a deactivated account (loan of an available copy)")
     void apiRefusesALoanForADeactivatedAccount() throws Exception {
         long clara = createStudent();
         Book book = createBook();
@@ -120,7 +120,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: the API refuses a loan or a hold for a deactivated account (hold of a book with no free copy)")
+    @DisplayName("feat-09: the API refuses a loan or a hold for a deactivated account (hold of a book with no free copy)")
     void apiRefusesAHoldForADeactivatedAccount() throws Exception {
         long clara = createStudent();
         Book book = createBook();
@@ -136,7 +136,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: a pending hold expires on deactivation")
+    @DisplayName("feat-09: a pending hold expires on deactivation")
     void pendingHoldExpiresOnDeactivation() throws Exception {
         long clara = createStudent();
         Book book = createBook();
@@ -158,7 +158,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: a copy set aside goes to the next in the queue")
+    @DisplayName("feat-09: a copy set aside goes to the next in the queue")
     void copySetAsideGoesToTheNextInTheQueue() throws Exception {
         long clara = createStudent();
         long daniel = createStudent();
@@ -179,7 +179,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: a copy set aside with nobody next becomes available again")
+    @DisplayName("feat-09: a copy set aside with nobody next becomes available again")
     void copySetAsideWithNobodyNextBecomesAvailableAgain() throws Exception {
         long clara = createStudent();
         Book book = createBook();
@@ -194,7 +194,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: holds do not come back on reactivation")
+    @DisplayName("feat-09: holds do not come back on reactivation")
     void holdsDoNotComeBackOnReactivation() throws Exception {
         long clara = createStudent();
         long hold = insertPendingHoldOnABookThatIsOut(clara);
@@ -210,7 +210,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: repeating the action changes nothing")
+    @DisplayName("feat-09: repeating the action changes nothing")
     void repeatingTheActionChangesNothing() throws Exception {
         long clara = createStudent();
         deactivateInSql(clara);
@@ -223,7 +223,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: an unknown account")
+    @DisplayName("feat-09: deactivating an unknown account is not found")
     void unknownAccount() throws Exception {
         JsonNode error = json(admin(post(deactivate(ABSENT_ID))), 404);
 
@@ -232,7 +232,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: only the administrator deactivates or reactivates (LIBRARIAN deactivates)")
+    @DisplayName("feat-09: only the administrator deactivates or reactivates (LIBRARIAN deactivates)")
     void librarianCannotDeactivate() throws Exception {
         long clara = createStudent();
 
@@ -244,7 +244,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: only the administrator deactivates or reactivates (LIBRARIAN reactivates)")
+    @DisplayName("feat-09: only the administrator deactivates or reactivates (LIBRARIAN reactivates)")
     void librarianCannotReactivate() throws Exception {
         long clara = createStudent();
         deactivateInSql(clara);
@@ -257,7 +257,7 @@ class AccountDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: only the administrator deactivates or reactivates (USER deactivates)")
+    @DisplayName("feat-09: only the administrator deactivates or reactivates (USER deactivates)")
     void studentCannotDeactivate() throws Exception {
         long clara = createStudent();
 

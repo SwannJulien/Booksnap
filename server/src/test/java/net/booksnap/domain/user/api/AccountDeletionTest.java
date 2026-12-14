@@ -61,7 +61,7 @@ class AccountDeletionTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    @DisplayName("US-06: the email of a deleted account becomes free again")
+    @DisplayName("feat-09: the email of a deleted account becomes free again")
     void emailOfADeletedAccountBecomesFreeAgain() throws Exception {
         String email = uniqueEmail();
         long lea = createStudent(email);
@@ -79,7 +79,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: \"Delete\" is only offered for an account that has never been used (never used)")
+    @DisplayName("feat-09: \"Delete\" is only offered for an account that has never been used (never used)")
     void neverUsedAccountIsDeletable() throws Exception {
         String email = uniqueEmail();
         createStudent(email);
@@ -89,7 +89,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: \"Delete\" is only offered for an account that has never been used (signed in once)")
+    @DisplayName("feat-09: \"Delete\" is only offered for an account that has never been used (signed in once)")
     void accountThatSignedInIsNotDeletable() throws Exception {
         String email = uniqueEmail();
         markSignedIn(createStudent(email));
@@ -98,7 +98,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: \"Delete\" is only offered for an account that has never been used (returned loan)")
+    @DisplayName("feat-09: \"Delete\" is only offered for an account that has never been used (returned loan)")
     void accountWithAReturnedLoanIsNotDeletable() throws Exception {
         String email = uniqueEmail();
         long clara = createStudent(email);
@@ -108,7 +108,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: \"Delete\" is only offered for an account that has never been used (expired hold)")
+    @DisplayName("feat-09: \"Delete\" is only offered for an account that has never been used (expired hold)")
     void accountWithAnExpiredHoldIsNotDeletable() throws Exception {
         String email = uniqueEmail();
         long daniel = createStudent(email);
@@ -119,7 +119,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the API refuses to delete an account that has been used (signed in once)")
+    @DisplayName("feat-09: the API refuses to delete an account that has been used (signed in once)")
     void apiRefusesToDeleteAnAccountThatSignedIn() throws Exception {
         long account = createStudent(uniqueEmail());
         markSignedIn(account);
@@ -128,7 +128,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the API refuses to delete an account that has been used (loan in progress)")
+    @DisplayName("feat-09: the API refuses to delete an account that has been used (loan in progress)")
     void apiRefusesToDeleteAnAccountWithALoanInProgress() throws Exception {
         long account = createStudent(uniqueEmail());
         borrow(account, createBook().copyId());
@@ -137,7 +137,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the API refuses to delete an account that has been used (returned loan)")
+    @DisplayName("feat-09: the API refuses to delete an account that has been used (returned loan)")
     void apiRefusesToDeleteAnAccountWithAReturnedLoan() throws Exception {
         long account = createStudent(uniqueEmail());
         giveBack(borrow(account, createBook().copyId()));
@@ -146,7 +146,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the API refuses to delete an account that has been used (pending hold)")
+    @DisplayName("feat-09: the API refuses to delete an account that has been used (pending hold)")
     void apiRefusesToDeleteAnAccountWithAPendingHold() throws Exception {
         long account = createStudent(uniqueEmail());
         insertHold(createBook().bookId(), account, "pending");
@@ -156,7 +156,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the API refuses to delete an account that has been used (expired hold)")
+    @DisplayName("feat-09: the API refuses to delete an account that has been used (expired hold)")
     void apiRefusesToDeleteAnAccountWithAnExpiredHold() throws Exception {
         long account = createStudent(uniqueEmail());
         insertHold(createBook().bookId(), account, "expired");
@@ -166,7 +166,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the API refuses to delete an account that has been used (notification)")
+    @DisplayName("feat-09: the API refuses to delete an account that has been used (notification)")
     void apiRefusesToDeleteAnAccountWithANotification() throws Exception {
         long account = createStudent(uniqueEmail());
         jdbcTemplate.update("INSERT INTO notification (user_id, type) VALUES (?, 'hold_ready')", account);
@@ -176,7 +176,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: the administrator cannot delete their own account")
+    @DisplayName("feat-09: the administrator cannot delete their own account")
     void administratorCannotDeleteTheirOwnAccount() throws Exception {
         String email = uniqueEmail();
         long id = jdbcTemplate.queryForObject(
@@ -198,14 +198,14 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: an unknown account")
+    @DisplayName("feat-09: deleting an unknown account is not found")
     void unknownAccount() throws Exception {
         mockMvc.perform(admin(delete(account(ABSENT_ID))))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("US-06: only the administrator deletes (LIBRARIAN)")
+    @DisplayName("feat-09: only the administrator deletes (LIBRARIAN)")
     void librarianCannotDelete() throws Exception {
         long lea = createStudent(uniqueEmail());
 
@@ -217,7 +217,7 @@ class AccountDeletionTest {
     }
 
     @Test
-    @DisplayName("US-06: only the administrator deletes (USER)")
+    @DisplayName("feat-09: only the administrator deletes (USER)")
     void studentCannotDelete() throws Exception {
         long lea = createStudent(uniqueEmail());
 

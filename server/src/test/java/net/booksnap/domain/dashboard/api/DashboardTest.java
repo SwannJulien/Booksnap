@@ -59,14 +59,14 @@ class DashboardTest {
     private Long studentId;
 
     @Test
-    @DisplayName("US-01: the dashboard data is refused to a student")
+    @DisplayName("feat-11: the dashboard data is refused to a student")
     void refusesTheCountersToAStudent() throws Exception {
         mockMvc.perform(get(COUNTERS).with(user("student@booksnap.net").roles("USER")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("US-01: the dashboard data is refused without a session")
+    @DisplayName("feat-11: the dashboard data is refused without a session")
     void refusesTheCountersWithoutASession() throws Exception {
         mockMvc.perform(get(COUNTERS))
                 .andExpect(status().isUnauthorized());
@@ -122,7 +122,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: a loan counts in the period it started")
+    @DisplayName("feat-11: a loan counts in the period it started")
     void aLoanCountsInThePeriodItStarted() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -135,7 +135,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: returned, overdue and lost loans count")
+    @DisplayName("feat-11: returned, overdue and lost loans count")
     void returnedOverdueAndLostLoansCount() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -151,7 +151,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: with the same number of loans, the most borrowed books are sorted by title")
+    @DisplayName("feat-11: with the same number of loans, the most borrowed books are sorted by title")
     void sameNumberOfLoansSortsMostBorrowedByTitle() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -170,7 +170,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: \"Most borrowed\" stops at 10 books")
+    @DisplayName("feat-11: \"Most borrowed\" stops at 10 books")
     void mostBorrowedStopsAtTenBooks() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -185,7 +185,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: changing the period recomputes the rankings")
+    @DisplayName("feat-11: changing the period recomputes the rankings")
     void changingThePeriodRecomputesTheRankings() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -200,7 +200,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: each period has its bounds")
+    @DisplayName("feat-11: each period has its bounds")
     void eachPeriodHasItsBounds() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -216,7 +216,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: early in the calendar year, the school year starts in September of the previous year")
+    @DisplayName("feat-11: early in the calendar year, the school year starts in September of the previous year")
     void earlyInTheCalendarYearTheSchoolYearStartsTheSeptemberBefore() throws Exception {
         today("2027-02-10");
         long library = createLibrary();
@@ -229,7 +229,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: the week starts on Monday")
+    @DisplayName("feat-11: the week starts on Monday")
     void theWeekStartsOnMonday() throws Exception {
         today("2026-12-14");
         long library = createLibrary();
@@ -244,7 +244,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: a book with no owned copy in the library is not among the least borrowed")
+    @DisplayName("feat-11: a book with no owned copy in the library is not among the least borrowed")
     void aBookWithNoOwnedCopyIsNotAmongTheLeastBorrowed() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -259,7 +259,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: the loans of a deleted copy count for its book")
+    @DisplayName("feat-11: the loans of a deleted copy count for its book")
     void theLoansOfADeletedCopyCountForItsBook() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -276,7 +276,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: a deleted book appears in neither list")
+    @DisplayName("feat-11: a deleted book appears in neither list")
     void aDeletedBookAppearsInNeitherList() throws Exception {
         today("2054-12-13");
         long library = createLibrary();
@@ -294,7 +294,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: the library choice filters both lists")
+    @DisplayName("feat-11: the library choice filters both lists")
     void theLibraryChoiceFiltersBothLists() throws Exception {
         today("2054-12-13");
         long libraryA = createLibrary();
@@ -317,7 +317,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-03: the statistics are refused to a student")
+    @DisplayName("feat-11: the statistics are refused to a student")
     void refusesTheStatisticsToAStudent() throws Exception {
         mockMvc.perform(get(BOOK_STATISTICS).with(user("student@booksnap.net").roles("USER")))
                 .andExpect(status().isForbidden());
@@ -332,7 +332,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: with the same number of loans, top readers are sorted by name")
+    @DisplayName("feat-11: with the same number of loans, top readers are sorted by name")
     void sameNumberOfLoansSortsTopReadersByName() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -348,7 +348,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: \"Top readers\" stops at 10 students")
+    @DisplayName("feat-11: \"Top readers\" stops at 10 students")
     void topReadersStopsAtTenStudents() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
@@ -362,7 +362,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: staff are counted neither among the readers nor in the houses")
+    @DisplayName("feat-11: staff are counted neither among the readers nor in the houses")
     void staffAreCountedNeitherAmongReadersNorInHouses() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -388,7 +388,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: a deactivated student stays in the rankings but not in the headcount")
+    @DisplayName("feat-11: a deactivated student stays in the rankings but not in the headcount")
     void aDeactivatedStudentStaysInTheRankingsButNotInTheHeadcount() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -407,7 +407,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: houses are ranked by loans per student")
+    @DisplayName("feat-11: houses are ranked by loans per student")
     void housesAreRankedByLoansPerStudent() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -427,7 +427,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: with the same loans per student, the house with the larger total comes first")
+    @DisplayName("feat-11: with the same loans per student, the house with the larger total comes first")
     void sameLoansPerStudentPutsTheLargerTotalFirst() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -443,7 +443,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: a house with no loans in the period is listed at zero")
+    @DisplayName("feat-11: a house with no loans in the period is listed at zero")
     void aHouseWithNoLoansIsListedAtZero() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -457,7 +457,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: houses written with a different case are a single house")
+    @DisplayName("feat-11: houses written with a different case are a single house")
     void housesWrittenWithADifferentCaseAreASingleHouse() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -481,7 +481,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: a house whose students are all deactivated is not listed")
+    @DisplayName("feat-11: a house whose students are all deactivated is not listed")
     void aHouseWhoseStudentsAreAllDeactivatedIsNotListed() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -496,7 +496,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: key stages follow the same rule as houses")
+    @DisplayName("feat-11: key stages follow the same rule as houses")
     void keyStagesFollowTheSameRuleAsHouses() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -519,7 +519,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: with the same loans per student and total, key stages follow school order")
+    @DisplayName("feat-11: with the same loans per student and total, key stages follow school order")
     void sameLoansPerStudentAndTotalFollowSchoolOrder() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -534,7 +534,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: in one library, loans are filtered but the headcount stays the whole school's")
+    @DisplayName("feat-11: in one library, loans are filtered but the headcount stays the whole school's")
     void inOneLibraryLoansAreFilteredButTheHeadcountIsTheSchools() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -555,7 +555,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: the loans of a deleted book still count for their reader")
+    @DisplayName("feat-11: the loans of a deleted book still count for their reader")
     void theLoansOfADeletedBookStillCountForTheirReader() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -576,7 +576,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: changing the period recomputes the three rankings")
+    @DisplayName("feat-11: changing the period recomputes the three rankings")
     void changingThePeriodRecomputesTheThreeRankings() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -592,7 +592,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: with no active student in a house, the section says so")
+    @DisplayName("feat-11: with no active student in a house, the section says so")
     void withNoActiveStudentInAHouseTheSectionSaysSo() throws Exception {
         today("2054-12-13");
         onlyTestStudentsAreActive();
@@ -605,7 +605,7 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("US-04: the reader rankings are refused to a student")
+    @DisplayName("feat-11: the reader rankings are refused to a student")
     void refusesTheReaderRankingsToAStudent() throws Exception {
         mockMvc.perform(get(READER_STATISTICS).with(user("student@booksnap.net").roles("USER")))
                 .andExpect(status().isForbidden());

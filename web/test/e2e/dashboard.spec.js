@@ -63,7 +63,7 @@ async function expectNoCard(page) {
   );
 }
 
-test('US-01: a librarian arrives on the dashboard', async ({ page }) => {
+test('feat-11: a librarian arrives on the dashboard', async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
 
   await expect(page).toHaveURL(url => url.pathname === '/');
@@ -74,7 +74,7 @@ test('US-01: a librarian arrives on the dashboard', async ({ page }) => {
   await expect(page.getByText('Welcome to BookSnap')).toHaveCount(0);
 });
 
-test('US-01: an administrator sees the same dashboard', async ({ page }) => {
+test('feat-11: an administrator sees the same dashboard', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await page.goto('/');
 
@@ -82,7 +82,7 @@ test('US-01: an administrator sees the same dashboard', async ({ page }) => {
   await expectFiveCards(page);
 });
 
-test('US-01: a student keeps the current home screen', async ({ page }) => {
+test('feat-11: a student keeps the current home screen', async ({ page }) => {
   await signIn(page, ACCOUNTS.user);
   await page.goto('/');
 
@@ -92,7 +92,7 @@ test('US-01: a student keeps the current home screen', async ({ page }) => {
   await expectNoCard(page);
 });
 
-test('US-01: "Copies" counts only owned copies, and "on the shelf" only borrowable ones', async ({
+test('feat-11: "Copies" counts only owned copies, and "on the shelf" only borrowable ones', async ({
   page,
 }) => {
   const primary = createLibrary('Dashboard Second');
@@ -114,7 +114,7 @@ test('US-01: "Copies" counts only owned copies, and "on the shelf" only borrowab
   await expect(copiesSubtitle(page)).toHaveText('3 on the shelf');
 });
 
-test('US-01: "On loan now" counts loans in progress, on time or overdue', async ({
+test('feat-11: "On loan now" counts loans in progress, on time or overdue', async ({
   page,
 }) => {
   const primary = createLibrary('Dashboard Second');
@@ -138,7 +138,7 @@ test('US-01: "On loan now" counts loans in progress, on time or overdue', async 
   await expect(counter(page, 'On loan now')).toHaveText('3');
 });
 
-test('US-01: "Overdue" counts only overdue loans', async ({ page }) => {
+test('feat-11: "Overdue" counts only overdue loans', async ({ page }) => {
   const primary = createLibrary('Dashboard Second');
   insertBorrowing(insertCopy(primary), 'borrowed');
   insertBorrowing(insertCopy(primary), 'borrowed', {
@@ -167,7 +167,7 @@ async function warningRed(page) {
   });
 }
 
-test('US-01: the "Overdue" card turns red when there are overdue loans', async ({
+test('feat-11: the "Overdue" card turns red when there are overdue loans', async ({
   page,
 }) => {
   const primary = createLibrary('Dashboard Second');
@@ -195,7 +195,7 @@ test('US-01: the "Overdue" card turns red when there are overdue loans', async (
   await expect(overdue).toHaveCSS('color', regularColor);
 });
 
-test('US-01: the hold cards count holds in the queue and ready for pickup', async ({
+test('feat-11: the hold cards count holds in the queue and ready for pickup', async ({
   page,
 }) => {
   const primary = createLibrary('Dashboard Second');
@@ -213,7 +213,7 @@ test('US-01: the hold cards count holds in the queue and ready for pickup', asyn
   await expect(counter(page, 'Ready for pickup')).toHaveText('1');
 });
 
-test('US-01: the selector offers every library after "All libraries"', async ({
+test('feat-11: the selector offers every library after "All libraries"', async ({
   page,
 }) => {
   await openDashboardAsBob(page);
@@ -231,7 +231,7 @@ test('US-01: the selector offers every library after "All libraries"', async ({
   expect(labels.slice(1)).toEqual(libraryNames);
 });
 
-test('US-01: choosing a library shows only its figures', async ({ page }) => {
+test('feat-11: choosing a library shows only its figures', async ({ page }) => {
   const preschool = createLibrary('Dashboard First');
   const primary = createLibrary('Dashboard Second');
   insertBorrowing(insertCopy(preschool), 'borrowed');
@@ -250,7 +250,7 @@ test('US-01: choosing a library shows only its figures', async ({ page }) => {
   await expect(counter(page, 'Holds in queue')).toHaveText('0');
 });
 
-test('US-01: "All libraries" adds up every library', async ({ page }) => {
+test('feat-11: "All libraries" adds up every library', async ({ page }) => {
   await openDashboardAsBob(page);
   await expect(selectedLibrary(page)).toHaveText('All libraries');
   const onLoan = counter(page, 'On loan now');
@@ -268,7 +268,7 @@ test('US-01: "All libraries" adds up every library', async ({ page }) => {
   await expect(onLoan).toHaveText(String(before + 3));
 });
 
-test('US-01: a library with no activity shows zeros', async ({ page }) => {
+test('feat-11: a library with no activity shows zeros', async ({ page }) => {
   const annex = createLibrary('Dashboard Empty');
 
   await openDashboardAsBob(page);
@@ -280,7 +280,7 @@ test('US-01: a library with no activity shows zeros', async ({ page }) => {
   await expect(copiesSubtitle(page)).toHaveText('0 on the shelf');
 });
 
-test('US-01: the library choice is not remembered', async ({ page }) => {
+test('feat-11: the library choice is not remembered', async ({ page }) => {
   await openDashboardAsBob(page);
   await chooseLibrary(page, 'Primary');
 
@@ -290,7 +290,7 @@ test('US-01: the library choice is not remembered', async ({ page }) => {
   await expect(selectedLibrary(page)).toHaveText('All libraries');
 });
 
-test('US-01: the figures cannot be loaded', async ({ page }) => {
+test('feat-11: the figures cannot be loaded', async ({ page }) => {
   await page.route('**/api/v1/dashboard/counters*', route =>
     route.fulfill({ status: 500, body: '{}' }),
   );
@@ -342,7 +342,7 @@ async function expectRow(row, [name, details, book, copy, due, daysLate]) {
   await expect(cells.nth(4)).toHaveText(daysLate);
 }
 
-test('US-02: overdue loans are listed from the oldest to the most recent', async ({
+test('feat-11: overdue loans are listed from the oldest to the most recent', async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-13T12:00:00'));
@@ -392,7 +392,7 @@ test('US-02: overdue loans are listed from the oldest to the most recent', async
   ]);
 });
 
-test('US-02: overdue loans with the same due date are sorted by borrower name', async ({
+test('feat-11: overdue loans with the same due date are sorted by borrower name', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard First');
@@ -409,7 +409,7 @@ test('US-02: overdue loans with the same due date are sorted by borrower name', 
   ]);
 });
 
-test('US-02: beyond 10 overdue loans, only the 10 oldest are shown', async ({
+test('feat-11: beyond 10 overdue loans, only the 10 oldest are shown', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard First');
@@ -432,7 +432,7 @@ test('US-02: beyond 10 overdue loans, only the 10 oldest are shown', async ({
   ).toHaveCount(0);
 });
 
-test('US-02: a loan on time is not among the overdue loans', async ({
+test('feat-11: a loan on time is not among the overdue loans', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard First');
@@ -451,7 +451,7 @@ test('US-02: a loan on time is not among the overdue loans', async ({
   ).toHaveCount(0);
 });
 
-test('US-02: a returned or lost loan is not among the overdue loans', async ({
+test('feat-11: a returned or lost loan is not among the overdue loans', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard First');
@@ -472,7 +472,7 @@ test('US-02: a returned or lost loan is not among the overdue loans', async ({
   ).toHaveCount(0);
 });
 
-test('US-02: a borrower with no key stage or house has no second line', async ({
+test('feat-11: a borrower with no key stage or house has no second line', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard First');
@@ -493,7 +493,7 @@ test('US-02: a borrower with no key stage or house has no second line', async ({
   await expect(row.locator('.borrower-details')).toHaveCount(0);
 });
 
-test('US-02: with no overdue loan, the section says so', async ({ page }) => {
+test('feat-11: with no overdue loan, the section says so', async ({ page }) => {
   const library = createLibrary('Dashboard First');
 
   await openDashboardAsBob(page);
@@ -506,7 +506,7 @@ test('US-02: with no overdue loan, the section says so', async ({ page }) => {
   await expect(overdueLink(page)).toHaveCount(0);
 });
 
-test('US-02: choosing a library filters the overdue loans', async ({
+test('feat-11: choosing a library filters the overdue loans', async ({
   page,
 }) => {
   const preschool = createLibrary('Dashboard First');
@@ -524,7 +524,7 @@ test('US-02: choosing a library filters the overdue loans', async ({
   );
 });
 
-test('US-02: the link opens Borrowings on the "Late" filter', async ({
+test('feat-11: the link opens Borrowings on the "Late" filter', async ({
   page,
 }) => {
   insertOverdue(createLibrary('Dashboard First'), clara());
@@ -554,7 +554,7 @@ async function expectLateLoanOf(page, student) {
   await expect(lateChip(page)).toBeVisible();
 }
 
-test('US-02: the link to Borrowings ignores the chosen library', async ({
+test('feat-11: the link to Borrowings ignores the chosen library', async ({
   page,
 }) => {
   const preschool = createLibrary('Dashboard First');
@@ -632,7 +632,7 @@ function copiesOfEveryFixtureBook(library) {
   );
 }
 
-test('US-03: the default period is "This month"', async ({ page }) => {
+test('feat-11: the default period is "This month"', async ({ page }) => {
   await openDashboardAsBob(page);
 
   await expect(periodGroup(page).getByRole('button')).toHaveText(PERIODS);
@@ -660,7 +660,7 @@ test('US-03: the default period is "This month"', async ({ page }) => {
   expect(groupBox.y).toBeLessThan(titleBox.y + titleBox.height);
 });
 
-test("US-03: the month's most borrowed books are ranked by number of loans", async ({
+test("feat-11: the month's most borrowed books are ranked by number of loans", async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Ranking');
@@ -685,7 +685,7 @@ test("US-03: the month's most borrowed books are ranked by number of loans", asy
   await expect(rows.locator('.loan-count')).toHaveText(['3', '2', '1']);
 });
 
-test('US-03: changing the period recomputes the rankings', async ({ page }) => {
+test('feat-11: changing the period recomputes the rankings', async ({ page }) => {
   const library = createLibrary('Dashboard Period');
 
   await openDashboardAsBob(page);
@@ -709,7 +709,7 @@ test('US-03: changing the period recomputes the rankings', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('US-03: "Least borrowed" announces the number of books not borrowed and lists them first', async ({
+test('feat-11: "Least borrowed" announces the number of books not borrowed and lists them first', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Shelf');
@@ -739,7 +739,7 @@ test('US-03: "Least borrowed" announces the number of books not borrowed and lis
   );
 });
 
-test('US-03: among books not borrowed, those asleep the longest come first', async ({
+test('feat-11: among books not borrowed, those asleep the longest come first', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Asleep');
@@ -774,7 +774,7 @@ test('US-03: among books not borrowed, those asleep the longest come first', asy
   ]);
 });
 
-test('US-03: a single book not borrowed is announced in the singular', async ({
+test('feat-11: a single book not borrowed is announced in the singular', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Singular');
@@ -790,7 +790,7 @@ test('US-03: a single book not borrowed is announced in the singular', async ({
   );
 });
 
-test('US-03: a library with no books says so', async ({ page }) => {
+test('feat-11: a library with no books says so', async ({ page }) => {
   const annex = createLibrary('Dashboard Annex');
 
   await openDashboardAsBob(page);
@@ -807,7 +807,7 @@ test('US-03: a library with no books says so', async ({ page }) => {
   await expect(region.getByText(/books? not borrowed/)).toHaveCount(0);
 });
 
-test('US-03: changing the period changes neither the counters nor the overdue loans', async ({
+test('feat-11: changing the period changes neither the counters nor the overdue loans', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Steady');
@@ -832,7 +832,7 @@ test('US-03: changing the period changes neither the counters nor the overdue lo
   await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
 });
 
-test('US-03: the period choice is not remembered', async ({ page }) => {
+test('feat-11: the period choice is not remembered', async ({ page }) => {
   await openDashboardAsBob(page);
   await choosePeriod(page, 'School year');
 
@@ -884,7 +884,7 @@ async function expectEveryLoanCountZero(region) {
   ).toHaveCount(0);
 }
 
-test('US-04: top readers are ranked by number of loans', async ({ page }) => {
+test('feat-11: top readers are ranked by number of loans', async ({ page }) => {
   const library = createLibrary('Dashboard Readers');
   borrowTodayFor(library, clara(), 3);
   borrowTodayFor(library, daniel(), 5);
@@ -910,7 +910,7 @@ test('US-04: top readers are ranked by number of loans', async ({ page }) => {
   ]);
 });
 
-test('US-04: houses are ranked by loans per student', async ({ page }) => {
+test('feat-11: houses are ranked by loans per student', async ({ page }) => {
   const library = createLibrary('Dashboard Houses');
   const tag = randomUUID().slice(0, 8);
   const house = name => `${name} ${tag}`;
@@ -950,7 +950,7 @@ test('US-04: houses are ranked by loans per student', async ({ page }) => {
   await expectTableRow(rows.nth(3), [house('Goya'), '2', '2', '1.0']);
 });
 
-test('US-04: a student with no house does not appear in "Houses" but remains a reader', async ({
+test('feat-11: a student with no house does not appear in "Houses" but remains a reader', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Houseless');
@@ -967,7 +967,7 @@ test('US-04: a student with no house does not appear in "Houses" but remains a r
   await expectEveryLoanCountZero(keyStagesSection(page));
 });
 
-test('US-04: key stages follow the same rule as houses', async ({ page }) => {
+test('feat-11: key stages follow the same rule as houses', async ({ page }) => {
   const library = createLibrary('Dashboard Stages');
   borrowTodayFor(library, clara(), 1);
   borrowTodayFor(library, isla(), 1);
@@ -988,7 +988,7 @@ test('US-04: key stages follow the same rule as houses', async ({ page }) => {
   await expectTableRow(rows.nth(1), ['KS-1', '2']);
 });
 
-test('US-04: changing the period recomputes the three rankings', async ({
+test('feat-11: changing the period recomputes the three rankings', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Weekly');
@@ -1002,7 +1002,7 @@ test('US-04: changing the period recomputes the three rankings', async ({
   ).toBeVisible();
 });
 
-test('US-04: with no loans in the period, "Top readers" says so', async ({
+test('feat-11: with no loans in the period, "Top readers" says so', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Quiet');
@@ -1021,7 +1021,7 @@ test('US-04: with no loans in the period, "Top readers" says so', async ({
   ).toHaveCount(0);
 });
 
-test('US-04: with no active student in a house, the section says so', async ({
+test('feat-11: with no active student in a house, the section says so', async ({
   page,
 }) => {
   await page.route('**/api/v1/dashboard/reader-statistics*', route =>
@@ -1049,7 +1049,7 @@ const houseRow = (page, name) =>
 
 const uniqueHouse = name => `${name} ${randomUUID().slice(0, 8)}`;
 
-test('US-04: a deactivated student stays in the rankings but not in the headcount', async ({
+test('feat-11: a deactivated student stays in the rankings but not in the headcount', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Deactivated');
@@ -1079,7 +1079,7 @@ test('US-04: a deactivated student stays in the rankings but not in the headcoun
   await expectTableRow(houseRow(page, goya), [goya, '6', '1', '6.0']);
 });
 
-test('US-04: a house with no loans in the period is listed at zero', async ({
+test('feat-11: a house with no loans in the period is listed at zero', async ({
   page,
 }) => {
   const library = createLibrary('Dashboard Idle');
@@ -1095,7 +1095,7 @@ test('US-04: a house with no loans in the period is listed at zero', async ({
   await expectTableRow(houseRow(page, goya), [goya, '0', '2', '0.0']);
 });
 
-test("US-04: in one library, loans are filtered but the headcount stays the whole school's", async ({
+test("feat-11: in one library, loans are filtered but the headcount stays the whole school's", async ({
   page,
 }) => {
   const preschool = createLibrary('Dashboard First');

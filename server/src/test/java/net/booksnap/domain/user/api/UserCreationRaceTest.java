@@ -42,7 +42,7 @@ class UserCreationRaceTest {
     private UserRepository userRepository;
 
     @Test
-    @DisplayName("US-02: the duplicate email only the database detects")
+    @DisplayName("feat-09: the duplicate email only the database detects")
     void duplicateEmailOnlyTheDatabaseDetects() throws Exception {
         jdbcTemplate.update("INSERT INTO users (first_name, last_name, email) VALUES ('Race', 'Probe', ?)", EMAIL);
         doReturn(false).when(userRepository).existsByEmail(EMAIL);

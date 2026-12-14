@@ -111,7 +111,7 @@ async function expectSessionClosed(page) {
   await expect(page.getByText(SESSION_EXPIRED)).toBeVisible();
 }
 
-test('US-03: the form opens on the account values', async ({ page }) => {
+test('feat-09: the form opens on the account values', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await expect(field(page, 'First name')).toHaveValue('Clara');
@@ -125,7 +125,7 @@ test('US-03: the form opens on the account values', async ({ page }) => {
   await expect(modal(page).locator('input[type=password]')).toHaveCount(0);
 });
 
-test('US-03: the administrator moves a student to the next key stage', async ({
+test('feat-09: the administrator moves a student to the next key stage', async ({
   page,
 }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
@@ -142,7 +142,7 @@ test('US-03: the administrator moves a student to the next key stage', async ({
   );
 });
 
-test('US-03: correcting a name', async ({ page }) => {
+test('feat-09: correcting a name', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Last name').fill('Dupond');
@@ -153,7 +153,7 @@ test('US-03: correcting a name', async ({ page }) => {
   await expect(row.locator('td').nth(0)).toHaveText('Clara Dupond');
 });
 
-test('US-03: the journal keeps the values of the time', async ({ page }) => {
+test('feat-09: the journal keeps the values of the time', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   const book = await createBook(page, 'US-03 Journal');
   const borrowing = await borrow(page, book.copyId);
@@ -184,7 +184,7 @@ test('US-03: the journal keeps the values of the time', async ({ page }) => {
   ).toBe('ks_1');
 });
 
-test('US-03: clearing an optional field erases it', async ({ page }) => {
+test('feat-09: clearing an optional field erases it', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'House').fill('');
@@ -196,7 +196,7 @@ test('US-03: clearing an optional field erases it', async ({ page }) => {
   ).toBe('t');
 });
 
-test('US-03: changing the email of a staff member', async ({
+test('feat-09: changing the email of a staff member', async ({
   page,
   browser,
 }) => {
@@ -217,7 +217,7 @@ test('US-03: changing the email of a staff member', async ({
   }
 });
 
-test('US-03: changing only the case of an email closes the sessions', async ({
+test('feat-09: changing only the case of an email closes the sessions', async ({
   page,
   browser,
 }) => {
@@ -234,7 +234,7 @@ test('US-03: changing only the case of an email closes the sessions', async ({
   }
 });
 
-test('US-03: changing another field does not close the sessions', async ({
+test('feat-09: changing another field does not close the sessions', async ({
   page,
   browser,
 }) => {
@@ -258,7 +258,7 @@ test('US-03: changing another field does not close the sessions', async ({
   }
 });
 
-test('US-03: the administrator changes their own email', async ({ page }) => {
+test('feat-09: the administrator changes their own email', async ({ page }) => {
   await openUsersAsAdmin(page);
 
   await editAndSave(page, ALICE_EMAIL, { Email: ALICE_NEW_EMAIL });
@@ -269,7 +269,7 @@ test('US-03: the administrator changes their own email', async ({ page }) => {
   await expect(page).not.toHaveURL(url => url.pathname === '/login');
 });
 
-test('US-03: the email of another account is refused, whatever the case', async ({
+test('feat-09: the email of another account is refused, whatever the case', async ({
   page,
 }) => {
   await openUsersAsAdmin(page);
@@ -283,7 +283,7 @@ test('US-03: the email of another account is refused, whatever the case', async 
   );
 });
 
-test('US-03: changing only the case of its own email is accepted', async ({
+test('feat-09: changing only the case of its own email is accepted', async ({
   page,
 }) => {
   await openUsersAsAdmin(page);
@@ -305,7 +305,7 @@ const REQUIRED_FIELDS = [
 ];
 
 for (const { label, blank } of REQUIRED_FIELDS) {
-  test(`US-03: an emptied required field is refused [${label}]`, async ({
+  test(`feat-09: an emptied required field is refused [${label}]`, async ({
     page,
   }) => {
     await openEditAsAdmin(page, CLARA_EMAIL);
@@ -319,7 +319,7 @@ for (const { label, blank } of REQUIRED_FIELDS) {
   });
 }
 
-test('US-03: an invalid address is refused', async ({ page }) => {
+test('feat-09: an invalid address is refused', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Email').fill('clara@');
@@ -330,7 +330,7 @@ test('US-03: an invalid address is refused', async ({ page }) => {
   expect(claraRecord()).toBe(CLARA_UNCHANGED);
 });
 
-test('US-03: abandoning the edit', async ({ page }) => {
+test('feat-09: abandoning the edit', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Last name').fill('Dupond');

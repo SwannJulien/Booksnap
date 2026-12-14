@@ -68,7 +68,7 @@ class LoanRulesTest {
                 Arguments.of("pickup_window_days", 366, "library_pickup_window_days_check"));
     }
 
-    @ParameterizedTest(name = "US-01: the API refuses an out-of-range value without saving anything - {0}")
+    @ParameterizedTest(name = "feat-08: the API refuses an out-of-range value without saving anything - {0}")
     @MethodSource("outOfRangeBodies")
     void refusesAnOutOfRangeValue(String example, String body) throws Exception {
         resetPrimaryRules();
@@ -82,7 +82,7 @@ class LoanRulesTest {
     }
 
     @Test
-    @DisplayName("US-01: the bounds are accepted")
+    @DisplayName("feat-08: the bounds are accepted")
     void acceptsTheBounds() throws Exception {
         long primary = libraryId("Primary");
 
@@ -97,7 +97,7 @@ class LoanRulesTest {
     }
 
     @Test
-    @DisplayName("US-01: unknown library")
+    @DisplayName("feat-08: unknown library")
     void refusesAnUnknownLibrary() throws Exception {
         mockMvc.perform(saveAsAdmin(999999999L, "{\"borrowingDurationDays\":14,\"pickupWindowDays\":7}"))
                 .andExpect(status().isNotFound())
@@ -105,7 +105,7 @@ class LoanRulesTest {
     }
 
     @Test
-    @DisplayName("US-01: the librarian reads the loan rules through the API")
+    @DisplayName("feat-08: the librarian reads the loan rules through the API")
     void librarianReadsTheLoanRules() throws Exception {
         String body = mockMvc.perform(get(LOAN_RULES).with(user("librarian@booksnap.net").roles("LIBRARIAN")))
                 .andExpect(status().isOk())
@@ -127,7 +127,7 @@ class LoanRulesTest {
     }
 
     @Test
-    @DisplayName("US-01: only the administrator saves")
+    @DisplayName("feat-08: only the administrator saves")
     void savingIsReservedToTheAdministrator() throws Exception {
         resetPrimaryRules();
         long primary = libraryId("Primary");
@@ -143,13 +143,13 @@ class LoanRulesTest {
     }
 
     @Test
-    @DisplayName("US-01: a user does not read the loan rules")
+    @DisplayName("feat-08: a user does not read the loan rules")
     void userDoesNotReadTheLoanRules() throws Exception {
         mockMvc.perform(get(LOAN_RULES).with(user("student@booksnap.net").roles("USER")))
                 .andExpect(status().isForbidden());
     }
 
-    @ParameterizedTest(name = "US-01: the database refuses an out-of-range duration - {0} = {1}")
+    @ParameterizedTest(name = "feat-08: the database refuses an out-of-range duration - {0} = {1}")
     @MethodSource("outOfRangeColumns")
     void databaseRefusesAnOutOfRangeDuration(String column, int value, String constraint) {
         assertThatThrownBy(() -> jdbcTemplate.update(

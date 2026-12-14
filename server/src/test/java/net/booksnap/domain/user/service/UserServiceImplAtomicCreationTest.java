@@ -45,7 +45,7 @@ class UserServiceImplAtomicCreationTest {
     private AuthIdentityRepository authIdentityRepository;
 
     @Test
-    @DisplayName("US-02: an identity failure answers 500 and leaves no account behind")
+    @DisplayName("feat-09: an identity failure answers 500 and leaves no account behind")
     void identityFailureLeavesNoAccountBehind() throws Exception {
         doThrow(new RuntimeException("Failed to write the identity (test)"))
                 .when(authIdentityRepository).save(any());

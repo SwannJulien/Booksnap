@@ -55,7 +55,7 @@ test.afterEach(() => {
   );
 });
 
-test('US-01: the page title is Settings', async ({ page }) => {
+test('feat-07: the page title is Settings', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
 
   await expect(
@@ -66,7 +66,7 @@ test('US-01: the page title is Settings', async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test('US-01: the Libraries section has a subtitle', async ({ page }) => {
+test('feat-07: the Libraries section has a subtitle', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   const section = librariesSection(page);
 
@@ -82,7 +82,7 @@ test('US-01: the Libraries section has a subtitle', async ({ page }) => {
   expect(list.y).toBeGreaterThan(subtitleBox.y);
 });
 
-test('US-01: the subtitle stays shown when the list is empty', async ({
+test('feat-07: the subtitle stays shown when the list is empty', async ({
   page,
 }) => {
   await page.route('**/api/v1/libraries', route => route.fulfill({ json: [] }));
@@ -94,7 +94,7 @@ test('US-01: the subtitle stays shown when the list is empty', async ({
   await expect(section.locator('p', { hasText: SUBTITLE })).toBeVisible();
 });
 
-test('US-01: the subtitle stays shown when the list cannot be loaded', async ({
+test('feat-07: the subtitle stays shown when the list cannot be loaded', async ({
   page,
 }) => {
   await page.route('**/api/v1/libraries', route =>
@@ -110,7 +110,7 @@ test('US-01: the subtitle stays shown when the list cannot be loaded', async ({
   await expect(section.locator('p', { hasText: SUBTITLE })).toBeVisible();
 });
 
-test('US-01: a non-admin sees neither the section nor its subtitle', async ({
+test('feat-07: a non-admin sees neither the section nor its subtitle', async ({
   page,
 }) => {
   await openSettingsAs(page, ACCOUNTS.librarian);
@@ -122,7 +122,7 @@ test('US-01: a non-admin sees neither the section nor its subtitle', async ({
   await expect(page.getByText(SUBTITLE)).toHaveCount(0);
 });
 
-test('US-01: a library row shows the name and a pencil', async ({ page }) => {
+test('feat-07: a library row shows the name and a pencil', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
 
   const row = restingRow(page, 'Primary');
@@ -137,7 +137,7 @@ test('US-01: a library row shows the name and a pencil', async ({ page }) => {
   ).toBe(true);
 });
 
-test('US-01: the pencil is discreet, aligned with the name, at the right end of the row', async ({
+test('feat-07: the pencil is discreet, aligned with the name, at the right end of the row', async ({
   page,
 }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
@@ -158,7 +158,7 @@ test('US-01: the pencil is discreet, aligned with the name, at the right end of 
   ).toBeLessThanOrEqual(CENTER_TOLERANCE);
 });
 
-test('US-01: the pencil can be activated with the keyboard', async ({
+test('feat-07: the pencil can be activated with the keyboard', async ({
   page,
 }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
@@ -184,7 +184,7 @@ test('US-01: the pencil can be activated with the keyboard', async ({
   await expect(row.getByRole('button', { name: 'Cancel' })).toBeVisible();
 });
 
-test('US-01: renaming fits on one line', async ({ page }) => {
+test('feat-07: renaming fits on one line', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   await restingRow(page, 'Primary')
     .getByRole('button', { name: 'Rename' })
@@ -203,7 +203,7 @@ test('US-01: renaming fits on one line', async ({ page }) => {
   expect(cancel.height).toBeLessThanOrEqual(MAX_CONTROL_HEIGHT);
 });
 
-test('US-01: the add form fits on one line', async ({ page }) => {
+test('feat-07: the add form fits on one line', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   const section = librariesSection(page);
 
@@ -221,7 +221,7 @@ test('US-01: the add form fits on one line', async ({ page }) => {
   expect(cancel.height).toBeLessThanOrEqual(MAX_CONTROL_HEIGHT);
 });
 
-test('US-01: renaming works as before', async ({ page }) => {
+test('feat-07: renaming works as before', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
 
   await restingRow(page, 'Primary')
