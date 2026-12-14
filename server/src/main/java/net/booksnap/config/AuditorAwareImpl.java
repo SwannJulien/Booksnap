@@ -24,7 +24,7 @@ import java.util.Optional;
  * corrected leaves the older rows naming the previous one, and nothing rewrites them.
  * That is accepted: this is a log of what was true at the time of the write.
  * <strong>Never turn these columns into a foreign key to {@code users}</strong>
- * (structural rules §8).
+ * ({@code docs/adr/0003}).
  *
  * <p><strong>The anonymous trap.</strong> Spring Security supplies an
  * {@link AnonymousAuthenticationToken} for callers with no session, and its

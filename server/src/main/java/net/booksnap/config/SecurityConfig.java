@@ -50,8 +50,8 @@ public class SecurityConfig {
      * school out — the sign-in screen not shipped with it, the bootstrap administrator
      * unusable — the choice would otherwise be between a broken library and a rollback of
      * the whole release. This flag is the third option, and it is meant to be turned back
-     * on the same day: while it is off the API is fully public, which is the state access
-     * rules §7 describes as the debt this story pays off.
+     * on the same day: while it is off the API is fully public, the school's user directory
+     * included — the state this story exists to end.
      */
     private final boolean lockdownEnabled;
 
@@ -69,6 +69,9 @@ public class SecurityConfig {
                                            SessionInformationExpiredStrategy sessionInformationExpiredStrategy) throws Exception {
         http
             .cors(Customizer.withDefaults())
+            // The session is a server-side session behind an httpOnly cookie, not a token kept
+            // in localStorage: a script injected through an XSS flaw cannot read the cookie.
+            // CSRF protection is the price of that choice.
             // Enabled since US-006. Authentication is carried by a cookie the browser
             // attaches on its own, including on a request another site triggered, so a
             // write has to prove it was issued by our own pages. Spring Security exempts
@@ -103,11 +106,12 @@ public class SecurityConfig {
     }
 
     /**
-     * The permission matrix of access rules §3, endpoint by endpoint.
+     * The permission matrix, endpoint by endpoint. {@code ApiAuthorizationMatrixTest} checks
+     * every line of it against the real filter chain.
      *
      * <p>Written here rather than as {@code @PreAuthorize} on the controllers so that it
-     * can be read in one block against the document it implements — which is what makes
-     * "no endpoint was forgotten" checkable at all. Method annotations become necessary in
+     * can be read in one block against that test — which is what makes "no endpoint was
+     * forgotten" checkable at all. Method annotations become necessary in
      * phase 2, when the answer stops depending on the URL alone and starts depending on
      * the data (the library a copy belongs to).
      *
@@ -118,11 +122,12 @@ public class SecurityConfig {
      *
      * <p><strong>Library scope does not exist yet.</strong> A {@code LIBRARIAN} passing a
      * rule here may act on every library, not only the ones they are attached to. That is
-     * phase 2 (access rules §2), and nothing in this file should be read as implementing
-     * it. Same for {@code POST /holds}: it is open to a {@code USER} because the matrix
-     * says so, but the {@code userId} in the body is still trusted, so a student can place
-     * a hold in somebody else's name (access rules §4.3, §7 item 2). Being signed in is
-     * now required for it, which narrows the hole without closing it.
+     * still to build (BACKLOG.md, "Rattachements et portée"), and nothing in this file
+     * should be read as implementing it. Same for {@code POST /holds}: it is open to a
+     * {@code USER} because students are to place their own holds, but the {@code userId}
+     * in the body is still trusted, so a student can place a hold in somebody else's name.
+     * The student must come from the session, never from the body. Being signed in is now
+     * required for it, which narrows the hole without closing it.
      */
     private void authorize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
         if (!lockdownEnabled) {
@@ -154,7 +159,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/books").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.PUT, "/api/v1/books/*").hasAnyRole(LIBRARIAN, ADMIN)
                 // Admin only: a book is shared across libraries, and deletion is logical so
-                // no foreign key protects its history any more (access rules §4.1).
+                // no foreign key protects its history any more (docs/adr/0001).
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/books/*").hasRole(ADMIN)
 
                 // --- Copies --------------------------------------------------------------
@@ -171,8 +176,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/copies/*").hasRole(ADMIN)
 
                 // --- Borrowings ----------------------------------------------------------
-                // All six are desk operations. There is no "my borrowings" endpoint yet
-                // (access rules §7 item 3), so nothing here is open to a student: GET
+                // All six are desk operations. There is no "my borrowings" endpoint yet,
+                // so nothing here is open to a student: GET
                 // /borrowings lists the whole school, and GET /borrowings/{copyId} names
                 // whoever is holding that copy.
                 .requestMatchers(HttpMethod.GET, "/api/v1/borrowings").hasAnyRole(LIBRARIAN, ADMIN)
@@ -199,7 +204,7 @@ public class SecurityConfig {
 
                 // --- Users ---------------------------------------------------------------
                 // Name, first name and email of every active user. Staff only, and the
-                // student journey must never call it (access rules §4.4).
+                // student journey must never call it.
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/search").hasAnyRole(LIBRARIAN, ADMIN)
                 // Ordered after /search, which `/api/v1/users/*` would otherwise take from the librarians.
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/*").hasRole(ADMIN)

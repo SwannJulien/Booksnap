@@ -136,6 +136,7 @@ public class HoldServiceImpl implements HoldService {
      * Does nothing if the copy is not available — a damaged copy stays damaged, and a
      * copy already on hold is spoken for. The caller flushes its own write to the copy
      * first, so the hold's trigger fires after it.
+     * Lives here rather than in a trigger because a promotion also has to notify the student.
      *
      * @return the id of the promoted hold, or null if nobody was queued
      */

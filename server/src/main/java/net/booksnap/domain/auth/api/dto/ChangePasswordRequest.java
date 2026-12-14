@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 /**
  * No user identifier, and that omission is the security property: the account whose
  * password changes is the one the session names. A {@code userId} accepted here would turn
- * this endpoint into a way of changing somebody else's password — the defect described for
- * {@code POST /holds} in the access rules, §4.3.
+ * this endpoint into a way of changing somebody else's password — the defect
+ * {@code POST /holds} still has, since it trusts the {@code userId} in its body.
  *
  * <p>The length rule is not expressed as a constraint annotation either. It belongs to
  * {@code PasswordPolicy}, which the bootstrap and the phase-4 invitations share; declaring

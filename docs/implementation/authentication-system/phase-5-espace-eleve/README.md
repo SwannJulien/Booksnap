@@ -3,7 +3,7 @@
 > Les élèves obtiennent un compte et une interface à eux. C'est la phase qui
 > transforme Booksnap en application multi-utilisateur au sens plein.
 
-[← Plan d'implémentation](../README.md)
+[← Backlog](../../../BACKLOG.md)
 
 > **Stories à détailler.**
 
@@ -22,7 +22,6 @@ failles exploitables.
 | 2 | `POST /holds` fait confiance au `userId` du corps de requête → réserver au nom d'autrui | `HoldController:35` |
 | 3 | Aucun endpoint « les miens » : `GET /borrowings` et `GET /holds` renvoient **tout** | `BorrowingController:42`, `HoldController:42` |
 
-Voir [règles accès §7](../../REGLES-METIER-ACCES.md).
 
 ---
 
@@ -65,14 +64,14 @@ sens pour un élève.
   peut réserver un livre que si **aucune** copie n'est `available` — sinon 409
   `BookHasAvailableCopyException`. L'interface élève doit l'expliquer, pas
   seulement masquer le bouton
-  ([règles emprunts §4](../../REGLES-METIER-EMPRUNTS-RESERVATIONS.md)).
-- **Un élève ne voit que sa bibliothèque** ([décision D5](../../DECISIONS-MULTI-UTILISATEUR.md)) :
-  la portée de la phase 2 devient visible ici.
+  (`HoldTest`, *« an available copy in the same library prevents holding »*).
+- **Un élève ne voit que sa bibliothèque** ([backlog « Rattachements et portée »](../../../BACKLOG.md#rattachements-et-portée)) :
+  la portée devient visible ici.
 - **L'emprunt reste une opération de comptoir.** Un élève ne crée pas
   d'emprunt : il y a remise physique d'un livre. Seule la réservation est en
   libre-service.
 - **Les élèves de maternelle** ont un compte administré en pratique par leurs
-  parents ([décision D7](../../DECISIONS-MULTI-UTILISATEUR.md)). Aucun rôle
+  parents ([ADR 0008](../../../adr/0008-pas-de-role-parent.md)). Aucun rôle
   parent, aucune délégation : l'interface doit rester compréhensible pour un
   adulte agissant au nom d'un enfant.
 - **Mise en service progressive.** Activer plusieurs centaines de comptes d'un

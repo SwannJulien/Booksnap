@@ -8,11 +8,11 @@ auth {
 }
 
 docs {
-    GET  /users/search   librarian, admin
+  Who may call what is in ApiAuthorizationMatrixTest (server/src/test/java/net/booksnap/config/),
+  one row per endpoint, checked against the real filter chain.
 
-  This endpoint is why US-009 exists. It returns the name, first name and email of every
+  `searchUsers` is why US-009 exists. It returns the name, first name and email of every
   active user, and until this story it answered without any session at all — the whole
-  school's directory to anyone who knew the URL (access rules §4.4, §7 item 1).
-
-  Worth running as a student once, to see the 403.
+  school's directory to anyone who knew the URL. It is staff only now; worth running as
+  a student once, to see the 403.
 }

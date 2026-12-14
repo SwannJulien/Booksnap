@@ -25,9 +25,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * One row per line of the permission matrix (access rules §3), checked against the real
- * filter chain: US-009 is a configuration change, and configuration is only ever verified
- * by running it.
+ * One row per line of the permission matrix in {@code SecurityConfig}, checked against the
+ * real filter chain: US-009 is a configuration change, and configuration is only ever
+ * verified by running it. This test is the matrix's reference: no document repeats it.
  *
  * <p><strong>Needs the development database up</strong> ({@code docker compose up -d db}):
  * the whole context boots, Flyway included. Run from the IDE like the application itself.
@@ -113,7 +113,7 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.GET, "/api/v1/archive/books", STAFF),
                 Arguments.of(HttpMethod.GET, "/api/v1/archive/copies", STAFF),
 
-                // UserController — the reason this story exists (access rules §4.4)
+                // UserController — the reason this story exists: the user directory was open to anyone
                 Arguments.of(HttpMethod.GET, "/api/v1/users/search", STAFF),
                 Arguments.of(HttpMethod.GET, "/api/v1/users", ADMIN_ONLY),
                 Arguments.of(HttpMethod.POST, "/api/v1/users", ADMIN_ONLY),
