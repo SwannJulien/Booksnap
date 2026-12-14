@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DashboardTest {
 
     private static final String COUNTERS = "/api/v1/dashboard/counters";
+    private static final String OVERDUE_LOANS = "/api/v1/dashboard/overdue-loans";
 
     @Autowired
     private MockMvc mockMvc;
@@ -54,6 +55,14 @@ class DashboardTest {
     @DisplayName("an unknown library is not found")
     void unknownLibraryIsNotFound() throws Exception {
         mockMvc.perform(get(COUNTERS).param("libraryId", "999999999")
+                        .with(user("librarian@booksnap.net").roles("LIBRARIAN")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("an unknown library has no overdue loans to list")
+    void unknownLibraryHasNoOverdueLoansToList() throws Exception {
+        mockMvc.perform(get(OVERDUE_LOANS).param("libraryId", "999999999")
                         .with(user("librarian@booksnap.net").roles("LIBRARIAN")))
                 .andExpect(status().isNotFound());
     }

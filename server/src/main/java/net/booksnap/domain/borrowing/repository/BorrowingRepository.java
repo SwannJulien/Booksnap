@@ -3,6 +3,7 @@ package net.booksnap.domain.borrowing.repository;
 import jakarta.persistence.LockModeType;
 import net.booksnap.domain.borrowing.Borrowing;
 import net.booksnap.domain.borrowing.Status;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -30,6 +31,19 @@ public interface BorrowingRepository extends JpaRepository<Borrowing, Long> {
     @Query("SELECT count(b) FROM Borrowing b WHERE b.status IN :statuses " +
            "AND (:libraryId IS NULL OR b.copy.library.id = :libraryId)")
     long countByStatusIn(@Param("statuses") Collection<Status> statuses, @Param("libraryId") Long libraryId);
+
+    @EntityGraph(attributePaths = {"user", "copy", "copy.book"})
+    @Query("""
+            SELECT b FROM Borrowing b
+            WHERE b.status = :status
+              AND b.copy.deletedAt IS NULL
+              AND b.copy.book.deletedAt IS NULL
+              AND (:libraryId IS NULL OR b.copy.library.id = :libraryId)
+            ORDER BY b.endDate, LOWER(b.user.lastName), LOWER(b.user.firstName), b.id
+            """)
+    List<Borrowing> findOldestByStatus(@Param("status") Status status,
+                                       @Param("libraryId") Long libraryId,
+                                       Limit limit);
 
     @EntityGraph(attributePaths = {"copy", "copy.book"})
     List<Borrowing> findByUserIdAndStatusInOrderByEndDateAsc(Long userId, Collection<Status> statuses);

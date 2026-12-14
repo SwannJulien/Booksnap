@@ -3,12 +3,17 @@ import { Task } from '@lit/task';
 import { homeView } from './home-view-styles.js';
 import { isStaff } from '../../auth-state.js';
 import { getLibraries } from '../../api/library.js';
-import { getDashboardCounters } from '../../api/dashboard.js';
+import { getDashboardCounters, getOverdueLoans } from '../../api/dashboard.js';
 import '../../components/spinner-bks/spinner-bks.js';
 import '../../features/dashboard/counter-cards-bks/counter-cards-bks.js';
+import '../../features/dashboard/overdue-loans-bks/overdue-loans-bks.js';
 
 const LOAD_ERROR = html`<p role="alert">
   Could not load the overview. Try again later.
+</p>`;
+
+const OVERDUE_LOAD_ERROR = html`<p role="alert">
+  Could not load the overdue loans. Try again later.
 </p>`;
 
 class HomeView extends LitElement {
@@ -29,6 +34,10 @@ class HomeView extends LitElement {
       });
       this._countersTask = new Task(this, {
         task: ([libraryId]) => getDashboardCounters(libraryId),
+        args: () => [this._libraryId],
+      });
+      this._overdueTask = new Task(this, {
+        task: ([libraryId]) => getOverdueLoans(libraryId),
         args: () => [this._libraryId],
       });
     }
@@ -77,6 +86,16 @@ class HomeView extends LitElement {
           html`<counter-cards-bks .counters=${counters}></counter-cards-bks>`,
         error: () => LOAD_ERROR,
       })}
+      <div class="overdue-loans">
+        ${this._overdueTask.render({
+          pending: () => html`<spinner-bks></spinner-bks>`,
+          complete: overdueLoans =>
+            html`<overdue-loans-bks
+              .overdueLoans=${overdueLoans}
+            ></overdue-loans-bks>`,
+          error: () => OVERDUE_LOAD_ERROR,
+        })}
+      </div>
     `;
   }
 

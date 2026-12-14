@@ -6,12 +6,16 @@ function returnedId(output) {
   return Number(output.split('\n')[0]);
 }
 
-export function sapiensId() {
+export function bookIdByTitle(titlePrefix) {
   return Number(
     queryE2eDb(
-      "SELECT id FROM book WHERE title LIKE 'Sapiens%' ORDER BY id LIMIT 1",
+      `SELECT id FROM book WHERE title LIKE '${titlePrefix}%' ORDER BY id LIMIT 1`,
     ),
   );
+}
+
+export function sapiensId() {
+  return bookIdByTitle('Sapiens');
 }
 
 export function createLibrary(prefix) {
@@ -35,6 +39,37 @@ export function insertCopy(
   );
 }
 
+export function bookTitle(bookId) {
+  return queryE2eDb(`SELECT title FROM book WHERE id = ${bookId}`);
+}
+
+export function insertOverdueLoans(library, userId, daysLateList) {
+  const codesByDaysLate = new Map(
+    daysLateList.map(days => [days, `DSH-${randomUUID().slice(0, 8)}`]),
+  );
+  const rows = [...codesByDaysLate].map(
+    ([days, code]) => `('${code}', ${days})`,
+  );
+  queryE2eDb(
+    `WITH loan (code, days) AS (VALUES ${rows.join(', ')}),
+     inserted AS (
+       INSERT INTO copy (book_id, section_name, identification_code, library_id, status)
+       SELECT ${sapiensId()}, 'History', code, ${library.id}, 'available' FROM loan
+       RETURNING id, identification_code
+     )
+     INSERT INTO borrowing (copy_id, user_id, status, start_date, end_date)
+     SELECT inserted.id, ${userId}, 'overdue', current_date - loan.days - 14, current_date - loan.days
+     FROM inserted JOIN loan ON loan.code = inserted.identification_code`,
+  );
+  return codesByDaysLate;
+}
+
+export function copyCode(copyId) {
+  return queryE2eDb(
+    `SELECT identification_code FROM copy WHERE id = ${copyId}`,
+  );
+}
+
 export function deleteCopyRow(copyId) {
   queryE2eDb(`UPDATE copy SET deleted_at = now() WHERE id = ${copyId}`);
 }
@@ -48,13 +83,38 @@ export function createStudent() {
   );
 }
 
+const sqlText = value => (value == null ? 'NULL' : `'${value}'`);
+
+export function createUser({
+  firstName,
+  lastName,
+  keyStage = null,
+  house = null,
+  role = 'user',
+}) {
+  const email = `user.${randomUUID().slice(0, 8)}@example.com`;
+  return returnedId(
+    queryE2eDb(
+      `INSERT INTO users (first_name, last_name, email, key_stage, house, role) VALUES (${sqlText(firstName)}, ${sqlText(lastName)}, '${email}', ${sqlText(keyStage)}, ${sqlText(house)}, '${role}') RETURNING id`,
+    ),
+  );
+}
+
+export function userIdByEmail(email) {
+  return Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
+}
+
 export function insertBorrowing(
   copyId,
   status,
-  { startDate = 'current_date - 3', endDate = 'current_date + 11' } = {},
+  {
+    startDate = 'current_date - 3',
+    endDate = 'current_date + 11',
+    userId = createStudent(),
+  } = {},
 ) {
   queryE2eDb(
-    `INSERT INTO borrowing (copy_id, user_id, status, start_date, end_date) VALUES (${copyId}, ${createStudent()}, '${status}', ${startDate}, ${endDate})`,
+    `INSERT INTO borrowing (copy_id, user_id, status, start_date, end_date) VALUES (${copyId}, ${userId}, '${status}', ${startDate}, ${endDate})`,
   );
 }
 

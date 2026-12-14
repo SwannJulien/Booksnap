@@ -308,7 +308,10 @@ Then la réponse est 403
 ## Critères d'acceptation
 
 - [ ] Chaque scénario a un test automatisé nommé `US-04: <titre du scénario en anglais>`
-- [ ] La suite complète passe (`./mvnw -q test` depuis `server/`)
+- [ ] Les tests backend passent en entier (`./mvnw -q test` depuis `server/`), et
+      les tests de bout en bout de cette story passent — les fichiers que nomme la
+      carte des tests du plan (`npm run test:e2e -- <fichiers>` dans `web/`). La
+      suite de bout en bout entière tourne une fois par feature, à `/pr`
 - [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
 - [ ] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/` ; un
       endpoint dont le contrat change met à jour le sien

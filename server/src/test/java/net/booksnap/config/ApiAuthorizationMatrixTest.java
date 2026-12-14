@@ -134,7 +134,8 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.PUT, "/api/v1/libraries/" + ABSENT_ID + "/loan-rules", ADMIN_ONLY),
 
                 // DashboardController
-                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/counters", STAFF));
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/counters", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/overdue-loans", STAFF));
     }
 
     @ParameterizedTest(name = "{0} {1}")

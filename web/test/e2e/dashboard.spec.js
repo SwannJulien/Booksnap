@@ -1,11 +1,18 @@
+import { randomUUID } from 'crypto';
 import { test, expect } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts.js';
 import {
+  bookIdByTitle,
+  bookTitle,
+  copyCode,
   createLibrary,
+  createUser,
   deleteCopyRow,
   insertBorrowing,
   insertCopy,
   insertHold,
+  insertOverdueLoans,
+  userIdByEmail,
 } from './support/dashboard-fixtures.js';
 import { signIn } from './support/sign-in.js';
 
@@ -294,4 +301,278 @@ test('US-01: the figures cannot be loaded', async ({ page }) => {
     'Could not load the overview. Try again later.',
   );
   await expectNoCard(page);
+});
+
+const overdueLoans = page =>
+  page.getByRole('region', { name: /^Overdue loans \(\d+\)$/ });
+
+const overdueTitle = page =>
+  overdueLoans(page).getByRole('heading', { level: 2 });
+
+const overdueRows = page => overdueLoans(page).locator('tbody tr');
+
+const overdueLink = page =>
+  page.getByRole('link', { name: 'See all overdue loans in Borrowings' });
+
+const lateChip = page =>
+  page.getByRole('button', { name: 'Late', exact: true, pressed: true });
+
+const clara = () => userIdByEmail('clara.dupont@example.com');
+const daniel = () => userIdByEmail('daniel.smith@example.com');
+const henry = () => userIdByEmail('henry.anderson@example.com');
+
+function insertOverdue(library, userId, endDate = 'current_date - 6') {
+  const copyId = insertCopy(library);
+  insertBorrowing(copyId, 'overdue', {
+    startDate: `${endDate} - 14`,
+    endDate,
+    userId,
+  });
+  return copyId;
+}
+
+async function expectRow(row, [name, details, book, copy, due, daysLate]) {
+  const cells = row.locator('td');
+  await expect(cells.nth(0).locator('.borrower-name')).toHaveText(name);
+  await expect(cells.nth(0).locator('.borrower-details')).toHaveText(details);
+  await expect(cells.nth(1)).toHaveText(book);
+  await expect(cells.nth(2)).toHaveText(copy);
+  await expect(cells.nth(3)).toHaveText(due);
+  await expect(cells.nth(4)).toHaveText(daysLate);
+}
+
+test('US-02: overdue loans are listed from the oldest to the most recent', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-13T12:00:00'));
+  const library = createLibrary('Dashboard First');
+  const hobbitId = bookIdByTitle('The Hobbit');
+  const sapiensId = bookIdByTitle('Sapiens');
+  const hobbitCopy = insertCopy(library, 'available', hobbitId);
+  insertBorrowing(hobbitCopy, 'overdue', {
+    startDate: "'2026-11-06'",
+    endDate: "'2026-11-20'",
+    userId: clara(),
+  });
+  const sapiensCopy = insertCopy(library, 'available', sapiensId);
+  insertBorrowing(sapiensCopy, 'overdue', {
+    startDate: "'2026-11-26'",
+    endDate: "'2026-12-10'",
+    userId: daniel(),
+  });
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (2)');
+  await expect(overdueLoans(page).getByRole('columnheader')).toHaveText([
+    'Student',
+    'Book',
+    'Copy',
+    'Due',
+    'Days late',
+  ]);
+  await expect(overdueRows(page)).toHaveCount(2);
+  await expectRow(overdueRows(page).nth(0), [
+    'Clara Dupont',
+    'KS-1 · Picasso',
+    bookTitle(hobbitId),
+    copyCode(hobbitCopy),
+    'Nov 20, 2026',
+    '23',
+  ]);
+  await expectRow(overdueRows(page).nth(1), [
+    'Daniel Smith',
+    'KS-4 · Dali',
+    bookTitle(sapiensId),
+    copyCode(sapiensCopy),
+    'Dec 10, 2026',
+    '3',
+  ]);
+});
+
+test('US-02: overdue loans with the same due date are sorted by borrower name', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard First');
+  insertOverdue(library, clara(), 'current_date - 13');
+  insertOverdue(library, henry(), 'current_date - 13');
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (2)');
+  await expect(overdueRows(page).locator('.borrower-name')).toHaveText([
+    'Henry Anderson',
+    'Clara Dupont',
+  ]);
+});
+
+test('US-02: beyond 10 overdue loans, only the 10 oldest are shown', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard First');
+  const codesByDaysLate = insertOverdueLoans(
+    library,
+    clara(),
+    Array.from({ length: 12 }, (_, index) => index + 1),
+  );
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (12)');
+  await expect(overdueRows(page)).toHaveCount(10);
+  await expect(
+    overdueRows(page).filter({ hasText: codesByDaysLate.get(1) }),
+  ).toHaveCount(0);
+  await expect(
+    overdueRows(page).filter({ hasText: codesByDaysLate.get(2) }),
+  ).toHaveCount(0);
+});
+
+test('US-02: a loan on time is not among the overdue loans', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard First');
+  insertBorrowing(insertCopy(library), 'borrowed', {
+    startDate: 'current_date - 14',
+    endDate: 'current_date',
+    userId: clara(),
+  });
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (0)');
+  await expect(
+    overdueLoans(page).getByText('Clara Dupont', { exact: true }),
+  ).toHaveCount(0);
+});
+
+test('US-02: a returned or lost loan is not among the overdue loans', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard First');
+  ['returned', 'lost'].forEach(status =>
+    insertBorrowing(insertCopy(library), status, {
+      startDate: 'current_date - 34',
+      endDate: 'current_date - 20',
+      userId: clara(),
+    }),
+  );
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (0)');
+  await expect(
+    overdueLoans(page).getByText('Clara Dupont', { exact: true }),
+  ).toHaveCount(0);
+});
+
+test('US-02: a borrower with no key stage or house has no second line', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard First');
+  const paul = createUser({
+    firstName: 'Paul',
+    lastName: 'Durand',
+    role: 'librarian',
+  });
+  insertOverdue(library, paul);
+
+  await signIn(page, ACCOUNTS.admin);
+  await page.goto('/');
+  await chooseLibrary(page, library.name);
+
+  const row = overdueRows(page).filter({ hasText: 'Paul Durand' });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.borrower-name')).toHaveText('Paul Durand');
+  await expect(row.locator('.borrower-details')).toHaveCount(0);
+});
+
+test('US-02: with no overdue loan, the section says so', async ({ page }) => {
+  const library = createLibrary('Dashboard First');
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(
+    overdueLoans(page).getByText('No overdue loans.', { exact: true }),
+  ).toBeVisible();
+  await expect(overdueLoans(page).locator('table')).toHaveCount(0);
+  await expect(overdueLink(page)).toHaveCount(0);
+});
+
+test('US-02: choosing a library filters the overdue loans', async ({
+  page,
+}) => {
+  const preschool = createLibrary('Dashboard First');
+  const primary = createLibrary('Dashboard Second');
+  insertOverdue(preschool, clara());
+  insertOverdue(primary, daniel());
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, primary.name);
+
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueRows(page)).toHaveCount(1);
+  await expect(overdueRows(page).locator('.borrower-name')).toHaveText(
+    'Daniel Smith',
+  );
+});
+
+test('US-02: the link opens Borrowings on the "Late" filter', async ({
+  page,
+}) => {
+  insertOverdue(createLibrary('Dashboard First'), clara());
+
+  await openDashboardAsBob(page);
+  await overdueLink(page).click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?status=overdue',
+  );
+  await expect(lateChip(page)).toBeVisible();
+  const pills = page.locator('tbody .status-pill');
+  await expect(pills.first()).toBeVisible();
+  await expect(
+    pills.filter({ hasNotText: /^\s*Late \(\d+ days\)\s*$/ }),
+  ).toHaveCount(0);
+
+  await page.reload();
+  await expect(lateChip(page)).toBeVisible();
+});
+
+async function expectLateLoanOf(page, student) {
+  await page.locator('input[name="search"]').fill(student.firstName);
+  await expect(
+    page.getByRole('row').filter({ hasText: student.firstName }),
+  ).toBeVisible();
+  await expect(lateChip(page)).toBeVisible();
+}
+
+test('US-02: the link to Borrowings ignores the chosen library', async ({
+  page,
+}) => {
+  const preschool = createLibrary('Dashboard First');
+  const primary = createLibrary('Dashboard Second');
+  const students = ['First', 'Second'].map(suffix => {
+    const firstName = `Late${randomUUID().slice(0, 8)}`;
+    return {
+      firstName,
+      id: createUser({ firstName, lastName: `Reader ${suffix}` }),
+    };
+  });
+  insertOverdue(preschool, students[0].id);
+  insertOverdue(primary, students[1].id);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, primary.name);
+  await overdueLink(page).click();
+  await expect(lateChip(page)).toBeVisible();
+
+  await expectLateLoanOf(page, students[0]);
+  await expectLateLoanOf(page, students[1]);
 });

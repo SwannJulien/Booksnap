@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Tableau de bord de la page d'accueil |
-| **Statut** | draft |
+| **Statut** | approved — 2026-12-14 (amendée) |
 | **Nature** | feature |
 | **Dépend de** | [US-01](../US-01-etat-des-lieux/US-01-etat-des-lieux-spec.md) (le tableau de bord, son sélecteur de bibliothèque) |
 | **Bloque** | — |
@@ -96,6 +96,17 @@ Les libellés des key stages existent déjà : `Pre-school`, `KS-1` … `KS-5`
   porte sur toutes les bibliothèques, car Borrowings n'a pas de filtre par
   bibliothèque. C'est une **limite connue et acceptée** : ajouter ce filtre à
   Borrowings est hors périmètre.
+- **Amendé le 2026-12-14 : le premier changement de filtre ou d'onglet retire le
+  filtre de l'adresse.** Arrivée par le lien, Borrowings porte le filtre « Late »
+  dans son adresse ; dès que l'utilisateur choisit un autre filtre ou passe d'un
+  onglet à l'autre (« Borrowed », « On Hold »), l'adresse redevient celle de
+  Borrowings sans filtre, sans ajouter d'étape à l'historique. Une adresse qui
+  annonce « Late » sous « All Loans » ou « On Hold » serait trompeuse.
+  Conséquence acceptée : après ce clic, un rechargement revient au filtre par
+  défaut, comme aujourd'hui. Ouverte sans filtre dans l'adresse, Borrowings ne
+  touche jamais à son adresse. Rejetés : garder `?status=overdue` après le clic
+  (l'adresse contredit le filtre affiché), et refléter chaque filtre dans
+  l'adresse (Borrowings ouverte depuis le menu changerait).
 - **Les emprunts du personnel en retard figurent dans la liste** : ce sont des
   emprunts. La seconde ligne affiche le key stage et la house du compte quand il
   en a ; un emprunteur qui n'a ni l'un ni l'autre n'a pas de seconde ligne.
@@ -204,6 +215,27 @@ When il clique sur « See all overdue loans in Borrowings »
 Then Borrowings, filtrée sur « Late », liste les emprunts de Clara et de Daniel
 ```
 
+### Scénario : choisir un autre filtre retire « Late » de l'adresse de Borrowings
+
+```gherkin
+Given Bob est sur la page d'accueil
+And il a ouvert Borrowings par le lien « See all overdue loans in Borrowings »
+When il choisit « All Loans »
+Then l'adresse est celle de Borrowings sans filtre
+When il revient en arrière
+Then la page d'accueil s'affiche
+When il rouvre Borrowings par le lien, choisit « All Loans » et recharge la page
+Then le filtre « All Loans » est sélectionné
+```
+
+### Scénario : changer d'onglet retire « Late » de l'adresse de Borrowings
+
+```gherkin
+Given Bob a ouvert Borrowings par le lien « See all overdue loans in Borrowings »
+When il choisit l'onglet « On Hold »
+Then l'adresse est celle de Borrowings sans filtre
+```
+
 ### Scénario : une adresse de Borrowings au filtre inconnu retombe sur « All Loans »
 
 ```gherkin
@@ -219,26 +251,31 @@ And la page liste tous les emprunts en cours
 Given Bob est sur la page d'accueil
 When il ouvre « Borrowings » depuis le menu
 Then le filtre « All Loans » est sélectionné
+When il choisit « Late »
+Then l'adresse est celle de Borrowings sans filtre
 ```
 
 ---
 
 ## Critères d'acceptation
 
-- [ ] Chaque scénario a un test automatisé nommé `US-02: <titre du scénario en anglais>`
-- [ ] La suite complète passe (`./mvnw -q test` depuis `server/`)
-- [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
-- [ ] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/` ; un
+- [x] Chaque scénario a un test automatisé nommé `US-02: <titre du scénario en anglais>`
+- [x] Les tests backend passent en entier (`./mvnw -q test` depuis `server/`), et
+      les tests de bout en bout de cette story passent — les fichiers que nomme la
+      carte des tests du plan (`npm run test:e2e -- <fichiers>` dans `web/`). La
+      suite de bout en bout entière tourne une fois par feature, à `/pr`
+- [x] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
+- [x] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/` ; un
       endpoint dont le contrat change met à jour le sien
-- [ ] L'accès est réservé à `LIBRARIAN` et `ADMIN`, déclaré dans `SecurityConfig`
+- [x] L'accès est réservé à `LIBRARIAN` et `ADMIN`, déclaré dans `SecurityConfig`
       et couvert par `ApiAuthorizationMatrixTest`
-- [ ] L'ouverture de Borrowings filtrée sur « Late » passe par l'adresse de la
+- [x] L'ouverture de Borrowings filtrée sur « Late » passe par l'adresse de la
       page (un lien, qu'un rechargement conserve), pas par un état partagé en
       mémoire
-- [ ] La date et le nombre de jours de retard sont formatés par les utilitaires
+- [x] La date et le nombre de jours de retard sont formatés par les utilitaires
       existants de `web/src/utils/dateFormatter.js`, et le key stage par les
       libellés de `KEY_STAGES`
-- [ ] Les commentaires du code sont en anglais et limités à ce que le code ne dit
+- [x] Les commentaires du code sont en anglais et limités à ce que le code ne dit
       pas (`.claude/CLAUDE.md`)
 
 ---
@@ -260,7 +297,12 @@ y ajouter une copie de « Sapiens » depuis le catalogue.
 4. Cliquer sur « See all overdue loans in Borrowings » → Borrowings s'ouvre avec
    « Late » sélectionné, et liste Clara et Daniel.
 5. Recharger cette page → le filtre « Late » est toujours sélectionné.
-6. Ouvrir « Borrowings » depuis le menu → « All Loans » est sélectionné.
+6. Choisir « All Loans » → l'adresse redevient `/borrowings`, sans filtre. Revenir
+   en arrière → la page d'accueil s'affiche, pas Borrowings filtrée.
+7. Rouvrir Borrowings par le lien, puis passer à l'onglet « On Hold » →
+   l'adresse redevient `/borrowings`.
+8. Revenir à l'accueil, puis ouvrir « Borrowings » depuis le menu → « All Loans » est sélectionné ; choisir
+   « Late » → l'adresse reste `/borrowings`.
 
 **Nettoyage** : rien ; `booksnap_e2e` est reconstruite à chaque exécution.
 

@@ -1,6 +1,12 @@
 import { randomUUID } from 'crypto';
 import { test, expect } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts.js';
+import {
+  createLibrary,
+  createUser,
+  insertBorrowing,
+  insertCopy,
+} from './support/dashboard-fixtures.js';
 import { queryE2eDb } from './support/e2e-db.js';
 import {
   borrowFor,
@@ -353,4 +359,97 @@ test('mark as lost waits for the hold check, and says when it failed', async ({
     ),
   ).toBeVisible();
   await expect(confirmButton(page)).toBeEnabled();
+});
+
+const overdueLink = page =>
+  page.getByRole('link', { name: 'See all overdue loans in Borrowings' });
+
+const pressedChip = (page, name) =>
+  page.getByRole('button', { name, exact: true, pressed: true });
+
+const isPlainBorrowings = url =>
+  url.pathname === '/borrowings' && url.search === '';
+
+function insertLoanInTestLibrary(status, userId) {
+  const options =
+    status === 'overdue'
+      ? { startDate: 'current_date - 20', endDate: 'current_date - 6' }
+      : {};
+  insertBorrowing(insertCopy(createLibrary('Dashboard First')), status, {
+    ...options,
+    ...(userId ? { userId } : {}),
+  });
+}
+
+async function openBorrowingsFromOverdueLink(page) {
+  await page.goto('/');
+  await overdueLink(page).click();
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?status=overdue',
+  );
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+}
+
+test('US-02: choosing another filter removes "Late" from the Borrowings address', async ({
+  page,
+}) => {
+  insertLoanInTestLibrary('overdue');
+
+  await openBorrowingsFromOverdueLink(page);
+  await page.getByRole('button', { name: 'All Loans', exact: true }).click();
+  await expect(page).toHaveURL(isPlainBorrowings);
+
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname === '/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Library overview' }),
+  ).toBeVisible();
+
+  await openBorrowingsFromOverdueLink(page);
+  await page.getByRole('button', { name: 'All Loans', exact: true }).click();
+  await expect(page).toHaveURL(isPlainBorrowings);
+  await page.reload();
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+});
+
+test('US-02: switching tabs removes "Late" from the Borrowings address', async ({
+  page,
+}) => {
+  insertLoanInTestLibrary('overdue');
+
+  await openBorrowingsFromOverdueLink(page);
+  await page.getByRole('tab', { name: 'On Hold' }).click();
+
+  await expect(page).toHaveURL(isPlainBorrowings);
+});
+
+test('US-02: a Borrowings address with an unknown filter falls back to "All Loans"', async ({
+  page,
+}) => {
+  const token = `Mix${randomUUID().slice(0, 8)}`;
+  const onTime = createUser({ firstName: `${token}a`, lastName: LAST_NAME });
+  const late = createUser({ firstName: `${token}b`, lastName: LAST_NAME });
+  insertLoanInTestLibrary('borrowed', onTime);
+  insertLoanInTestLibrary('overdue', late);
+
+  await page.goto('/borrowings?status=bogus');
+
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+  await page.locator('input[name="search"]').fill(token);
+  await expect(page.getByRole('row').filter({ hasText: token })).toHaveCount(2);
+});
+
+test('US-02: Borrowings opened from the menu does not change', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Borrowings', exact: true })
+    .click();
+
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+  await page.getByRole('button', { name: 'Late', exact: true }).click();
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+  await expect(page).toHaveURL(isPlainBorrowings);
 });

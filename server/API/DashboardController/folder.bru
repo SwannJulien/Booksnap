@@ -8,9 +8,13 @@ auth {
 }
 
 docs {
-    GET  /dashboard/counters   librarian, admin
+    GET  /dashboard/counters        librarian, admin
+    GET  /dashboard/overdue-loans   librarian, admin
 
   The home page counters: owned copies, copies on the shelf, loans in progress,
   overdue loans, holds in the queue and holds ready for pickup. Without `libraryId`
   they cover every library; an unknown `libraryId` gets 404. A student gets 403.
+
+  The overdue loans: their total, and the 10 oldest by due date, then by the
+  borrower's last and first name. Same `libraryId`, 404 and 403 rules.
 }

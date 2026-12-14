@@ -18,6 +18,10 @@ export const homeView = [
       background-color: var(--clr-card-gray);
     }
 
+    .overdue-loans {
+      margin-top: 1.5rem;
+    }
+
     select {
       background-color: var(--clr-main-dark);
       color: var(--clr-text-light);

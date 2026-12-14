@@ -277,3 +277,27 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
   et `copy.library_id` comme `hold.library_id` continuent de la référencer.
 - **À trancher** : ce que deviennent les emprunts en cours et les réservations
   `pending` d'une bibliothèque archivée.
+
+---
+
+## Borrowings : l'état de la page dans l'adresse
+
+- **Contenu** : l'adresse de Borrowings reflète toujours ce que la page
+  affiche (onglet « Borrowed » / « On Hold », filtre, recherche, page), pour
+  qu'elle se partage, se mette en favori et se recharge à l'identique, et que
+  le retour arrière repasse d'un filtre à l'autre.
+- **Existe déjà** (FEAT11 US-02) : Borrowings lit un seul paramètre,
+  `?status=`, et seulement les filtres de l'onglet « Borrowed » (`overdue`,
+  `borrowed`) ; toute autre valeur retombe sur « All Loans ». C'est une porte
+  d'entrée pour le lien du tableau de bord, pas un reflet de la page : au
+  premier changement de filtre ou d'onglet, le paramètre est retiré de
+  l'adresse.
+- **Revient sur** la décision « Amendé le 2026-12-14 » de
+  [FEAT11 US-02](implementation/FEAT11-tableau-de-bord-accueil/US-02-retards-a-traiter/US-02-retards-a-traiter-spec.md),
+  qui avait écarté ce reflet parce que l'adresse de Borrowings ouverte depuis le
+  menu se mettrait à bouger. La règle « le premier clic efface l'adresse »
+  serait remplacée.
+- **À trancher** : `pushState` (chaque filtre est une étape d'historique) ou
+  `replaceState` ; ce que fait un clic sur « Borrowings » dans le menu quand la
+  page est déjà ouverte — Vaadin Router réutilise alors l'élément et n'appelle
+  pas `onBeforeEnter` sur lui (NOTES de FEAT11).

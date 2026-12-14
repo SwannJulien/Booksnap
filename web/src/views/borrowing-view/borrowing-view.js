@@ -106,6 +106,17 @@ export class BorrowingView extends LitElement {
     }
   }
 
+  // Only a newly created view comes through here: when the router reuses the element
+  // already on screen (/borrowings?status=overdue, then /borrowings from the menu), it
+  // calls this on a throwaway instance, so what the user chose stays as it was.
+  onBeforeEnter(location) {
+    const requested = location.searchParams.get('status');
+    const isKnown = QUICK_FILTERS[BORROWED].some(f => f.status === requested);
+    this._mode = BORROWED;
+    this._status = isKnown ? requested : '';
+    this.page = 1;
+  }
+
   /* ---------------------------------------------------------------- *
    * Data
    * ---------------------------------------------------------------- */
@@ -246,6 +257,7 @@ export class BorrowingView extends LitElement {
               class="filter-chip ${this._status === filter.status
                 ? 'active'
                 : ''}"
+              aria-pressed=${this._status === filter.status}
               @click=${() => this._handleFilterChange(filter.status)}
             >
               ${filter.label}
@@ -662,11 +674,24 @@ export class BorrowingView extends LitElement {
     this._status = '';
     this.page = 1;
     this._openActionMenuId = null;
+    BorrowingView._dropAddressFilter();
   }
 
   _handleFilterChange(status) {
     this._status = status;
     this.page = 1;
+    BorrowingView._dropAddressFilter();
+  }
+
+  // Once the user picks another filter or tab, a ?status= left in the address would
+  // contradict the page. replaceState rather than a navigation: no history entry.
+  static _dropAddressFilter() {
+    if (!window.location.search) return;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname,
+    );
   }
 
   _handleSearchInput(e) {

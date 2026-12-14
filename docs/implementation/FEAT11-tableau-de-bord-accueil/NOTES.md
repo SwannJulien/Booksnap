@@ -27,3 +27,15 @@
 - **`npm run lint` sort en code 1 dès `HEAD` (`79f03e8`) : ESLint ne signale aucune erreur, mais `prettier --check` refuse cinq fichiers qu'aucune story de la feature ne touche. Le critère « aucune nouvelle erreur » se juge donc fichier par fichier, pas sur le code de sortie.**
   `web/src/api/hold.js`, `web/src/booksnap-app.js`, `web/src/features/borrowing/loan-modal-bks/loan-modal-bks.js`, `web/src/features/copy/copy-section-modal-bks/copy-section-modal-bks.js`, `web/web-dev-server.config.js`.
   Trouvé : review US-01, 2026-12-13. Concerne : la vérification du lint de chaque story (US-02 à US-04).
+
+- **Vaadin Router réutilise l'élément d'une vue quand on navigue entre deux adresses de la même route (`/borrowings?status=overdue` → `/borrowings` depuis le menu) : ni le constructeur ni `connectedCallback` ne repassent, seuls `location` et `onBeforeEnter` / `onAfterEnter` sont rappelés. Une vue qui lit son adresse doit la lire là.**
+  `web/node_modules/@vaadin/router/dist/router.js`, `#isReusableElement` et `__skipAttach`.
+  Trouvé : plan US-02, 2026-12-14. Concerne : toute vue qui s'ouvre depuis une adresse paramétrée (Borrowings filtrée sur « Late »).
+
+- **`formatDate` affiche le jour sur deux chiffres : `2024-03-03` → « Mar 03, 2024 », pas « Mar 3, 2024 ». C'est `formatDay` qui donne « Mar 3, 2024 ».**
+  `web/src/utils/dateFormatter.js`, `formatDate` (`day: '2-digit'`) / `formatDay` (`day: 'numeric'`).
+  Trouvé : plan US-02, 2026-12-14. Concerne : US-03, dont la spec attend « Last borrowed Mar 3, 2024 » formaté par `formatDate` ; tout test qui écrit une date au jour < 10.
+
+- **Quand Vaadin Router réutilise l'élément d'une vue (deux adresses de la même route), il appelle `onBeforeEnter` sur un élément neuf, jamais attaché, puis le jette : l'élément à l'écran ne reçoit que `location`. `onBeforeEnter` ne s'applique donc qu'à une vue nouvellement créée ; sur l'élément réutilisé, rien ne change.** Cela précise l'entrée du plan US-02 sur le routeur, qui dit que `onBeforeEnter` est rappelé.
+  `web/node_modules/@vaadin/router/dist/router.js`, `__skipAttach` : `#runOnBeforeEnterCallbacks(…, newChain[i])` puis `#copyUnchangedElements`. Vérifié dans le navigateur : appel sur une instance `isConnected === false`, `_status` de la vue affichée inchangé.
+  Trouvé : build US-02, 2026-12-14. Concerne : toute vue qui voudrait réagir à un changement d'adresse sans changer de route — il faut écouter `vaadin-router-location-changed` ou lire `location` dans `updated`, pas `onBeforeEnter`.
