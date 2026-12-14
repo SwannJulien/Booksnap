@@ -1,9 +1,12 @@
 package net.booksnap.domain.dashboard.service;
 
+import net.booksnap.domain.book.repository.BookRepository;
 import net.booksnap.domain.borrowing.Borrowing;
 import net.booksnap.domain.borrowing.repository.BorrowingRepository;
 import net.booksnap.domain.copy.Status;
 import net.booksnap.domain.copy.repository.CopyRepository;
+import net.booksnap.domain.dashboard.StatisticsPeriod;
+import net.booksnap.domain.dashboard.api.dto.BookStatisticsResponse;
 import net.booksnap.domain.dashboard.api.dto.DashboardCountersResponse;
 import net.booksnap.domain.dashboard.api.dto.OverdueLoansResponse;
 import net.booksnap.domain.dashboard.api.dto.OverdueLoansResponse.Borrower;
@@ -16,6 +19,8 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -23,20 +28,27 @@ import java.util.List;
 public class DashboardServiceImpl implements DashboardService {
 
     private static final int OVERDUE_LOANS_SHOWN = 10;
+    private static final int BOOKS_SHOWN = 10;
 
     private final LibraryRepository libraryRepository;
     private final CopyRepository copyRepository;
     private final BorrowingRepository borrowingRepository;
     private final HoldRepository holdRepository;
+    private final BookRepository bookRepository;
+    private final Clock clock;
 
     public DashboardServiceImpl(LibraryRepository libraryRepository,
                                 CopyRepository copyRepository,
                                 BorrowingRepository borrowingRepository,
-                                HoldRepository holdRepository) {
+                                HoldRepository holdRepository,
+                                BookRepository bookRepository,
+                                Clock clock) {
         this.libraryRepository = libraryRepository;
         this.copyRepository = copyRepository;
         this.borrowingRepository = borrowingRepository;
         this.holdRepository = holdRepository;
+        this.bookRepository = bookRepository;
+        this.clock = clock;
     }
 
     @Override
@@ -61,6 +73,17 @@ public class DashboardServiceImpl implements DashboardService {
                         .stream()
                         .map(DashboardServiceImpl::toOverdueLoan)
                         .toList());
+    }
+
+    @Override
+    public BookStatisticsResponse getBookStatistics(StatisticsPeriod period, Long libraryId) {
+        requireKnownLibrary(libraryId);
+        LocalDate today = LocalDate.now(clock);
+        LocalDate from = period.startOn(today);
+        return new BookStatisticsResponse(
+                borrowingRepository.findMostBorrowedBooks(from, today, libraryId, Limit.of(BOOKS_SHOWN)),
+                bookRepository.countNotBorrowedBooks(Status.OWNED, from, today, libraryId),
+                bookRepository.findLeastBorrowedBooks(Status.OWNED, from, today, libraryId, Limit.of(BOOKS_SHOWN)));
     }
 
     private void requireKnownLibrary(Long libraryId) {

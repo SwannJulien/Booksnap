@@ -1,10 +1,12 @@
 import { API_BASE_URL, API_ROUTES } from './api-routes.js';
 import { apiFetch } from './http.js';
 
-async function fetchDashboard(path, libraryId, what) {
-  const query = libraryId ? `?libraryId=${encodeURIComponent(libraryId)}` : '';
+async function fetchDashboard(path, params, what) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value),
+  ).toString();
   const response = await apiFetch(
-    `${API_BASE_URL}${API_ROUTES.DASHBOARD}/${path}${query}`,
+    `${API_BASE_URL}${API_ROUTES.DASHBOARD}/${path}${query ? `?${query}` : ''}`,
   );
 
   if (!response.ok) {
@@ -17,9 +19,17 @@ async function fetchDashboard(path, libraryId, what) {
 }
 
 export function getDashboardCounters(libraryId) {
-  return fetchDashboard('counters', libraryId, 'dashboard counters');
+  return fetchDashboard('counters', { libraryId }, 'dashboard counters');
 }
 
 export function getOverdueLoans(libraryId) {
-  return fetchDashboard('overdue-loans', libraryId, 'overdue loans');
+  return fetchDashboard('overdue-loans', { libraryId }, 'overdue loans');
+}
+
+export function getBookStatistics(libraryId, period) {
+  return fetchDashboard(
+    'book-statistics',
+    { period, libraryId },
+    'book statistics',
+  );
 }

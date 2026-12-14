@@ -576,3 +576,266 @@ test('US-02: the link to Borrowings ignores the chosen library', async ({
   await expectLateLoanOf(page, students[0]);
   await expectLateLoanOf(page, students[1]);
 });
+
+const PERIODS = ['This week', 'This month', 'This quarter', 'School year'];
+
+const FIXTURE_TITLES = [
+  'Harry Potter',
+  'Astrophysics for People in a Hurry',
+  'Charlie and the Chocolate Factory',
+  'Sapiens',
+  'Murder on the Orient Express',
+  'Leonardo da Vinci',
+  'The Hobbit',
+  'Seventeen Equations',
+  'The Very Hungry Caterpillar',
+  'Life on Earth',
+];
+
+const periodGroup = page => page.getByRole('group', { name: 'Period' });
+
+const periodButton = (page, name) =>
+  periodGroup(page).getByRole('button', { name, exact: true });
+
+const selectedPeriod = (page, name) =>
+  page.getByRole('button', { name, exact: true, pressed: true });
+
+const mostBorrowed = page =>
+  page.getByRole('region', { name: 'Most borrowed', exact: true });
+
+const leastBorrowed = page =>
+  page.getByRole('region', { name: 'Least borrowed', exact: true });
+
+const rankedBooks = region => region.getByRole('listitem');
+
+async function choosePeriod(page, name) {
+  await periodButton(page, name).click();
+  await expect(selectedPeriod(page, name)).toBeVisible();
+}
+
+function borrowToday(copyId, times = 1) {
+  for (let loan = 0; loan < times; loan += 1) {
+    insertBorrowing(copyId, 'returned', {
+      startDate: 'current_date',
+      endDate: 'current_date',
+    });
+  }
+}
+
+function copiesOfEveryFixtureBook(library) {
+  return new Map(
+    FIXTURE_TITLES.map(title => [
+      title,
+      insertCopy(library, 'available', bookIdByTitle(title)),
+    ]),
+  );
+}
+
+test('US-03: the default period is "This month"', async ({ page }) => {
+  await openDashboardAsBob(page);
+
+  await expect(periodGroup(page).getByRole('button')).toHaveText(PERIODS);
+  await expect(selectedPeriod(page, 'This month')).toBeVisible();
+
+  const title = page.getByRole('heading', {
+    name: 'Most and least borrowed books',
+    exact: true,
+  });
+  await expect(title).toBeVisible();
+  await expect(
+    mostBorrowed(page).getByRole('heading', {
+      name: 'Most and least borrowed books',
+    }),
+  ).toHaveCount(0);
+  await expect(
+    leastBorrowed(page).getByRole('heading', {
+      name: 'Most and least borrowed books',
+    }),
+  ).toHaveCount(0);
+
+  const titleBox = await title.boundingBox();
+  const groupBox = await periodGroup(page).boundingBox();
+  expect(titleBox.y).toBeLessThan(groupBox.y + groupBox.height);
+  expect(groupBox.y).toBeLessThan(titleBox.y + titleBox.height);
+});
+
+test("US-03: the month's most borrowed books are ranked by number of loans", async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Ranking');
+  const [hobbit, sapiens, harryPotter] = [
+    'The Hobbit',
+    'Sapiens',
+    'Harry Potter',
+  ].map(bookIdByTitle);
+  borrowToday(insertCopy(library, 'available', hobbit), 3);
+  borrowToday(insertCopy(library, 'available', sapiens), 1);
+  borrowToday(insertCopy(library, 'available', harryPotter), 2);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const rows = rankedBooks(mostBorrowed(page));
+  await expect(rows.locator('.book-title')).toHaveText([
+    bookTitle(hobbit),
+    bookTitle(harryPotter),
+    bookTitle(sapiens),
+  ]);
+  await expect(rows.locator('.loan-count')).toHaveText(['3', '2', '1']);
+});
+
+test('US-03: changing the period recomputes the rankings', async ({ page }) => {
+  const library = createLibrary('Dashboard Period');
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+  await choosePeriod(page, 'This week');
+
+  await expect(
+    mostBorrowed(page).getByText('No loans this week.', { exact: true }),
+  ).toBeVisible();
+
+  await choosePeriod(page, 'This quarter');
+  await expect(
+    mostBorrowed(page).getByText('No loans this quarter.', { exact: true }),
+  ).toBeVisible();
+
+  await choosePeriod(page, 'School year');
+  await expect(
+    mostBorrowed(page).getByText('No loans this school year.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
+test('US-03: "Least borrowed" announces the number of books not borrowed and lists them first', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Shelf');
+  const copies = copiesOfEveryFixtureBook(library);
+  borrowToday(copies.get('The Hobbit'), 3);
+  borrowToday(copies.get('Sapiens'), 1);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const region = leastBorrowed(page);
+  await expect(region.locator('.not-borrowed')).toHaveText(
+    '8 books not borrowed this month',
+  );
+  const rows = rankedBooks(region);
+  await expect(rows).toHaveCount(10);
+  await expect(rows.locator('.loan-count')).toHaveText([
+    ...Array(8).fill('0'),
+    '1',
+    '3',
+  ]);
+  await expect(rows.nth(8).locator('.book-title')).toHaveText(
+    bookTitle(bookIdByTitle('Sapiens')),
+  );
+  await expect(rows.nth(9).locator('.book-title')).toHaveText(
+    bookTitle(bookIdByTitle('The Hobbit')),
+  );
+});
+
+test('US-03: among books not borrowed, those asleep the longest come first', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Asleep');
+  const [lifeOnEarth, sapiens, hobbit] = [
+    'Life on Earth',
+    'Sapiens',
+    'The Hobbit',
+  ].map(bookIdByTitle);
+  insertCopy(library, 'available', lifeOnEarth);
+  insertBorrowing(insertCopy(library, 'available', sapiens), 'returned', {
+    startDate: "'2024-03-03'",
+    endDate: "'2024-03-17'",
+  });
+  insertBorrowing(insertCopy(library, 'available', hobbit), 'returned', {
+    startDate: "'2025-10-15'",
+    endDate: "'2025-10-29'",
+  });
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const rows = rankedBooks(leastBorrowed(page));
+  await expect(rows.locator('.book-title')).toHaveText([
+    bookTitle(lifeOnEarth),
+    bookTitle(sapiens),
+    bookTitle(hobbit),
+  ]);
+  await expect(rows.locator('.last-borrowed')).toHaveText([
+    'Never borrowed',
+    'Last borrowed Mar 03, 2024',
+    'Last borrowed Oct 15, 2025',
+  ]);
+});
+
+test('US-03: a single book not borrowed is announced in the singular', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Singular');
+  copiesOfEveryFixtureBook(library).forEach((copyId, title) => {
+    if (title !== 'Life on Earth') borrowToday(copyId);
+  });
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(leastBorrowed(page).locator('.not-borrowed')).toHaveText(
+    '1 book not borrowed this month',
+  );
+});
+
+test('US-03: a library with no books says so', async ({ page }) => {
+  const annex = createLibrary('Dashboard Annex');
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, annex.name);
+
+  await expect(
+    mostBorrowed(page).getByText('No loans this month.', { exact: true }),
+  ).toBeVisible();
+  const region = leastBorrowed(page);
+  await expect(
+    region.getByText('No books in this library.', { exact: true }),
+  ).toBeVisible();
+  await expect(region.locator('.not-borrowed')).toHaveCount(0);
+  await expect(region.getByText(/books? not borrowed/)).toHaveCount(0);
+});
+
+test('US-03: changing the period changes neither the counters nor the overdue loans', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Steady');
+  insertBorrowing(insertCopy(library), 'borrowed');
+  insertBorrowing(insertCopy(library), 'borrowed');
+  insertOverdue(library, clara());
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+  await expect(counter(page, 'On loan now')).toHaveText('3');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+
+  const schoolYearStatistics = page.waitForResponse(
+    response =>
+      response.url().includes('/api/v1/dashboard/book-statistics') &&
+      response.url().includes('period=school_year'),
+  );
+  await choosePeriod(page, 'School year');
+  await schoolYearStatistics;
+
+  await expect(counter(page, 'On loan now')).toHaveText('3');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+});
+
+test('US-03: the period choice is not remembered', async ({ page }) => {
+  await openDashboardAsBob(page);
+  await choosePeriod(page, 'School year');
+
+  await page.reload();
+
+  await expect(selectedPeriod(page, 'This month')).toBeVisible();
+});

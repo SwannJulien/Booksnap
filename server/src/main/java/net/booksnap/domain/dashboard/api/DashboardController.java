@@ -1,5 +1,7 @@
 package net.booksnap.domain.dashboard.api;
 
+import net.booksnap.domain.dashboard.StatisticsPeriod;
+import net.booksnap.domain.dashboard.api.dto.BookStatisticsResponse;
 import net.booksnap.domain.dashboard.api.dto.DashboardCountersResponse;
 import net.booksnap.domain.dashboard.api.dto.OverdueLoansResponse;
 import net.booksnap.domain.dashboard.service.DashboardService;
@@ -28,5 +30,12 @@ public class DashboardController {
     @GetMapping("/overdue-loans")
     public OverdueLoansResponse getOverdueLoans(@RequestParam(required = false) Long libraryId) {
         return dashboardService.getOverdueLoans(libraryId);
+    }
+
+    @GetMapping("/book-statistics")
+    public BookStatisticsResponse getBookStatistics(
+            @RequestParam(defaultValue = "month") StatisticsPeriod period,
+            @RequestParam(required = false) Long libraryId) {
+        return dashboardService.getBookStatistics(period, libraryId);
     }
 }

@@ -39,3 +39,19 @@
 - **Quand Vaadin Router réutilise l'élément d'une vue (deux adresses de la même route), il appelle `onBeforeEnter` sur un élément neuf, jamais attaché, puis le jette : l'élément à l'écran ne reçoit que `location`. `onBeforeEnter` ne s'applique donc qu'à une vue nouvellement créée ; sur l'élément réutilisé, rien ne change.** Cela précise l'entrée du plan US-02 sur le routeur, qui dit que `onBeforeEnter` est rappelé.
   `web/node_modules/@vaadin/router/dist/router.js`, `__skipAttach` : `#runOnBeforeEnterCallbacks(…, newChain[i])` puis `#copyUnchangedElements`. Vérifié dans le navigateur : appel sur une instance `isConnected === false`, `_status` de la vue affichée inchangé.
   Trouvé : build US-02, 2026-12-14. Concerne : toute vue qui voudrait réagir à un changement d'adresse sans changer de route — il faut écouter `vaadin-router-location-changed` ou lire `location` dans `updated`, pas `onBeforeEnter`.
+
+- **La base de dev, sur laquelle tournent les tests d'intégration, contient de vrais emprunts (27 au 2026-12-14, datés du 2026-09-24 au 2026-11-28) : un test qui interroge « All libraries » sur une période de 2026 les compte. L'année 2054 a le même calendrier que 2026 (le 2054-12-13 est un dimanche) ; y fixer le jour et y dater les emprunts isole le test.**
+  `server/src/test/java/net/booksnap/domain/dashboard/api/DashboardTest.java` (`@SpringBootTest` sur la base de dev, `.claude/CLAUDE.md`) ; `SELECT count(*), min(start_date), max(start_date) FROM borrowing`.
+  Trouvé : plan US-03, 2026-12-14. Concerne : les tests d'intégration des statistiques sur une période (US-03, US-04) qui lisent sans `libraryId`.
+
+- **Une copie ne peut porter qu'un emprunt `borrowed` ou `overdue` à la fois (index unique partiel) : un test qui fabrique plusieurs emprunts en cours doit les répartir sur des copies distinctes ; les `returned` et `lost` peuvent partager une copie.**
+  `server/src/main/resources/db/migration/V1__baseline_schema.sql`, `uq_borrowing_one_active_per_copy`.
+  Trouvé : plan US-03, 2026-12-14. Concerne : les tests qui fabriquent un historique d'emprunts (US-03, US-04).
+
+- **Un `@RequestParam` requis absent renvoie 500, pas 400 : `GlobalExceptionHandler` n'a pas de handler pour `MissingServletRequestParameterException`, qui tombe dans `handleGeneralException`. Un paramètre d'enum invalide, lui, renvoie bien 400 (`handleArgumentTypeMismatch`).**
+  `server/src/main/java/net/booksnap/exception/GlobalExceptionHandler.java`, `handleGeneralException` / `handleArgumentTypeMismatch`.
+  Trouvé : plan US-03, 2026-12-14. Concerne : le paramètre `period` des statistiques (US-03 lui donne `defaultValue = "month"`, US-04 doit faire de même) ; défaut existant sur les `@RequestParam` requis de `UserController` (`q`), `GenreController` (`q`) et `CoverController` (`isbn`).
+
+- **`DashboardTest` remplace l'horloge par `@MockitoBean Clock` : tout test de cette classe qui appelle un endpoint de statistiques sans avoir fixé le jour (`today(…)`) obtient un 500, `LocalDate.now(clock)` recevant un `instant()` nul du mock non stubbé. Les endpoints qui ne lisent pas l'horloge (`/counters`, `/overdue-loans`) n'en dépendent pas.**
+  `server/src/test/java/net/booksnap/domain/dashboard/api/DashboardTest.java`, champ `clock` et helper `today` ; `DashboardServiceImpl.getBookStatistics`.
+  Trouvé : review US-03, 2026-12-14. Concerne : les tests d'intégration de US-04, qui liront la même horloge.

@@ -10,6 +10,7 @@ auth {
 docs {
     GET  /dashboard/counters        librarian, admin
     GET  /dashboard/overdue-loans   librarian, admin
+    GET  /dashboard/book-statistics librarian, admin
 
   The home page counters: owned copies, copies on the shelf, loans in progress,
   overdue loans, holds in the queue and holds ready for pickup. Without `libraryId`
@@ -17,4 +18,10 @@ docs {
 
   The overdue loans: their total, and the 10 oldest by due date, then by the
   borrower's last and first name. Same `libraryId`, 404 and 403 rules.
+
+  The book statistics over a period named by `period` (`week`, `month`, `quarter`,
+  `school_year`; `month` when absent, 400 when unknown), from its first day to today:
+  the 10 most borrowed books, how many of the library's books were not borrowed, and
+  the 10 least borrowed books with the start date of their last loan. Same
+  `libraryId`, 404 and 403 rules.
 }

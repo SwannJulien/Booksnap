@@ -1,0 +1,21 @@
+meta {
+  name: getBookStatistics
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{vipa}}/api/v1/dashboard/book-statistics?period=month
+  body: none
+  auth: inherit
+}
+
+params:query {
+  period: month
+  ~libraryId: 1
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

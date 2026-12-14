@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Tableau de bord de la page d'accueil |
-| **Statut** | draft |
+| **Statut** | approved 14/12/2026 (amendée) |
 | **Nature** | feature |
 | **Dépend de** | [US-01](../US-01-etat-des-lieux/US-01-etat-des-lieux-spec.md) (le tableau de bord, son sélecteur de bibliothèque) |
 | **Bloque** | [US-04](../US-04-lecteurs-houses-key-stages/US-04-lecteurs-houses-key-stages-spec.md) (le sélecteur de période) |
@@ -98,10 +98,14 @@ commencé et sur les copies possédées sont dans le
   aucune des deux listes.
 - **« Last borrowed »** est la date de début du dernier emprunt du livre dans la
   bibliothèque choisie, toutes périodes confondues. Chaque ligne de « Least
-  borrowed » porte « Last borrowed <date> » (format `formatDate`, « Mar 3,
+  borrowed » porte « Last borrowed <date> » (format `formatDate`, « Mar 03,
   2024 ») ou « Never borrowed ».
 - **Confirmé à la relecture (2026-12-13)** : une bibliothèque sans livre affiche « No books in
-  this library. » sous « Least borrowed ».
+  this library. » sous « Least borrowed », sans la ligne « … books not borrowed … »
+  (décidé le 2026-12-14 : « 0 books not borrowed » au-dessus de « No books » se
+  contredirait).
+- **Ajouté au parcours (2026-12-14)** : un titre « Most and least borrowed books », au
+  niveau du sélecteur de période et en dehors des cartes, comme sur la maquette A.
 
 **Hors périmètre de cette story** : les lecteurs, houses et key stages (US-04) ;
 une courbe des emprunts dans le temps ; une période personnalisée (dates choisies
@@ -122,6 +126,7 @@ Given Bob est connecté
 When il ouvre la page d'accueil
 Then un groupe « Period » propose « This week », « This month », « This quarter », « School year »
 And « This month » est sélectionné
+And le titre « Most and least borrowed books » est affiché sur la même ligne que le groupe « Period », en dehors des sections « Most borrowed » et « Least borrowed »
 ```
 
 ### Scénario : les livres les plus empruntés du mois sont classés par nombre d'emprunts
@@ -222,7 +227,7 @@ And aucun des trois n'a d'emprunt en décembre 2026
 When Bob ouvre la page d'accueil
 Then « Least borrowed » les liste dans l'ordre « Life on Earth », « Sapiens », « The Hobbit »
 And « Life on Earth » porte « Never borrowed »
-And « Sapiens » porte « Last borrowed Mar 3, 2024 »
+And « Sapiens » porte « Last borrowed Mar 03, 2024 »
 And « The Hobbit » porte « Last borrowed Oct 15, 2026 »
 ```
 
@@ -278,6 +283,7 @@ Given la bibliothèque « Annex » n'a aucune copie
 When Bob choisit « Annex »
 Then « Most borrowed » affiche « No loans this month. »
 And « Least borrowed » affiche « No books in this library. »
+And « Least borrowed » n'affiche pas de ligne « … books not borrowed this month »
 ```
 
 ### Scénario : changer de période ne change pas les compteurs ni les retards
@@ -309,23 +315,23 @@ Then la réponse est 403
 
 ## Critères d'acceptation
 
-- [ ] Chaque scénario a un test automatisé nommé `US-03: <titre du scénario en anglais>`
-- [ ] Les tests backend passent en entier (`./mvnw -q test` depuis `server/`), et
+- [x] Chaque scénario a un test automatisé nommé `US-03: <titre du scénario en anglais>`
+- [x] Les tests backend passent en entier (`./mvnw -q test` depuis `server/`), et
       les tests de bout en bout de cette story passent — les fichiers que nomme la
       carte des tests du plan (`npm run test:e2e -- <fichiers>` dans `web/`). La
       suite de bout en bout entière tourne une fois par feature, à `/pr`
-- [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
-- [ ] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/`
-- [ ] L'accès est réservé à `LIBRARIAN` et `ADMIN`, déclaré dans `SecurityConfig`
+- [x] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
+- [x] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/`
+- [x] L'accès est réservé à `LIBRARIAN` et `ADMIN`, déclaré dans `SecurityConfig`
       et couvert par `ApiAuthorizationMatrixTest`
-- [ ] La période est choisie par son nom (semaine, mois, trimestre, année
+- [x] La période est choisie par son nom (semaine, mois, trimestre, année
       scolaire) ; ses bornes sont calculées par le serveur, jamais envoyées par le
       client. Une période inconnue renvoie 400
-- [ ] Le calcul des bornes de période est testé indépendamment du jour où la suite
+- [x] Le calcul des bornes de période est testé indépendamment du jour où la suite
       tourne
-- [ ] Aucune migration, sauf un index si le plan le juge nécessaire, et alors dans
+- [x] Aucune migration, sauf un index si le plan le juge nécessaire, et alors dans
       une nouvelle `V<n>__….sql` ; le backend démarre avec `ddl-auto=validate`
-- [ ] Les commentaires du code sont en anglais et limités à ce que le code ne dit
+- [x] Les commentaires du code sont en anglais et limités à ce que le code ne dit
       pas (`.claude/CLAUDE.md`)
 
 ---
@@ -335,7 +341,8 @@ Then la réponse est 403
 **Préparation** : voir la [préparation commune](../README.md#préparation-commune-aux-vérifications).
 Sur `booksnap_e2e`.
 
-1. Se connecter comme Bob → « This month » est sélectionné. « Most borrowed »
+1. Se connecter comme Bob → le titre « Most and least borrowed books » est affiché
+   à côté du sélecteur de période, et « This month » est sélectionné. « Most borrowed »
    affiche « No loans this month. ». « Least borrowed » affiche « 10 books not
    borrowed this month » et liste les 10 livres des fixtures, tous « Never
    borrowed ».
@@ -347,7 +354,8 @@ Sur `booksnap_e2e`.
    au 2 septembre de l'année scolaire en cours → recharger : « Sapiens » a quitté
    « Most borrowed ». Choisir « School year » → « Sapiens » y est revenu avec 1.
 4. Choisir « Primary » → « Most borrowed » affiche « No loans this school year. »
-   et « Least borrowed » affiche « No books in this library. ». Les cartes du
+   et « Least borrowed » affiche « No books in this library. », sans ligne
+   « … books not borrowed … ». Les cartes du
    haut n'ont pas bougé de valeur entre « This month » et « School year ».
 5. Recharger → « This month » et « All libraries » sont de nouveau sélectionnés.
 

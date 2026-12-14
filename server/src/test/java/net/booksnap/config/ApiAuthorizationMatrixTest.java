@@ -135,7 +135,8 @@ class ApiAuthorizationMatrixTest {
 
                 // DashboardController
                 Arguments.of(HttpMethod.GET, "/api/v1/dashboard/counters", STAFF),
-                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/overdue-loans", STAFF));
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/overdue-loans", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/book-statistics", STAFF));
     }
 
     @ParameterizedTest(name = "{0} {1}")
