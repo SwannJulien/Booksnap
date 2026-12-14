@@ -18,7 +18,8 @@ export const homeView = [
       background-color: var(--clr-card-gray);
     }
 
-    .overdue-loans {
+    .overdue-loans,
+    .reader-statistics {
       margin-top: 1.5rem;
     }
 

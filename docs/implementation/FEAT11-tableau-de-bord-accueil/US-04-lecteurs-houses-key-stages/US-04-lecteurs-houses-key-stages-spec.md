@@ -117,6 +117,11 @@ commencé et sur l'exclusion du personnel sont dans le
   celui de toute l'école, faute de rattachement des élèves. La moyenne n'est
   exacte que pour « All libraries » ; elle le deviendra avec le rattachement.
 - **La moyenne s'affiche avec une décimale** (« 3.7 », « 0.0 »).
+- **Les emprunts d'un livre ou d'une copie supprimés depuis comptent** dans les
+  trois classements : l'emprunt a eu lieu, et l'élève a lu le livre. Ces
+  classements n'affichent aucun livre, donc rien de supprimé ne réapparaît.
+  Contrairement aux listes d'US-03, qui écartent le livre supprimé. Décidé le
+  2026-12-14, à la planification.
 - **Confirmé à la relecture (2026-12-13)** : sans aucun élève actif ayant une house, la section
   affiche « No houses yet. ». Sans aucun élève actif ayant un key stage, « No key
   stages yet. ».
@@ -268,6 +273,17 @@ Then « Top readers » liste « Daniel Smith » avec 1
 And la ligne « Dali » de « Houses » affiche « 1 », « 2 », « 0.5 »
 ```
 
+### Scénario : les prêts d'un livre supprimé comptent toujours pour leur lecteur
+
+```gherkin
+Given en décembre 2026, Clara (KS-1, Picasso) a 3 emprunts, dont 2 de « Sapiens »
+And « Sapiens » a été supprimé depuis
+When Bob ouvre la page d'accueil
+Then « Clara Dupont » figure dans « Top readers » avec 3
+And la ligne « Picasso » de « Houses » affiche « 3 » emprunts
+And la ligne « KS-1 » de « Key stages » affiche « 3 » emprunts
+```
+
 ### Scénario : changer de période recalcule les trois classements
 
 ```gherkin
@@ -307,20 +323,20 @@ Then la réponse est 403
 
 ## Critères d'acceptation
 
-- [ ] Chaque scénario a un test automatisé nommé `US-04: <titre du scénario en anglais>`
-- [ ] Les tests backend passent en entier (`./mvnw -q test` depuis `server/`), et
+- [x] Chaque scénario a un test automatisé nommé `US-04: <titre du scénario en anglais>`
+- [x] Les tests backend passent en entier (`./mvnw -q test` depuis `server/`), et
       les tests de bout en bout de cette story passent — les fichiers que nomme la
       carte des tests du plan (`npm run test:e2e -- <fichiers>` dans `web/`). La
       suite de bout en bout entière tourne une fois par feature, à `/pr`
-- [ ] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
-- [ ] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/` ; un
+- [x] `npm run lint` dans `web/` ne signale aucune nouvelle erreur
+- [x] Un nouvel endpoint a son fichier `.bru` dans `server/API/<Controller>/` ; un
       endpoint dont le contrat change met à jour le sien
-- [ ] L'accès est réservé à `LIBRARIAN` et `ADMIN`, déclaré dans `SecurityConfig`
+- [x] L'accès est réservé à `LIBRARIAN` et `ADMIN`, déclaré dans `SecurityConfig`
       et couvert par `ApiAuthorizationMatrixTest`
-- [ ] Les bornes de période sont celles d'US-03, calculées au même endroit : une
+- [x] Les bornes de période sont celles d'US-03, calculées au même endroit : une
       seule définition de la semaine, du mois, du trimestre et de l'année scolaire
-- [ ] Le key stage est affiché avec les libellés de `KEY_STAGES`
-- [ ] Les commentaires du code sont en anglais et limités à ce que le code ne dit
+- [x] Le key stage est affiché avec les libellés de `KEY_STAGES`
+- [x] Les commentaires du code sont en anglais et limités à ce que le code ne dit
       pas (`.claude/CLAUDE.md`)
 
 ---
@@ -365,5 +381,9 @@ Sur `booksnap_e2e`.
   (`findDistinctHouses`).
 - **La division par zéro** : une house sans élève actif n'a pas de moyenne. Elle
   est exclue (voir Décisions), pas affichée à « 0.0 » ni à l'infini.
+- **Ne pas filtrer `deleted_at` sur les emprunts** : la règle du projet veut ce
+  filtre sur toute lecture de `book` ou `copy`, mais ici il retirerait des
+  emprunts qui ont eu lieu (voir Décisions). Aucun livre n'est affiché, donc
+  rien ne revient dans le catalogue.
 - **`lifecycle_event` est en ajout seul** : les tests d'intégration qui créent des
   emprunts ou désactivent des comptes doivent annuler leurs écritures.

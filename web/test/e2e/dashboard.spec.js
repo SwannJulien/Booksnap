@@ -7,6 +7,7 @@ import {
   copyCode,
   createLibrary,
   createUser,
+  deactivateUser,
   deleteCopyRow,
   insertBorrowing,
   insertCopy,
@@ -838,4 +839,290 @@ test('US-03: the period choice is not remembered', async ({ page }) => {
   await page.reload();
 
   await expect(selectedPeriod(page, 'This month')).toBeVisible();
+});
+
+const topReaders = page =>
+  page.getByRole('region', { name: 'Top readers', exact: true });
+
+const housesSection = page =>
+  page.getByRole('region', { name: 'Houses', exact: true });
+
+const keyStagesSection = page =>
+  page.getByRole('region', { name: 'Key stages', exact: true });
+
+const readers = page => topReaders(page).getByRole('listitem');
+
+const tableRows = region => region.locator('tbody tr');
+
+const emma = () => userIdByEmail('emma.wilson@example.com');
+const isla = () => userIdByEmail('isla.thomas@example.com');
+
+function borrowTodayFor(library, userId, times) {
+  const copyId = insertCopy(library);
+  for (let loan = 0; loan < times; loan += 1) {
+    insertBorrowing(copyId, 'returned', {
+      startDate: 'current_date',
+      endDate: 'current_date',
+      userId,
+    });
+  }
+}
+
+async function expectTableRow(row, values) {
+  const cells = row.locator('td');
+  await Promise.all(
+    values.map((value, index) => expect(cells.nth(index)).toHaveText(value)),
+  );
+}
+
+async function expectEveryLoanCountZero(region) {
+  await expect(tableRows(region).first()).toBeVisible();
+  await expect(
+    tableRows(region)
+      .locator('td:nth-child(2)')
+      .filter({ hasNotText: /^\s*0\s*$/ }),
+  ).toHaveCount(0);
+}
+
+test('US-04: top readers are ranked by number of loans', async ({ page }) => {
+  const library = createLibrary('Dashboard Readers');
+  borrowTodayFor(library, clara(), 3);
+  borrowTodayFor(library, daniel(), 5);
+  borrowTodayFor(library, emma(), 1);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(readers(page).locator('.reader-name')).toHaveText([
+    'Daniel Smith',
+    'Clara Dupont',
+    'Emma Wilson',
+  ]);
+  await expect(readers(page).locator('.reader-details')).toHaveText([
+    'KS-4 · Dali',
+    'KS-1 · Picasso',
+    'Pre-school · Goya',
+  ]);
+  await expect(readers(page).locator('.loan-count')).toHaveText([
+    '5',
+    '3',
+    '1',
+  ]);
+});
+
+test('US-04: houses are ranked by loans per student', async ({ page }) => {
+  const library = createLibrary('Dashboard Houses');
+  const tag = randomUUID().slice(0, 8);
+  const house = name => `${name} ${tag}`;
+  const students = [
+    ['Clara', 'ks_1', 'Picasso', 2],
+    ['Grace', 'ks_5', 'Picasso', 2],
+    ['Daniel', 'ks_4', 'Dali', 5],
+    ['Henry', 'ks_3', 'Dali', 0],
+    ['Emma', 'pre_school', 'Goya', 1],
+    ['Isla', 'ks_1', 'Goya', 1],
+    ['Frank', 'ks_2', 'Velazquez', 3],
+  ];
+  students.forEach(([firstName, keyStage, houseName, times]) => {
+    const userId = createUser({
+      firstName,
+      lastName: `Reader ${tag}`,
+      keyStage,
+      house: house(houseName),
+    });
+    if (times > 0) borrowTodayFor(library, userId, times);
+  });
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const region = housesSection(page);
+  await expect(region.getByRole('columnheader')).toHaveText([
+    'House',
+    'Loans',
+    'Students',
+    'Per student',
+  ]);
+  const rows = tableRows(region);
+  await expectTableRow(rows.nth(0), [house('Velazquez'), '3', '1', '3.0']);
+  await expectTableRow(rows.nth(1), [house('Dali'), '5', '2', '2.5']);
+  await expectTableRow(rows.nth(2), [house('Picasso'), '4', '2', '2.0']);
+  await expectTableRow(rows.nth(3), [house('Goya'), '2', '2', '1.0']);
+});
+
+test('US-04: a student with no house does not appear in "Houses" but remains a reader', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Houseless');
+  const leo = createUser({ firstName: 'Leo', lastName: 'Martin' });
+  borrowTodayFor(library, leo, 7);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const first = readers(page).first();
+  await expect(first.locator('.reader-name')).toHaveText('Leo Martin');
+  await expect(first.locator('.reader-details')).toHaveCount(0);
+  await expectEveryLoanCountZero(housesSection(page));
+  await expectEveryLoanCountZero(keyStagesSection(page));
+});
+
+test('US-04: key stages follow the same rule as houses', async ({ page }) => {
+  const library = createLibrary('Dashboard Stages');
+  borrowTodayFor(library, clara(), 1);
+  borrowTodayFor(library, isla(), 1);
+  borrowTodayFor(library, daniel(), 4);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const region = keyStagesSection(page);
+  await expect(region.getByRole('columnheader')).toHaveText([
+    'Key stage',
+    'Loans',
+    'Students',
+    'Per student',
+  ]);
+  const rows = tableRows(region);
+  await expectTableRow(rows.nth(0), ['KS-4', '4']);
+  await expectTableRow(rows.nth(1), ['KS-1', '2']);
+});
+
+test('US-04: changing the period recomputes the three rankings', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Weekly');
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+  await choosePeriod(page, 'This week');
+
+  await expect(
+    topReaders(page).getByText('No loans this week.', { exact: true }),
+  ).toBeVisible();
+});
+
+test('US-04: with no loans in the period, "Top readers" says so', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Quiet');
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(
+    topReaders(page).getByText('No loans this month.', { exact: true }),
+  ).toBeVisible();
+  await expectEveryLoanCountZero(housesSection(page));
+  await expect(
+    tableRows(housesSection(page))
+      .locator('td:nth-child(4)')
+      .filter({ hasNotText: /^\s*0\.0\s*$/ }),
+  ).toHaveCount(0);
+});
+
+test('US-04: with no active student in a house, the section says so', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/dashboard/reader-statistics*', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ topReaders: [], houses: [], keyStages: [] }),
+    }),
+  );
+
+  await openDashboardAsBob(page);
+
+  await expect(
+    housesSection(page).getByText('No houses yet.', { exact: true }),
+  ).toBeVisible();
+  await expect(housesSection(page).locator('table')).toHaveCount(0);
+  await expect(
+    keyStagesSection(page).getByText('No key stages yet.', { exact: true }),
+  ).toBeVisible();
+  await expect(keyStagesSection(page).locator('table')).toHaveCount(0);
+});
+
+const houseRow = (page, name) =>
+  tableRows(housesSection(page)).filter({ hasText: name });
+
+const uniqueHouse = name => `${name} ${randomUUID().slice(0, 8)}`;
+
+test('US-04: a deactivated student stays in the rankings but not in the headcount', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Deactivated');
+  const goya = uniqueHouse('Goya');
+  const deactivated = createUser({
+    firstName: 'Isla',
+    lastName: 'Thomas',
+    keyStage: 'ks_1',
+    house: goya,
+  });
+  const stillActive = createUser({
+    firstName: 'Emma',
+    lastName: 'Wilson',
+    keyStage: 'pre_school',
+    house: goya,
+  });
+  borrowTodayFor(library, deactivated, 4);
+  deactivateUser(deactivated);
+  borrowTodayFor(library, stillActive, 2);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  const islaRow = readers(page).filter({ hasText: 'Isla Thomas' });
+  await expect(islaRow.locator('.loan-count')).toHaveText('4');
+  await expect(houseRow(page, goya)).toHaveCount(1);
+  await expectTableRow(houseRow(page, goya), [goya, '6', '1', '6.0']);
+});
+
+test('US-04: a house with no loans in the period is listed at zero', async ({
+  page,
+}) => {
+  const library = createLibrary('Dashboard Idle');
+  const goya = uniqueHouse('Goya');
+  createUser({ firstName: 'Emma', lastName: 'Wilson', house: goya });
+  createUser({ firstName: 'Isla', lastName: 'Thomas', house: goya });
+  borrowTodayFor(library, clara(), 1);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, library.name);
+
+  await expect(houseRow(page, goya)).toHaveCount(1);
+  await expectTableRow(houseRow(page, goya), [goya, '0', '2', '0.0']);
+});
+
+test("US-04: in one library, loans are filtered but the headcount stays the whole school's", async ({
+  page,
+}) => {
+  const preschool = createLibrary('Dashboard First');
+  const primary = createLibrary('Dashboard Second');
+  const dali = uniqueHouse('Dali');
+  const reader = createUser({
+    firstName: 'Daniel',
+    lastName: 'Smith',
+    keyStage: 'ks_4',
+    house: dali,
+  });
+  createUser({
+    firstName: 'Henry',
+    lastName: 'Anderson',
+    keyStage: 'ks_3',
+    house: dali,
+  });
+  borrowTodayFor(preschool, reader, 2);
+  borrowTodayFor(primary, reader, 1);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, primary.name);
+
+  await expect(readers(page).locator('.reader-name')).toHaveText([
+    'Daniel Smith',
+  ]);
+  await expect(readers(page).locator('.loan-count')).toHaveText(['1']);
+  await expect(houseRow(page, dali)).toHaveCount(1);
+  await expectTableRow(houseRow(page, dali), [dali, '1', '2', '0.5']);
 });

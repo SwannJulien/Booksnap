@@ -1,12 +1,7 @@
 import { LitElement, html } from 'lit';
 import { overdueLoansBksStyles } from './overdue-loans-bks-styles.js';
 import { formatDate, daysLate } from '../../../utils/dateFormatter.js';
-import { KEY_STAGES } from '../../user/account-options.js';
-
-function borrowerDetails({ keyStage, house }) {
-  const keyStageLabel = KEY_STAGES.find(k => k.value === keyStage)?.label;
-  return [keyStageLabel, house?.trim()].filter(Boolean).join(' · ');
-}
+import { studentDetails } from '../student-details.js';
 
 export class OverdueLoansBks extends LitElement {
   static styles = [overdueLoansBksStyles];
@@ -54,7 +49,7 @@ export class OverdueLoansBks extends LitElement {
         </thead>
         <tbody>
           ${loans.map(loan => {
-            const details = borrowerDetails(loan.borrower);
+            const details = studentDetails(loan.borrower);
             return html`
               <tr>
                 <td>

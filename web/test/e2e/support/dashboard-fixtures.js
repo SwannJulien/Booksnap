@@ -128,3 +128,7 @@ export function insertHold(
     `INSERT INTO hold (book_id, library_id, user_id, status, copy_id, start_date, end_date) VALUES (${bookId}, ${library.id}, ${createStudent()}, '${status}', ${copyId ?? 'NULL'}, ${dates})`,
   );
 }
+
+export function deactivateUser(userId) {
+  queryE2eDb(`UPDATE users SET is_active = false WHERE id = ${userId}`);
+}

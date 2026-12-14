@@ -232,6 +232,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/counters").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/overdue-loans").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/book-statistics").hasAnyRole(LIBRARIAN, ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/reader-statistics").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Everything else -----------------------------------------------------
                 // Actuator beyond the health probe is operational data, not the school's.

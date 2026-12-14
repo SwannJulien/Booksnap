@@ -43,6 +43,7 @@ class DashboardTest {
     private static final String COUNTERS = "/api/v1/dashboard/counters";
     private static final String OVERDUE_LOANS = "/api/v1/dashboard/overdue-loans";
     private static final String BOOK_STATISTICS = "/api/v1/dashboard/book-statistics";
+    private static final String READER_STATISTICS = "/api/v1/dashboard/reader-statistics";
 
     @Autowired
     private MockMvc mockMvc;
@@ -328,6 +329,407 @@ class DashboardTest {
         mockMvc.perform(get(BOOK_STATISTICS).param("period", "year")
                         .with(user("librarian@booksnap.net").roles("LIBRARIAN")))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("US-04: with the same number of loans, top readers are sorted by name")
+    void sameNumberOfLoansSortsTopReadersByName() throws Exception {
+        today("2026-12-13");
+        long library = createLibrary();
+        long copy = copyOf(createBook("Sapiens"), library);
+        long isla = student("Isla", "Thomas", "ks_1", "Goya");
+        long henry = student("Henry", "Anderson", "ks_3", "Dali");
+        loans(isla, copy, 2, "2026-12-02");
+        loans(henry, copy, 2, "2026-12-03");
+
+        JsonNode statistics = readerStatistics("month", library);
+
+        assertThat(userIds(statistics.get("topReaders"))).containsExactly(henry, isla);
+    }
+
+    @Test
+    @DisplayName("US-04: \"Top readers\" stops at 10 students")
+    void topReadersStopsAtTenStudents() throws Exception {
+        today("2026-12-13");
+        long library = createLibrary();
+        long copy = copyOf(createBook("Sapiens"), library);
+        IntStream.rangeClosed(1, 12).forEach(number ->
+                loans(student("Reader", "Number %02d".formatted(number), null, null), copy, 1, "2026-12-02"));
+
+        JsonNode statistics = readerStatistics("month", library);
+
+        assertThat(statistics.get("topReaders")).hasSize(10);
+    }
+
+    @Test
+    @DisplayName("US-04: staff are counted neither among the readers nor in the houses")
+    void staffAreCountedNeitherAmongReadersNorInHouses() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        long bob = staff("Bob", "Johnson", "ks_3", "Velazquez");
+        loans(bob, copy, 6, "2054-12-02");
+        loans(school.frank(), copy, 1, "2054-12-03");
+
+        String body = mockMvc.perform(get(READER_STATISTICS).param("period", "month")
+                        .with(user("admin@booksnap.net").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        JsonNode statistics = new ObjectMapper().readTree(body);
+
+        assertThat(userIds(statistics.get("topReaders"))).doesNotContain(bob);
+        JsonNode velazquez = house(statistics, "Velazquez");
+        assertThat(velazquez.get("loans").asLong()).isEqualTo(1);
+        assertThat(velazquez.get("students").asLong()).isEqualTo(1);
+        assertThat(keyStage(statistics, "ks_3").get("loans").asLong()).isZero();
+    }
+
+    @Test
+    @DisplayName("US-04: a deactivated student stays in the rankings but not in the headcount")
+    void aDeactivatedStudentStaysInTheRankingsButNotInTheHeadcount() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        loans(school.isla(), copy, 4, "2054-12-02");
+        deactivate(school.isla());
+        loans(school.emma(), copy, 2, "2054-12-03");
+
+        JsonNode statistics = readerStatistics("month", null);
+
+        assertThat(loansOfReader(statistics.get("topReaders"), school.isla())).isEqualTo(4);
+        JsonNode goya = house(statistics, "Goya");
+        assertThat(goya.get("loans").asLong()).isEqualTo(6);
+        assertThat(goya.get("students").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("US-04: houses are ranked by loans per student")
+    void housesAreRankedByLoansPerStudent() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        loans(school.clara(), copy, 2, "2054-12-02");
+        loans(school.grace(), copy, 2, "2054-12-02");
+        loans(school.daniel(), copy, 5, "2054-12-02");
+        loans(school.emma(), copy, 1, "2054-12-02");
+        loans(school.isla(), copy, 1, "2054-12-02");
+        loans(school.frank(), copy, 3, "2054-12-02");
+
+        JsonNode houses = readerStatistics("month", null).get("houses");
+
+        assertThat(houseRows(houses)).containsExactly(
+                "Velazquez 3 1", "Dali 5 2", "Picasso 4 2", "Goya 2 2");
+    }
+
+    @Test
+    @DisplayName("US-04: with the same loans per student, the house with the larger total comes first")
+    void sameLoansPerStudentPutsTheLargerTotalFirst() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        loans(school.daniel(), copy, 2, "2054-12-02");
+        loans(school.henry(), copy, 2, "2054-12-02");
+        loans(school.frank(), copy, 2, "2054-12-02");
+
+        JsonNode houses = readerStatistics("month", null).get("houses");
+
+        assertThat(houseNames(houses)).containsSubsequence("Dali", "Velazquez");
+    }
+
+    @Test
+    @DisplayName("US-04: a house with no loans in the period is listed at zero")
+    void aHouseWithNoLoansIsListedAtZero() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        loans(school.clara(), copyOf(createBook("Sapiens"), createLibrary()), 1, "2054-12-02");
+
+        JsonNode goya = house(readerStatistics("month", null), "Goya");
+
+        assertThat(goya.get("loans").asLong()).isZero();
+        assertThat(goya.get("students").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("US-04: houses written with a different case are a single house")
+    void housesWrittenWithADifferentCaseAreASingleHouse() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long leo = student("Leo", "Martin", null, "velazquez");
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        loans(school.frank(), copy, 1, "2054-12-02");
+        loans(leo, copy, 1, "2054-12-03");
+
+        JsonNode houses = readerStatistics("month", null).get("houses");
+
+        List<JsonNode> velazquez = new ArrayList<>();
+        houses.forEach(row -> {
+            if (row.get("house").asText().equalsIgnoreCase("Velazquez")) {
+                velazquez.add(row);
+            }
+        });
+        assertThat(velazquez).hasSize(1);
+        assertThat(velazquez.get(0).get("loans").asLong()).isEqualTo(2);
+        assertThat(velazquez.get(0).get("students").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("US-04: a house whose students are all deactivated is not listed")
+    void aHouseWhoseStudentsAreAllDeactivatedIsNotListed() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        loans(school.frank(), copyOf(createBook("Sapiens"), createLibrary()), 2, "2054-12-02");
+        deactivate(school.frank());
+
+        JsonNode statistics = readerStatistics("month", null);
+
+        assertThat(houseNames(statistics.get("houses"))).doesNotContain("Velazquez");
+        assertThat(loansOfReader(statistics.get("topReaders"), school.frank())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("US-04: key stages follow the same rule as houses")
+    void keyStagesFollowTheSameRuleAsHouses() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        loans(school.clara(), copy, 1, "2054-12-02");
+        loans(school.isla(), copy, 1, "2054-12-02");
+        loans(school.daniel(), copy, 4, "2054-12-02");
+
+        JsonNode keyStages = readerStatistics("month", null).get("keyStages");
+
+        List<String> rows = keyStageRows(keyStages);
+        assertThat(rows).hasSize(6);
+        assertThat(rows.subList(0, 2)).containsExactly("ks_4 4 1", "ks_1 2 2");
+        assertThat(keyStageNames(keyStages).subList(2, 6))
+                .containsExactlyInAnyOrder("pre_school", "ks_2", "ks_3", "ks_5");
+        for (int index = 2; index < 6; index++) {
+            assertThat(keyStages.get(index).get("loans").asLong()).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("US-04: with the same loans per student and total, key stages follow school order")
+    void sameLoansPerStudentAndTotalFollowSchoolOrder() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        for (String stage : List.of("ks_5", "ks_3", "ks_1", "pre_school", "ks_4", "ks_2")) {
+            student("Stage", stage, stage, null);
+        }
+
+        JsonNode keyStages = readerStatistics("month", null).get("keyStages");
+
+        assertThat(keyStageNames(keyStages))
+                .containsExactly("pre_school", "ks_1", "ks_2", "ks_3", "ks_4", "ks_5");
+    }
+
+    @Test
+    @DisplayName("US-04: in one library, loans are filtered but the headcount stays the whole school's")
+    void inOneLibraryLoansAreFilteredButTheHeadcountIsTheSchools() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long libraryA = createLibrary();
+        long libraryB = createLibrary();
+        long sapiens = createBook("Sapiens");
+        loans(school.daniel(), copyOf(sapiens, libraryA), 2, "2054-12-02");
+        loans(school.daniel(), copyOf(sapiens, libraryB), 1, "2054-12-03");
+
+        JsonNode statistics = readerStatistics("month", libraryB);
+
+        assertThat(userIds(statistics.get("topReaders"))).containsExactly(school.daniel());
+        assertThat(loansOfReader(statistics.get("topReaders"), school.daniel())).isEqualTo(1);
+        JsonNode dali = house(statistics, "Dali");
+        assertThat(dali.get("loans").asLong()).isEqualTo(1);
+        assertThat(dali.get("students").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("US-04: the loans of a deleted book still count for their reader")
+    void theLoansOfADeletedBookStillCountForTheirReader() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long library = createLibrary();
+        long sapiens = createBook("Sapiens");
+        long sapiensCopy = copyOf(sapiens, library);
+        loans(school.clara(), sapiensCopy, 2, "2054-12-02");
+        loans(school.clara(), copyOf(createBook("The Hobbit"), library), 1, "2054-12-03");
+        jdbcTemplate.update("UPDATE book SET deleted_at = now() WHERE id = ?", sapiens);
+        jdbcTemplate.update("UPDATE copy SET deleted_at = now() WHERE id = ?", sapiensCopy);
+
+        JsonNode statistics = readerStatistics("month", null);
+
+        assertThat(loansOfReader(statistics.get("topReaders"), school.clara())).isEqualTo(3);
+        assertThat(house(statistics, "Picasso").get("loans").asLong()).isEqualTo(3);
+        assertThat(keyStage(statistics, "ks_1").get("loans").asLong()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("US-04: changing the period recomputes the three rankings")
+    void changingThePeriodRecomputesTheThreeRankings() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        School school = defaultStudents();
+        long copy = copyOf(createBook("Sapiens"), createLibrary());
+        loans(school.clara(), copy, 1, "2054-12-08");
+        loans(school.daniel(), copy, 1, "2054-12-02");
+
+        JsonNode statistics = readerStatistics("week", null);
+
+        assertThat(userIds(statistics.get("topReaders"))).containsExactly(school.clara());
+        assertThat(house(statistics, "Dali").get("loans").asLong()).isZero();
+    }
+
+    @Test
+    @DisplayName("US-04: with no active student in a house, the section says so")
+    void withNoActiveStudentInAHouseTheSectionSaysSo() throws Exception {
+        today("2054-12-13");
+        onlyTestStudentsAreActive();
+        student("Leo", "Martin", null, null);
+
+        JsonNode statistics = readerStatistics("month", null);
+
+        assertThat(statistics.get("houses")).isEmpty();
+        assertThat(statistics.get("keyStages")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("US-04: the reader rankings are refused to a student")
+    void refusesTheReaderRankingsToAStudent() throws Exception {
+        mockMvc.perform(get(READER_STATISTICS).with(user("student@booksnap.net").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    private record School(long clara, long daniel, long emma, long frank, long grace, long henry, long isla) {
+    }
+
+    private School defaultStudents() {
+        return new School(
+                student("Clara", "Dupont", "ks_1", "Picasso"),
+                student("Daniel", "Smith", "ks_4", "Dali"),
+                student("Emma", "Wilson", "pre_school", "Goya"),
+                student("Frank", "Brown", "ks_2", "Velazquez"),
+                student("Grace", "Taylor", "ks_5", "Picasso"),
+                student("Henry", "Anderson", "ks_3", "Dali"),
+                student("Isla", "Thomas", "ks_1", "Goya"));
+    }
+
+    private long student(String firstName, String lastName, String keyStage, String house) {
+        return createUser(firstName, lastName, keyStage, house, "user");
+    }
+
+    private long staff(String firstName, String lastName, String keyStage, String house) {
+        return createUser(firstName, lastName, keyStage, house, "librarian");
+    }
+
+    private long createUser(String firstName, String lastName, String keyStage, String house, String role) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO users (first_name, last_name, email, key_stage, house, role) "
+                        + "VALUES (?, ?, ?, ?::key_stage, ?, ?::user_role) RETURNING id",
+                Long.class, firstName, lastName,
+                "reader-" + suffix + "-" + UUID.randomUUID().toString().substring(0, 8) + "@example.com",
+                keyStage, house, role);
+    }
+
+    private void deactivate(long userId) {
+        jdbcTemplate.update("UPDATE users SET is_active = false WHERE id = ?", userId);
+    }
+
+    /** The development database has active students in the same houses and key stages. */
+    private void onlyTestStudentsAreActive() {
+        jdbcTemplate.update("UPDATE users SET is_active = false WHERE role = 'user'");
+    }
+
+    private void loans(long userId, long copyId, int count, String startDate) {
+        for (int loan = 0; loan < count; loan++) {
+            jdbcTemplate.update(
+                    "INSERT INTO borrowing (copy_id, user_id, status, start_date, end_date) "
+                            + "VALUES (?, ?, 'returned', ?::date, ?::date)",
+                    copyId, userId, startDate, startDate);
+        }
+    }
+
+    private JsonNode readerStatistics(String period, Long libraryId) throws Exception {
+        var request = get(READER_STATISTICS).param("period", period)
+                .with(user("librarian@booksnap.net").roles("LIBRARIAN"));
+        if (libraryId != null) {
+            request.param("libraryId", libraryId.toString());
+        }
+        String body = mockMvc.perform(request)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return new ObjectMapper().readTree(body);
+    }
+
+    private static List<Long> userIds(JsonNode readers) {
+        List<Long> ids = new ArrayList<>();
+        readers.forEach(reader -> ids.add(reader.get("userId").asLong()));
+        return ids;
+    }
+
+    private static long loansOfReader(JsonNode readers, long userId) {
+        for (JsonNode reader : readers) {
+            if (reader.get("userId").asLong() == userId) {
+                return reader.get("loans").asLong();
+            }
+        }
+        throw new AssertionError("reader " + userId + " is not in " + readers);
+    }
+
+    private static List<String> houseNames(JsonNode houses) {
+        List<String> names = new ArrayList<>();
+        houses.forEach(row -> names.add(row.get("house").asText()));
+        return names;
+    }
+
+    private static List<String> houseRows(JsonNode houses) {
+        List<String> rows = new ArrayList<>();
+        houses.forEach(row -> rows.add(
+                row.get("house").asText() + " " + row.get("loans").asLong() + " " + row.get("students").asLong()));
+        return rows;
+    }
+
+    private static List<String> keyStageNames(JsonNode keyStages) {
+        List<String> names = new ArrayList<>();
+        keyStages.forEach(row -> names.add(row.get("keyStage").asText()));
+        return names;
+    }
+
+    private static List<String> keyStageRows(JsonNode keyStages) {
+        List<String> rows = new ArrayList<>();
+        keyStages.forEach(row -> rows.add(
+                row.get("keyStage").asText() + " " + row.get("loans").asLong() + " " + row.get("students").asLong()));
+        return rows;
+    }
+
+    private static JsonNode house(JsonNode statistics, String name) {
+        return rowWhere(statistics.get("houses"), "house", name);
+    }
+
+    private static JsonNode keyStage(JsonNode statistics, String name) {
+        return rowWhere(statistics.get("keyStages"), "keyStage", name);
+    }
+
+    private static JsonNode rowWhere(JsonNode rows, String field, String value) {
+        for (JsonNode row : rows) {
+            if (row.get(field).asText().equals(value)) {
+                return row;
+            }
+        }
+        throw new AssertionError(field + " " + value + " is not in " + rows);
     }
 
     private void today(String day) {

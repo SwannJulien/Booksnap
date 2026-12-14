@@ -33,3 +33,11 @@ export function getBookStatistics(libraryId, period) {
     'book statistics',
   );
 }
+
+export function getReaderStatistics(libraryId, period) {
+  return fetchDashboard(
+    'reader-statistics',
+    { period, libraryId },
+    'reader statistics',
+  );
+}

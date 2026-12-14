@@ -7,6 +7,7 @@ import {
   getBookStatistics,
   getDashboardCounters,
   getOverdueLoans,
+  getReaderStatistics,
 } from '../../api/dashboard.js';
 import {
   DEFAULT_PERIOD,
@@ -16,6 +17,7 @@ import '../../components/spinner-bks/spinner-bks.js';
 import '../../features/dashboard/counter-cards-bks/counter-cards-bks.js';
 import '../../features/dashboard/overdue-loans-bks/overdue-loans-bks.js';
 import '../../features/dashboard/book-statistics-bks/book-statistics-bks.js';
+import '../../features/dashboard/reader-statistics-bks/reader-statistics-bks.js';
 
 const LOAD_ERROR = html`<p role="alert">
   Could not load the overview. Try again later.
@@ -27,6 +29,10 @@ const OVERDUE_LOAD_ERROR = html`<p role="alert">
 
 const STATISTICS_LOAD_ERROR = html`<p role="alert">
   Could not load the book statistics. Try again later.
+</p>`;
+
+const READER_STATISTICS_LOAD_ERROR = html`<p role="alert">
+  Could not load the reader statistics. Try again later.
 </p>`;
 
 class HomeView extends LitElement {
@@ -57,6 +63,10 @@ class HomeView extends LitElement {
       });
       this._bookStatisticsTask = new Task(this, {
         task: ([libraryId, period]) => getBookStatistics(libraryId, period),
+        args: () => [this._libraryId, this._period],
+      });
+      this._readerStatisticsTask = new Task(this, {
+        task: ([libraryId, period]) => getReaderStatistics(libraryId, period),
         args: () => [this._libraryId, this._period],
       });
     }
@@ -140,6 +150,17 @@ class HomeView extends LitElement {
           ></book-statistics-bks>`,
         error: () => STATISTICS_LOAD_ERROR,
       })}
+      <div class="reader-statistics">
+        ${this._readerStatisticsTask.render({
+          pending: () => html`<spinner-bks></spinner-bks>`,
+          complete: statistics =>
+            html`<reader-statistics-bks
+              .statistics=${statistics}
+              .period=${this._period}
+            ></reader-statistics-bks>`,
+          error: () => READER_STATISTICS_LOAD_ERROR,
+        })}
+      </div>
     `;
   }
 
