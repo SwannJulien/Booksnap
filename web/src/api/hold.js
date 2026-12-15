@@ -4,12 +4,19 @@ import { apiFetch } from './http.js';
 // Lists holds that are still going somewhere (pending or active), oldest first.
 // status narrows the list: 'pending' (waiting), 'active' (ready for pickup),
 // 'expired', 'fulfilled' or 'cancelled'.
-export async function getHolds({ page = 1, size = 10, q = '', status = '' } = {}) {
+export async function getHolds({
+  page = 1,
+  size = 10,
+  q = '',
+  status = '',
+} = {}) {
   const params = new URLSearchParams({ page, size });
   if (q) params.set('q', q);
   if (status) params.set('status', status);
 
-  const response = await apiFetch(`${API_BASE_URL}${API_ROUTES.HOLDS}?${params}`);
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.HOLDS}?${params}`,
+  );
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));

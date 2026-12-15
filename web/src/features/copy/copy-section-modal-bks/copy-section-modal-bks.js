@@ -41,11 +41,9 @@ export class CopySectionModalBks extends LitElement {
     return html`
       <div class="update-section-modal-content">
         <h2>Enter the new section for this copy</h2>
-        ${
-          this._error
-            ? html`<p class="update-section-error">${this._error}</p>`
-            : ''
-        }
+        ${this._error
+          ? html`<p class="update-section-error">${this._error}</p>`
+          : ''}
         <form @submit=${this._handleSubmit}>
           <div class="update-section-form-group">
             <label for="new-section-name">Section</label>
