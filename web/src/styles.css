@@ -1,6 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
 
 :root {
+  /* The app is dark-only: native controls (select pop-ups, scrollbars) follow suit,
+     or the light option text lands on the browser's default white pop-up. */
+  color-scheme: dark;
   --step--2: clamp(0.6944rem, 0.6871rem + 0.0365vw, 0.72rem);
   --step--1: clamp(0.8333rem, 0.8143rem + 0.0952vw, 0.9rem);
   --step-0: clamp(1rem, 0.9643rem + 0.1786vw, 1.125rem);

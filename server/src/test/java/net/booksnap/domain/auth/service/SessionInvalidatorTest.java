@@ -93,7 +93,7 @@ class SessionInvalidatorTest {
     }
 
     @Test
-    @DisplayName("US-03: closing all the sessions of an account expires every one of them and only its own")
+    @DisplayName("feat-09: closing all the sessions of an account expires every one of them and only its own")
     void expiresEveryOneOfTheAccountsSessionsAndOnlyThose() {
         sessionRegistry.registerNewSession("session-a", principal(USER_ID));
         sessionRegistry.registerNewSession("session-b", principal(USER_ID));

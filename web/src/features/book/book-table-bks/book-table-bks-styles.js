@@ -157,12 +157,18 @@ export const bookTableBksStyles = css`
     flex-direction: column;
     gap: 0.25rem;
     flex: 1;
+    min-width: 0;
   }
 
   .book-title {
     font-size: var(--step-0);
     color: var(--clr-text-light);
     font-weight: 600;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .book-year {

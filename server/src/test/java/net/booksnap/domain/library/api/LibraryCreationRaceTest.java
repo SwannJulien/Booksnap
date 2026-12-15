@@ -43,7 +43,7 @@ class LibraryCreationRaceTest {
     private LibraryRepository libraryRepository;
 
     @Test
-    @DisplayName("US-02: the duplicate only the database detects")
+    @DisplayName("feat-03: the duplicate only the database detects")
     void duplicateOnlyTheDatabaseDetects() throws Exception {
         jdbcTemplate.update("INSERT INTO library (name) VALUES ('Secondary')");
         doReturn(Optional.<Library>empty()).when(libraryRepository).findByName("Secondary");

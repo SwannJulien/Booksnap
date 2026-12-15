@@ -52,7 +52,7 @@ class HoldTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    @DisplayName("US-02: a reservation takes the copy's library")
+    @DisplayName("feat-08: a reservation takes the copy's library")
     void reservationTakesTheCopysLibrary() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -71,7 +71,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: an available copy elsewhere does not prevent holding")
+    @DisplayName("feat-08: an available copy elsewhere does not prevent holding")
     void availableCopyElsewhereDoesNotPreventHolding() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -87,7 +87,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: an available copy in the same library prevents holding")
+    @DisplayName("feat-08: an available copy in the same library prevents holding")
     void availableCopyInTheSameLibraryPreventsHolding() throws Exception {
         Book book = createBook();
         addCopy(book, "Preschool");
@@ -105,7 +105,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: the position counts the library's queue only")
+    @DisplayName("feat-08: the position counts the library's queue only")
     void positionCountsTheLibrarysQueueOnly() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -121,7 +121,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: a returned copy serves its library's queue")
+    @DisplayName("feat-08: a returned copy serves its library's queue")
     void returnedCopyServesItsLibrarysQueue() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -148,7 +148,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: a returned copy does not serve another library")
+    @DisplayName("feat-08: a returned copy does not serve another library")
     void returnedCopyDoesNotServeAnotherLibrary() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -167,7 +167,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: within a library, the oldest hold is served")
+    @DisplayName("feat-08: within a library, the oldest hold is served")
     void withinALibraryTheOldestHoldIsServed() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -190,7 +190,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: a student does not hold the same book twice, even elsewhere")
+    @DisplayName("feat-08: a student does not hold the same book twice, even elsewhere")
     void studentDoesNotHoldTheSameBookTwiceEvenElsewhere() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -206,7 +206,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: holding from a missing or deleted copy")
+    @DisplayName("feat-08: holding from a missing or deleted copy")
     void holdingFromAMissingOrDeletedCopy() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -223,7 +223,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: a deleted copy does not count as available")
+    @DisplayName("feat-08: a deleted copy does not count as available")
     void deletedCopyDoesNotCountAsAvailable() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -235,7 +235,7 @@ class HoldTest {
     }
 
     @Test
-    @DisplayName("US-02: the API refuses a hold where no copy is left")
+    @DisplayName("feat-10: the API refuses a hold where no copy is left")
     void apiRefusesAHoldWhereNoCopyIsLeft() throws Exception {
         Book book = createBook();
         long[] borrowings = borrowAll(book.p1());

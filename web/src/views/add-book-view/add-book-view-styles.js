@@ -39,6 +39,8 @@ export const addBookView = [
 
     input[name='isbn'] {
       padding: 1rem;
+      background-color: var(--clr-main-dark);
+      color: var(--clr-text-light);
     }
 
     .card-title {
@@ -56,6 +58,23 @@ export const addBookView = [
       @media (max-width: 75rem) {
         grid-template-columns: 1fr;
       }
+    }
+
+    .lookup-failure {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border: 1px solid var(--clr-warning);
+      border-radius: var(--border-radius-default);
+      background-color: var(--clr-warning-badge);
+      text-align: center;
+    }
+
+    .lookup-failure p {
+      margin: 0;
     }
 
     .find-by-isbn-form:not([hidden]) {

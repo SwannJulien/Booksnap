@@ -1,0 +1,20 @@
+meta {
+  name: getCounters
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{vipa}}/api/v1/dashboard/counters
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~libraryId: 1
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,34 @@
+meta {
+  name: DashboardController
+  seq: 12
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+    GET  /dashboard/counters          librarian, admin
+    GET  /dashboard/overdue-loans     librarian, admin
+    GET  /dashboard/book-statistics   librarian, admin
+    GET  /dashboard/reader-statistics librarian, admin
+
+  The home page counters: owned copies, copies on the shelf, loans in progress,
+  overdue loans, holds in the queue and holds ready for pickup. Without `libraryId`
+  they cover every library; an unknown `libraryId` gets 404. A student gets 403.
+
+  The overdue loans: their total, and the 10 oldest by due date, then by the
+  borrower's last and first name. Same `libraryId`, 404 and 403 rules.
+
+  The book statistics over a period named by `period` (`week`, `month`, `quarter`,
+  `school_year`; `month` when absent, 400 when unknown), from its first day to today:
+  the 10 most borrowed books, how many of the library's books were not borrowed, and
+  the 10 least borrowed books with the start date of their last loan. Same
+  `libraryId`, 404 and 403 rules.
+
+  The reader statistics over the same `period`: the 10 students with the most loans,
+  and the loans and active-student headcount of every house and key stage that has at
+  least one active student, ranked by loans per student. Loans are those of the chosen
+  library; the headcount is always the whole school's, students belonging to no
+  library. Staff are left out. Same `libraryId`, 404 and 403 rules.
+}

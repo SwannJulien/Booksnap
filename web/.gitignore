@@ -25,7 +25,6 @@
 /out-tsc/
 
 storybook-static
-custom-elements.json
 
 # assets
 /assets/icons

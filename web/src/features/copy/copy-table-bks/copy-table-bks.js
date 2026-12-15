@@ -1,10 +1,30 @@
 import { LitElement, html } from 'lit';
 import { copyTableBksStyles } from './copy-table-bks-styles.js';
-import { createCopy } from '../../../api/copy.js';
 import { formatStatus } from '../../../utils/statusFormatter.js';
 import { isAdmin, isStaff } from '../../../auth-state.js';
 import '../../../components/spinner-bks/spinner-bks.js';
 import '../../../components/dropdown-bks/dropdown-bks.js';
+import '../new-copy-modal-bks/new-copy-modal-bks.js';
+
+function getStatusClass(status) {
+  const s = status?.toLowerCase();
+  if (s === 'available') return 'status-available';
+  if (s === 'lost') return 'status-lost';
+  return 'status-borrowed';
+}
+
+function renderStatus(copy) {
+  return html`
+    <div class="status-container">
+      <span class="status-badge ${getStatusClass(copy.status)}">
+        ${formatStatus(copy.status)}
+      </span>
+      ${copy.status?.toLowerCase() !== 'available' && copy.dueDate
+        ? html`<span class="status-due-date">Due ${copy.dueDate}</span>`
+        : ''}
+    </div>
+  `;
+}
 
 export class CopyTableBks extends LitElement {
   static styles = [copyTableBksStyles];
@@ -17,6 +37,7 @@ export class CopyTableBks extends LitElement {
     error: { type: String },
     openActionMenuId: { state: true },
     _isMobile: { state: true },
+    _newCopyOpen: { state: true },
   };
 
   constructor() {
@@ -28,6 +49,7 @@ export class CopyTableBks extends LitElement {
     this.error = '';
     this.openActionMenuId = null;
     this._isMobile = false;
+    this._newCopyOpen = false;
     this._handleOutsideClick = this._handleOutsideClick.bind(this);
   }
 
@@ -58,7 +80,29 @@ export class CopyTableBks extends LitElement {
       return html`<div class="error-message">Error: ${this.error}</div>`;
     }
 
-    return this._isMobile ? this._cardsTpl : this._tableTpl;
+    return html`
+      ${this._isMobile ? this._cardsTpl : this._tableTpl}
+      ${this._newCopyModalTpl}
+    `;
+  }
+
+  get _newCopyModalTpl() {
+    const lastCopy = this.copies?.[this.copies.length - 1];
+
+    return html`
+      <new-copy-modal-bks
+        ?open=${this._newCopyOpen}
+        .bookId=${this.bookId}
+        .suggestedLibraryId=${lastCopy?.library?.id ?? null}
+        .suggestedSectionName=${lastCopy?.section?.name ?? ''}
+        @modal-close=${this._closeNewCopyModal}
+        @copy-created=${this._closeNewCopyModal}
+      ></new-copy-modal-bks>
+    `;
+  }
+
+  _closeNewCopyModal() {
+    this._newCopyOpen = false;
   }
 
   get _tableTpl() {
@@ -66,6 +110,7 @@ export class CopyTableBks extends LitElement {
       <table class="copies-table">
         <thead>
           <tr>
+            <th>Library</th>
             <th>Section</th>
             <th>Identification code</th>
             <th>Status</th>
@@ -76,9 +121,10 @@ export class CopyTableBks extends LitElement {
           ${this.copies?.map(
             copy => html`
               <tr>
+                <td>${copy.library?.name}</td>
                 <td>${copy.section.name}</td>
                 <td>${copy.section.id}</td>
-                <td>${this._renderStatus(copy)}</td>
+                <td>${renderStatus(copy)}</td>
                 <td>${this._renderActionMenu(copy)}</td>
               </tr>
             `,
@@ -86,7 +132,7 @@ export class CopyTableBks extends LitElement {
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="4">${this._renderAddCopyButton()}</td>
+            <td colspan="5">${this._renderAddCopyButton()}</td>
           </tr>
         </tfoot>
       </table>
@@ -125,10 +171,10 @@ export class CopyTableBks extends LitElement {
                 <div class="copy-card-info">
                   <span class="copy-card-code">${copy.section.id}</span>
                   <span class="copy-card-section"
-                    >${copy.section.name || '--'}</span
+                    >${copy.section.name || '--'} · ${copy.library?.name}</span
                   >
                 </div>
-                ${this._renderStatus(copy)} ${this._renderActionMenu(copy)}
+                ${renderStatus(copy)} ${this._renderActionMenu(copy)}
               </li>
             `,
           )}
@@ -154,19 +200,6 @@ export class CopyTableBks extends LitElement {
         </svg>
         <p>Add new copy</p>
       </button>
-    `;
-  }
-
-  _renderStatus(copy) {
-    return html`
-      <div class="status-container">
-        <span class="status-badge ${this._getStatusClass(copy.status)}">
-          ${formatStatus(copy.status)}
-        </span>
-        ${copy.status?.toLowerCase() !== 'available' && copy.dueDate
-          ? html`<span class="status-due-date">Due ${copy.dueDate}</span>`
-          : ''}
-      </div>
     `;
   }
 
@@ -200,7 +233,7 @@ export class CopyTableBks extends LitElement {
 
   _getDropdownOptions(copy) {
     const data = { ...copy, bookId: this.bookId, bookTitle: this.bookTitle };
-    
+
     const libraryHasAvailableCopy = this.copies?.some(
       c =>
         c.library?.id === copy.library?.id &&
@@ -307,38 +340,12 @@ export class CopyTableBks extends LitElement {
     this.openActionMenuId = null;
   }
 
-  _getStatusClass(status) {
-    const s = status?.toLowerCase();
-    if (s === 'available') return 'status-available';
-    if (s === 'lost') return 'status-lost';
-    return 'status-borrowed';
-  }
-
   _handleCopyAction(copyId) {
     this.openActionMenuId = this.openActionMenuId === copyId ? null : copyId;
   }
 
-  async _handleAddCopy() {
-    const lastCopy = this.copies?.[this.copies.length - 1];
-    const payload = {
-      bookId: this.bookId,
-      libraryId: 1,
-      ...(lastCopy?.section?.name && { sectionName: lastCopy.section.name }),
-      status: 'available',
-    };
-
-    try {
-      await createCopy(payload);
-      this.dispatchEvent(
-        new CustomEvent('copy-created', {
-          detail: { bookId: this.bookId },
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    } catch (error) {
-      this.error = error.message;
-    }
+  _handleAddCopy() {
+    this._newCopyOpen = true;
   }
 
   _handleOutsideClick(e) {

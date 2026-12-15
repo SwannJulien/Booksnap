@@ -19,16 +19,11 @@ test.afterEach(() => {
 const usersView = page => page.locator('users-view');
 const accountRows = page => usersView(page).locator('tr:has(td)');
 const rowOf = (page, text) => accountRows(page).filter({ hasText: text });
-const searchBox = page =>
-  page.getByRole('searchbox', { name: 'Search by name or email' });
-const roleFilter = page =>
-  page.getByRole('combobox', { name: 'Role', exact: true });
-const statusFilter = page =>
-  page.getByRole('combobox', { name: 'Status', exact: true });
-const usersHeading = page =>
-  page.getByRole('heading', { level: 1, name: 'Users', exact: true });
-const usersLink = page =>
-  page.getByRole('link', { name: 'Users', exact: true });
+const searchBox = page => page.getByRole('searchbox', { name: 'Search by name or email' });
+const roleFilter = page => page.getByRole('combobox', { name: 'Role', exact: true });
+const statusFilter = page => page.getByRole('combobox', { name: 'Status', exact: true });
+const usersHeading = page => page.getByRole('heading', { level: 1, name: 'Users', exact: true });
+const usersLink = page => page.getByRole('link', { name: 'Users', exact: true });
 
 const pageSummary = page =>
   usersView(page)
@@ -43,12 +38,8 @@ async function expectTotal(page, total) {
 }
 
 async function listedNames(page, collected = []) {
-  const next = usersView(page)
-    .locator('pagination-bks')
-    .getByRole('button', { name: 'Next' });
-  const cells = await accountRows(page)
-    .locator('td:first-child')
-    .allTextContents();
+  const next = usersView(page).locator('pagination-bks').getByRole('button', { name: 'Next' });
+  const cells = await accountRows(page).locator('td:first-child').allTextContents();
   const names = [...collected, ...cells.map(name => name.trim())];
   if (await next.isDisabled()) {
     return names;
@@ -65,20 +56,16 @@ async function openUsersAs(page, account) {
 }
 
 function deactivateDaniel() {
-  queryE2eDb(
-    `UPDATE users SET is_active = false WHERE email = '${DANIEL_EMAIL}'`,
-  );
+  queryE2eDb(`UPDATE users SET is_active = false WHERE email = '${DANIEL_EMAIL}'`);
 }
 
-test('US-01: the administrator opens the accounts view', async ({ page }) => {
+test('feat-09: the administrator opens the accounts view', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
 
   await usersLink(page).click();
 
   await expect(usersHeading(page)).toBeVisible();
-  await expect(
-    usersView(page).locator('p', { hasText: SUBTITLE }),
-  ).toBeVisible();
+  await expect(usersView(page).locator('p', { hasText: SUBTITLE })).toBeVisible();
   await expect(usersView(page).getByRole('columnheader')).toHaveText([
     'Name',
     'Email',
@@ -97,17 +84,13 @@ test('US-01: the administrator opens the accounts view', async ({ page }) => {
   ]);
 
   await searchBox(page).fill(ACCOUNTS.librarian.email);
-  await expect(
-    rowOf(page, ACCOUNTS.librarian.email).locator('td').nth(2),
-  ).toHaveText('Librarian');
+  await expect(rowOf(page, ACCOUNTS.librarian.email).locator('td').nth(2)).toHaveText('Librarian');
 
   await searchBox(page).fill(ACCOUNTS.user.email);
-  await expect(
-    rowOf(page, ACCOUNTS.user.email).locator('td').nth(2),
-  ).toHaveText('Student');
+  await expect(rowOf(page, ACCOUNTS.user.email).locator('td').nth(2)).toHaveText('Student');
 });
 
-test('US-01: accounts are sorted by name', async ({ page }) => {
+test('feat-09: accounts are sorted by name', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.admin);
   await expectTotal(page, countAccounts('is_active = true'));
 
@@ -121,10 +104,8 @@ test('US-01: accounts are sorted by name', async ({ page }) => {
   expect(alice).toBeLessThan(daniel);
 });
 
-test('US-01: an account without a name shows a dash', async ({ page }) => {
-  queryE2eDb(
-    `INSERT INTO users (email, role) VALUES ('${BOOTSTRAP_ADMIN_EMAIL}', 'admin')`,
-  );
+test('feat-09: an account without a name shows a dash', async ({ page }) => {
+  queryE2eDb(`INSERT INTO users (email, role) VALUES ('${BOOTSTRAP_ADMIN_EMAIL}', 'admin')`);
   await openUsersAs(page, ACCOUNTS.admin);
 
   await searchBox(page).fill(BOOTSTRAP_ADMIN_EMAIL);
@@ -136,7 +117,7 @@ test('US-01: an account without a name shows a dash', async ({ page }) => {
 });
 
 for (const term of ['ALI', 'art', 'MARTIN@EXAMPLE']) {
-  test(`US-01: search matches first name, last name and email, ignoring case [${term}]`, async ({
+  test(`feat-09: search matches first name, last name and email, ignoring case [${term}]`, async ({
     page,
   }) => {
     await openUsersAs(page, ACCOUNTS.admin);
@@ -148,7 +129,7 @@ for (const term of ['ALI', 'art', 'MARTIN@EXAMPLE']) {
   });
 }
 
-test('US-01: a search without results', async ({ page }) => {
+test('feat-09: a search without results', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.admin);
 
   await searchBox(page).fill('zzzz');
@@ -157,35 +138,30 @@ test('US-01: a search without results', async ({ page }) => {
   await expect(accountRows(page)).toHaveCount(0);
 });
 
-test('US-01: filter by role', async ({ page }) => {
+test('feat-09: filter by role', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.admin);
 
   await roleFilter(page).selectOption({ label: 'Librarian' });
 
-  await expectTotal(
-    page,
-    countAccounts("is_active = true AND role = 'librarian'"),
-  );
+  await expectTotal(page, countAccounts("is_active = true AND role = 'librarian'"));
   await expect(rowOf(page, 'Bob Johnson')).toBeVisible();
   await expect(rowOf(page, 'Alice Martin')).toHaveCount(0);
   await expect(rowOf(page, 'Clara Dupont')).toHaveCount(0);
 });
 
-test('US-01: deactivated accounts are hidden by default', async ({ page }) => {
+test('feat-09: deactivated accounts are hidden by default', async ({ page }) => {
   deactivateDaniel();
 
   await openUsersAs(page, ACCOUNTS.admin);
 
-  await expect(statusFilter(page).locator('option:checked')).toHaveText(
-    'Active',
-  );
+  await expect(statusFilter(page).locator('option:checked')).toHaveText('Active');
   await expectTotal(page, countAccounts('is_active = true'));
   const names = await listedNames(page);
   expect(names).toContain('Clara Dupont');
   expect(names).not.toContain('Daniel Smith');
 });
 
-test('US-01: see deactivated accounts', async ({ page }) => {
+test('feat-09: see deactivated accounts', async ({ page }) => {
   deactivateDaniel();
   await openUsersAs(page, ACCOUNTS.admin);
 
@@ -203,22 +179,17 @@ test('US-01: see deactivated accounts', async ({ page }) => {
   expect(names).toContain('Clara Dupont');
 });
 
-test('US-01: the list is paginated', async ({ page }) => {
-  const active = Number(
-    queryE2eDb('SELECT count(*) FROM users WHERE is_active = true'),
-  );
+test('feat-09: the list is paginated', async ({ page }) => {
+  const active = Number(queryE2eDb('SELECT count(*) FROM users WHERE is_active = true'));
   // Other spec files leave their students active, so the total is padded up to the
   // next count that ends on a partial page of 5, rather than fixed at 25.
   const total = Math.max(25, Math.ceil((active - 5) / 10) * 10 + 5);
   const values = Array.from(
     { length: total - active },
-    (_, index) =>
-      `('Filler${index}', 'Student', 'filler${index}@${FILLER_DOMAIN}')`,
+    (_, index) => `('Filler${index}', 'Student', 'filler${index}@${FILLER_DOMAIN}')`,
   ).join(', ');
   if (values) {
-    queryE2eDb(
-      `INSERT INTO users (first_name, last_name, email) VALUES ${values}`,
-    );
+    queryE2eDb(`INSERT INTO users (first_name, last_name, email) VALUES ${values}`);
   }
 
   await openUsersAs(page, ACCOUNTS.admin);
@@ -229,29 +200,22 @@ test('US-01: the list is paginated', async ({ page }) => {
   await expect(next).toBeEnabled();
 
   const fullPagesAfterFirst = (total - 15) / 10;
-  await Array.from({ length: fullPagesAfterFirst }).reduce(
-    async (previous, _, index) => {
-      await previous;
-      const from = 11 + index * 10;
-      await next.click();
-      await expect(pagination).toContainText(
-        `Showing ${from} to ${from + 9} of ${total} results`,
-      );
-      await expect(accountRows(page)).toHaveCount(10);
-      await expect(next).toBeEnabled();
-    },
-    Promise.resolve(),
-  );
+  await Array.from({ length: fullPagesAfterFirst }).reduce(async (previous, _, index) => {
+    await previous;
+    const from = 11 + index * 10;
+    await next.click();
+    await expect(pagination).toContainText(`Showing ${from} to ${from + 9} of ${total} results`);
+    await expect(accountRows(page)).toHaveCount(10);
+    await expect(next).toBeEnabled();
+  }, Promise.resolve());
 
   await next.click();
-  await expect(pagination).toContainText(
-    `Showing ${total - 4} to ${total} of ${total} results`,
-  );
+  await expect(pagination).toContainText(`Showing ${total - 4} to ${total} of ${total} results`);
   await expect(accountRows(page)).toHaveCount(5);
   await expect(next).toBeDisabled();
 });
 
-test('US-01: the list fails to load', async ({ page }) => {
+test('feat-09: the list fails to load', async ({ page }) => {
   await page.route(
     url => new URL(url).pathname === '/api/v1/users',
     route => route.fulfill({ status: 500, body: '{}' }),
@@ -259,25 +223,17 @@ test('US-01: the list fails to load', async ({ page }) => {
 
   await openUsersAs(page, ACCOUNTS.admin);
 
-  await expect(
-    page.getByRole('alert').filter({ hasText: LOAD_FAILURE }),
-  ).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: LOAD_FAILURE })).toBeVisible();
 });
 
-test('US-01: non-admin staff do not see the navigation entry', async ({
-  page,
-}) => {
+test('feat-09: non-admin staff do not see the navigation entry', async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
 
-  await expect(
-    page.getByRole('link', { name: 'Settings', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
   await expect(usersLink(page)).toHaveCount(0);
 });
 
-test('US-01: a non-admin opening the address is sent home', async ({
-  page,
-}) => {
+test('feat-09: a non-admin opening the address is sent home', async ({ page }) => {
   await openUsersAs(page, ACCOUNTS.librarian);
 
   await expect(page).toHaveURL(url => new URL(url).pathname === '/');

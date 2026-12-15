@@ -25,7 +25,7 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
     et reçoit un lien pour choisir son mot de passe. Une adresse inconnue reçoit
     la même réponse neutre, sans email. Rejetées : l'inscription libre, et
     l'inscription limitée au domaine de l'école (création à la volée,
-    [règles accès §5.2](business-rules/REGLES-METIER-ACCES.md)).
+    [phase 7](implementation/authentication-system/phase-7-sso-microsoft/README.md)).
   - L'administrateur ne régénère pas de mot de passe dans FEAT09 : un mot de
     passe oublié attend cette feature.
   - Dans FEAT09, un membre du personnel créé reçoit un **mot de passe
@@ -38,8 +38,7 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
     de passe elle-même. L'administrateur ne voit jamais de mot de passe.
   - **Le mot de passe temporaire de FEAT09 devient le secours** : panne SMTP,
     ou adresse sans boîte de réception
-    ([règles accès §5.3](business-rules/REGLES-METIER-ACCES.md), troisième
-    voie).
+    (la voie qui ne dépend ni de SMTP ni de Microsoft).
   - **Les comptes du personnel créés avec un mot de passe temporaire avant
     cette feature** : leur proposer, ou leur imposer, de passer par le lien de
     réinitialisation, pour qu'aucun mot de passe connu de l'administrateur ne
@@ -74,14 +73,27 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 - **Contenu** : `users.library_id` (la bibliothèque d'un élève) et
   `librarian_library` (les bibliothèques d'un bibliothécaire) ; le sort des
   élèves existants, qui n'ont pas de bibliothèque ; la portée réellement
-  appliquée aux copies, prêts et réservations
-  ([règles accès §2](business-rules/REGLES-METIER-ACCES.md)) ; le droit du
+  appliquée aux copies, prêts et réservations, déplacer une copie exigeant les
+  droits sur ses deux bibliothèques ; le droit du
   bibliothécaire de créer, inviter et désactiver les élèves de ses
   bibliothèques.
 - **Dépend de** : FEAT09.
+- **Déjà décidé** (conception multi-utilisateur) : un élève appartient à une
+  seule bibliothèque, et cela le contraint : il voit le catalogue de sa
+  bibliothèque, y emprunte et y réserve. Sans ce rattachement, un élève de
+  maternelle pourrait réserver un ouvrage de KS5 au Primary. Un bibliothécaire
+  est rattaché à une ou plusieurs bibliothèques, l'administrateur à aucune
+  ([ADR 0009](adr/0009-un-role-global-et-une-portee-par-rattachement.md)).
 - **Déjà décidé** (session FEAT09) : FEAT09 crée des comptes sans bibliothèque,
   et réserve leur gestion à l'`ADMIN`, parce que rien ne lirait la bibliothèque
   d'un compte avant cette feature.
+- **Déjà décidé** (session spec de la page d'accueil, 2026-12-13) : le
+  sélecteur de bibliothèque du tableau de bord de la page d'accueil (« All
+  libraries » par défaut) n'existe que parce que personne n'est encore rattaché.
+  Il **doit disparaître** avec cette feature : le tableau de bord montre alors
+  les bibliothèques de la personne connectée.
+- **À trancher** : ce que voit un bibliothécaire rattaché à plusieurs
+  bibliothèques, et l'administrateur, qui n'est rattaché à aucune.
 - **Débloque** : le nombre maximal d'emprunts par élève, et la question du prêt
   entre bibliothèques (voir FEAT08, hors périmètre).
 
@@ -136,6 +148,25 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 
 ---
 
+## Réserver au nom de l'élève connecté
+
+- **Contenu** : `POST /api/v1/holds` ne lit plus le `userId` du corps quand
+  l'appelant est un élève : l'élève est celui de la session. Le champ reste
+  accepté pour le personnel, qui réserve au comptoir pour un élève. C'est la
+  dernière faille connue de l'API depuis US-009.
+- **Dépend de** : rien. Elle ne devient exploitable que lorsque des élèves se
+  connecteront (phase 5), et doit être fermée avant.
+- **Existe déjà** : `SecurityConfig` ouvre `POST /holds` à un `USER` et décrit
+  le trou en commentaire. `ChangePasswordRequest` montre le modèle : aucun
+  identifiant de compte dans le corps.
+- **Déjà décidé** : l'élève vient de la session, jamais d'un identifiant
+  envoyé par le client.
+- **À trancher** : si un `userId` envoyé par un élève est ignoré ou refusé.
+  Précédent : le changement de mot de passe l'ignore (test *« ignores a user id
+  smuggled into the body and acts on the session's account »*).
+
+---
+
 ## Annuler une réservation
 
 - **Contenu** : l'élève annule lui-même sa réservation, `pending` ou `active`,
@@ -153,8 +184,8 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 - **Existe déjà** :
   - `GET /api/v1/holds` est réservé au personnel. `POST /api/v1/holds` est
     ouvert à un `USER`, mais fait confiance au `userId` du corps : un élève
-    peut réserver au nom d'un autre (`SecurityConfig`, règles accès §4.3,
-    §7 point 2). L'annulation ne doit pas reproduire ce trou : c'est le compte
+    peut réserver au nom d'un autre (voir « Réserver au nom de l'élève
+    connecté »). L'annulation ne doit pas reproduire ce trou : c'est le compte
     connecté qui désigne l'élève, jamais un identifiant envoyé par le client ;
   - le trigger `fn_sync_copy_on_hold_update` ne libère la copie d'une
     réservation `active` que vers `expired` ou `fulfilled`. Une annulation
@@ -191,3 +222,82 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
 - **À trancher** : ce que deviennent les maisons déjà saisies qui ne figurent
   pas dans la liste gérée, et si une maison peut être retirée alors que des
   élèves y sont.
+
+---
+
+## Dates de l'année scolaire
+
+- **Contenu** : l'administrateur configure les dates de début et de fin de
+  l'année scolaire (et, à terme, de ses trimestres : Autumn, Spring, Summer
+  term). Ces dates deviennent la base du calcul des périodes des statistiques
+  de la page d'accueil.
+- **Déjà décidé** (session spec de la page d'accueil, 2026-12-13) : en
+  attendant, les statistiques utilisent des périodes calendaires en cours — la
+  semaine depuis lundi, le mois depuis le 1er, le trimestre civil, et
+  l'**année scolaire depuis le 1er septembre**, règle fixe sans configuration.
+- **À trancher** : si les trimestres scolaires remplacent le trimestre civil
+  dans les statistiques, et ce qu'affiche une période qui tombe pendant les
+  vacances.
+
+---
+
+## Expiration des réservations en attente
+
+- **Contenu** : une réservation `pending` qui attend trop longtemps sans copie
+  expire. Aujourd'hui elle attend indéfiniment (test *« US-03: a pending hold
+  does not expire »*). Prévue au jalon J7 de la [roadmap](ROADMAP.md).
+- **Existe déjà** : `HoldExpirationScheduler` fait expirer les réservations
+  `active`, chaque nuit à 00:05 et au démarrage ;
+  `HoldRepository.findByStatusAndCreatedDateBefore` existe mais n'est appelée
+  par rien.
+- **Déjà décidé** : la date d'expiration est figée à la création, dans une
+  colonne `hold.expires_at`, et non recalculée depuis `created_date` au passage
+  de l'ordonnanceur : réduire la durée ne doit pas faire expirer rétroactivement
+  les réservations déjà posées ([ADR 0006](adr/0006-une-echeance-est-figee-a-sa-creation.md)).
+  La durée ne peut pas être plus courte que la fenêtre de retrait.
+- **À trancher** : la durée (5 semaines étaient prévues) et si elle est propre à
+  chaque bibliothèque, comme les autres règles de prêt
+  ([ADR 0005](adr/0005-les-regles-de-pret-sont-propres-a-chaque-bibliotheque.md)) ;
+  la date donnée aux réservations `pending` déjà en file ; la notification
+  `hold_expired` (voir « Notifications par email »).
+
+---
+
+## Archiver une bibliothèque
+
+- **Contenu** : l'administrateur archive une bibliothèque qui ferme. Elle
+  disparaît des sélecteurs et n'accepte plus de nouvel emprunt ni de
+  réservation ; ses copies et son historique restent consultables. La
+  suppression physique reste réservée à une bibliothèque créée par erreur, sans
+  aucune copie ni réservation.
+- **Déjà décidé** (conception multi-utilisateur) : archiver plutôt que
+  « supprimer quand c'est vide ». Une bibliothèque dont une
+  copie a servi ne se vide jamais : les copies ne sont supprimées que
+  logiquement ([ADR 0001](adr/0001-suppression-logique-des-livres-et-des-copies.md)),
+  et `copy.library_id` comme `hold.library_id` continuent de la référencer.
+- **À trancher** : ce que deviennent les emprunts en cours et les réservations
+  `pending` d'une bibliothèque archivée.
+
+---
+
+## Borrowings : l'état de la page dans l'adresse
+
+- **Contenu** : l'adresse de Borrowings reflète toujours ce que la page
+  affiche (onglet « Borrowed » / « On Hold », filtre, recherche, page), pour
+  qu'elle se partage, se mette en favori et se recharge à l'identique, et que
+  le retour arrière repasse d'un filtre à l'autre.
+- **Existe déjà** (FEAT11 US-02) : Borrowings lit un seul paramètre,
+  `?status=`, et seulement les filtres de l'onglet « Borrowed » (`overdue`,
+  `borrowed`) ; toute autre valeur retombe sur « All Loans ». C'est une porte
+  d'entrée pour le lien du tableau de bord, pas un reflet de la page : au
+  premier changement de filtre ou d'onglet, le paramètre est retiré de
+  l'adresse.
+- **Revient sur** la décision « Amendé le 2026-12-14 » de
+  [FEAT11 US-02](implementation/FEAT11-tableau-de-bord-accueil/US-02-retards-a-traiter/US-02-retards-a-traiter-spec.md),
+  qui avait écarté ce reflet parce que l'adresse de Borrowings ouverte depuis le
+  menu se mettrait à bouger. La règle « le premier clic efface l'adresse »
+  serait remplacée.
+- **À trancher** : `pushState` (chaque filtre est une étape d'historique) ou
+  `replaceState` ; ce que fait un clic sur « Borrowings » dans le menu quand la
+  page est déjà ouverte — Vaadin Router réutilise alors l'élément et n'appelle
+  pas `onBeforeEnter` sur lui (NOTES de FEAT11).

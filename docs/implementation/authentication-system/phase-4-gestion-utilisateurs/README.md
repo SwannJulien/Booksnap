@@ -3,7 +3,7 @@
 > Créer, inviter et administrer des comptes depuis l'application — au lieu du SQL
 > écrit à la main.
 
-[← Plan d'implémentation](../README.md)
+[← Backlog](../../../BACKLOG.md)
 
 > **Stories à détailler.** La première feature est spécifiée :
 > [FEAT09 — Administration des comptes](../../FEAT09-administration-des-comptes/README.md).
@@ -48,7 +48,7 @@ une fois et sert deux fois.
 ## Les trois voies d'activation
 
 Le personnel crée le compte ; la façon de l'activer découle du domaine de
-l'adresse ([règles accès §5.3](../../REGLES-METIER-ACCES.md)) :
+l'adresse :
 
 | Situation | Activation |
 |---|---|
@@ -65,8 +65,8 @@ La troisième voie est le **secours** en cas de panne SMTP.
 - **Un utilisateur n'est jamais supprimé, seulement désactivé.** `borrowing.user_id`
   est `ON DELETE CASCADE` alors que `hold.user_id` ne l'est pas : une suppression
   détruit silencieusement l'historique d'emprunts, ou échoue, selon les données de
-  la personne ([règles structurelles §3](../../REGLES-METIER-STRUCTURE.md)).
-  **L'interface ne doit proposer aucune suppression.**
+  la personne ([ADR 0002](../../../adr/0002-un-compte-n-est-jamais-supprime.md)).
+  **Seul un compte qui n'a jamais servi peut être supprimé** (FEAT09 US-06).
 - **Les jetons d'invitation sont des identifiants.** À stocker hachés, à usage
   unique, avec expiration — jamais journalisés, jamais placés dans une URL
   consignée dans les logs d'accès.

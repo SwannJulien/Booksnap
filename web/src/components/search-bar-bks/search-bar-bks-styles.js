@@ -7,21 +7,21 @@ export const searchBarBksStyles = css`
 
   .searchbar-container {
     display: grid;
-    grid-template-columns: 3fr 1fr 1fr auto;
+    grid-template-columns: 3fr 1fr 1fr;
     gap: 0.75rem;
     background-color: var(--clr-card-gray);
     padding: 1.2rem;
     border-radius: var(--border-radius-default);
     align-items: center;
 
-     @media (max-width: 56.25rem) {
+    @media (max-width: 56.25rem) {
       background-color: transparent;
       padding: 0;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 
       .searchbar-search {
         grid-column: 1 / -1;
-     }
+      }
     }
   }
 
@@ -56,20 +56,6 @@ export const searchBarBksStyles = css`
     }
   }
 
-  select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-image: url('../../../assets/arrow_down.svg');
-    background-repeat: no-repeat;
-    background-position: right 6px center;
-    background-size: 26px;
-    cursor: pointer;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   select[name='availability'].is-placeholder {
     color: var(--clr-text-muted);
   }
@@ -79,26 +65,9 @@ export const searchBarBksStyles = css`
   }
 
   select[name='availability'] {
-    padding-right: 36px;
-
     @media (max-width: 56.25rem) {
       background-color: var(--clr-nav-dark);
-      padding: 1rem;
-    }
-  }
-
-  button {
-    background-color: var(--clr-main-dark);
-    border: 1px solid var(--clr-border);
-    border-radius: var(--border-radius-default);
-    padding: 0.5rem;
-    height: 43px;
-
-    @media (max-width: 56.25rem) {
-      padding: 0.8rem;
-      height: 52px;
-      border-radius: var(--border-radius-mobile);
-      background-color: var(--clr-nav-dark);
+      padding: 1rem 36px 1rem 1rem;
     }
   }
 
@@ -120,7 +89,6 @@ export const searchBarBksStyles = css`
     height: auto;
     line-height: 1;
   }
-
 
   .genre-autocomplete {
     position: relative;

@@ -49,7 +49,7 @@ class LibraryTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("US-01: the list is sorted ignoring case")
+    @DisplayName("feat-03: the list is sorted ignoring case")
     void listIsSortedIgnoringCase() throws Exception {
         jdbcTemplate.update("INSERT INTO library (name) VALUES ('annexe')");
 
@@ -73,24 +73,24 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-01: the API refuses the list to a non-admin")
-    void refusesTheListToANonAdmin() throws Exception {
+    @DisplayName("A librarian can read the list, a student cannot")
+    void listIsReadableByStaffOnly() throws Exception {
         mockMvc.perform(get(LIBRARIES).with(user("librarian@booksnap.net").roles("LIBRARIAN")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
 
         mockMvc.perform(get(LIBRARIES).with(user("student@booksnap.net").roles("USER")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("US-01: the API refuses the list without a session")
+    @DisplayName("feat-03: the API refuses the list without a session")
     void refusesTheListWithoutASession() throws Exception {
         mockMvc.perform(get(LIBRARIES))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("US-02: the API creates the library")
+    @DisplayName("feat-03: the API creates the library")
     void createsTheLibrary() throws Exception {
         mockMvc.perform(createAsAdmin("Secondary"))
                 .andExpect(status().isCreated())
@@ -110,7 +110,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: surrounding spaces are removed")
+    @DisplayName("feat-03: surrounding spaces are removed")
     void removesSurroundingSpaces() throws Exception {
         String body = mockMvc.perform(createAsAdmin("  Secondary  "))
                 .andExpect(status().isCreated())
@@ -124,7 +124,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: the typed case is kept")
+    @DisplayName("feat-03: the typed case is kept")
     void keepsTheTypedCase() throws Exception {
         String body = mockMvc.perform(createAsAdmin("école du Lac"))
                 .andExpect(status().isCreated())
@@ -137,7 +137,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: a name differing only by case is refused")
+    @DisplayName("feat-03: a name differing only by case is refused")
     void refusesANameDifferingOnlyByCase() throws Exception {
         Integer before = countByName("PRIMARY");
 
@@ -149,7 +149,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: empty name refused by the API")
+    @DisplayName("feat-03: empty name refused by the API")
     void refusesAnEmptyName() throws Exception {
         for (String body : List.of("{}", "{\"name\":\"\"}", "{\"name\":\"   \"}")) {
             mockMvc.perform(post(LIBRARIES)
@@ -162,14 +162,14 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: name too long refused by the API")
+    @DisplayName("feat-03: name too long refused by the API")
     void refusesANameTooLong() throws Exception {
         mockMvc.perform(createAsAdmin("a".repeat(256)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("US-02: administrator only")
+    @DisplayName("feat-03: only the administrator creates a library")
     void creationIsReservedToTheAdministrator() throws Exception {
         mockMvc.perform(create("Secondary").with(user("librarian@booksnap.net").roles("LIBRARIAN")))
                 .andExpect(status().isForbidden());
@@ -181,7 +181,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: the database refuses a case duplicate")
+    @DisplayName("feat-03: the database refuses a case duplicate")
     void databaseRefusesACaseDuplicate() {
         assertThatThrownBy(() -> jdbcTemplate.update("INSERT INTO library (name) VALUES ('PRIMARY')"))
                 .isInstanceOf(DataIntegrityViolationException.class)
@@ -189,7 +189,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-02: the database refuses a null name")
+    @DisplayName("feat-03: the database refuses a null name")
     void databaseRefusesANullName() {
         assertThatThrownBy(() -> jdbcTemplate.update("INSERT INTO library (name) VALUES (NULL)"))
                 .isInstanceOf(DataIntegrityViolationException.class)
@@ -197,7 +197,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: the API renames the library")
+    @DisplayName("feat-03: the API renames the library")
     void renamesTheLibrary() throws Exception {
         long primary = libraryId("Primary");
 
@@ -210,7 +210,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: copies follow the new name")
+    @DisplayName("feat-03: copies follow the new name")
     void copiesFollowTheNewName() throws Exception {
         long preschool = libraryId("Preschool");
         long copyId = jdbcTemplate.queryForObject(
@@ -228,7 +228,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: renaming to a taken name is refused")
+    @DisplayName("feat-03: renaming to a taken name is refused")
     void refusesRenamingToATakenName() throws Exception {
         long primary = libraryId("Primary");
 
@@ -240,7 +240,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: changing only the case of its own name")
+    @DisplayName("feat-03: changing only the case of its own name")
     void changesOnlyTheCaseOfItsOwnName() throws Exception {
         long primary = libraryId("Primary");
         jdbcTemplate.update("UPDATE library SET name = 'primary' WHERE id = ?", primary);
@@ -253,7 +253,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: empty or too long name refused by the API")
+    @DisplayName("feat-03: empty or too long name refused by the API")
     void refusesAnEmptyOrTooLongRename() throws Exception {
         long primary = libraryId("Primary");
         List<String> bodies = List.of("{}", "{\"name\":\"\"}", "{\"name\":\"   \"}", "{\"name\":\"" + "a".repeat(256) + "\"}");
@@ -271,7 +271,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: unknown library")
+    @DisplayName("feat-03: unknown library")
     void refusesRenamingAnUnknownLibrary() throws Exception {
         mockMvc.perform(renameAsAdmin(999999999L, "Anything"))
                 .andExpect(status().isNotFound())
@@ -279,7 +279,7 @@ class LibraryTest {
     }
 
     @Test
-    @DisplayName("US-03: administrator only")
+    @DisplayName("feat-03: only the administrator renames a library")
     void renamingIsReservedToTheAdministrator() throws Exception {
         long primary = libraryId("Primary");
 

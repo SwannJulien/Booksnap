@@ -62,7 +62,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a living book's timeline reads in order")
+    @DisplayName("feat-05: a living book's timeline reads in order")
     void livingBookTimelineReadsInOrder() throws Exception {
         BookFixture book = scenario.createBook("US05 timeline");
         entityManager.flush();
@@ -92,7 +92,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a loan appears only once")
+    @DisplayName("feat-05: a loan appears only once")
     void loanAppearsOnce() throws Exception {
         BookFixture book = scenario.createBook("US05 single loan");
         long borrowingId = scenario.borrow(scenario.createStudent("Clara", "Dupont"), book.copyId());
@@ -106,7 +106,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a loss declaration stays in the timeline")
+    @DisplayName("feat-05: a loss declaration stays in the timeline")
     void lossDeclarationStaysInTimeline() throws Exception {
         BookFixture book = scenario.createBook("US05 lost and found");
         scenario.setCopyStatus(book.copyId(), "lost");
@@ -124,7 +124,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a found copy stays visible when a hold is waiting for it")
+    @DisplayName("feat-05: a found copy stays visible when a hold is waiting for it")
     void foundCopyStaysVisibleWhenAHoldWaits() throws Exception {
         BookFixture book = scenario.createBook("US05 found under hold");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -148,7 +148,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a deleted book's timeline stays readable")
+    @DisplayName("feat-05: a deleted book's timeline stays readable")
     void deletedBookTimelineStaysReadable() throws Exception {
         BookFixture book = scenario.createBook("US05 deleted book");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -168,7 +168,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a deleted copy's timeline stays readable")
+    @DisplayName("feat-05: a deleted copy's timeline stays readable")
     void deletedCopyTimelineStaysReadable() throws Exception {
         BookFixture book = scenario.createBook("US05 deleted copy");
         scenario.addCopy(book.bookId());
@@ -183,7 +183,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: a copy's timeline holds only that copy")
+    @DisplayName("feat-05: a copy's timeline holds only that copy")
     void copyTimelineHoldsOnlyItself() throws Exception {
         BookFixture book = scenario.createBook("US05 two copies");
         CopyFixture second = scenario.addCopy(book.bookId());
@@ -204,7 +204,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: the borrower is named")
+    @DisplayName("feat-05: the borrower is named")
     void borrowerIsNamed() throws Exception {
         scenario.actAs(LIBRARIAN);
         BookFixture book = scenario.createBook("US05 borrower");
@@ -224,7 +224,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: labels are those of the time")
+    @DisplayName("feat-05: labels are those of the time")
     void labelsAreThoseOfTheTime() throws Exception {
         BookFixture book = scenario.createBook("The Little Prince");
         scenario.renameBook(book, book.title().replace("The Little Prince", "The little prince"));
@@ -238,7 +238,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: an event carried over by the migration flags itself as such")
+    @DisplayName("feat-05: an event carried over by the migration flags itself as such")
     void backfilledEventSignalsItself() throws Exception {
         BookFixture book = scenario.createBook("US05 backfilled");
         jdbcTemplate.update("""
@@ -256,7 +256,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: an unknown book id is not a timeline")
+    @DisplayName("feat-05: an unknown book id is not a timeline")
     void unknownBookIsNotATimeline() throws Exception {
         String path = "/api/v1/books/" + ABSENT_ID + "/history";
 
@@ -269,7 +269,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-05: an unknown copy id is not one either")
+    @DisplayName("feat-05: an unknown copy id is not one either")
     void unknownCopyIsNotATimeline() throws Exception {
         String path = "/api/v1/copies/" + ABSENT_ID + "/history";
 
@@ -282,7 +282,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-06: a librarian reads the archive and the histories")
+    @DisplayName("feat-05: a librarian reads the archive and the histories")
     void librarianReadsArchiveAndHistories() throws Exception {
         BookFixture book = scenario.createBook("US06 librarian");
         entityManager.flush();
@@ -299,7 +299,7 @@ class LifecycleHistoryTest {
     }
 
     @Test
-    @DisplayName("US-06: a student still cannot reach them")
+    @DisplayName("feat-05: a student still cannot reach them")
     void studentIsRefusedEverywhere() throws Exception {
         for (String path : restrictedPaths()) {
             mockMvc.perform(get(path).with(user("student@booksnap.net").roles("USER")))

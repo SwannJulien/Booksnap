@@ -46,7 +46,7 @@ export class CopyQrModalBks extends LitElement {
                 <button-bks
                   class="print-btn"
                   label="Print QR Code"
-                  @click=${this._handlePrint}
+                  @click=${() => window.print()}
                 ></button-bks>
               `
             : html`<spinner-bks></spinner-bks>`}
@@ -71,10 +71,6 @@ export class CopyQrModalBks extends LitElement {
     this.dispatchEvent(
       new CustomEvent('modal-close', { bubbles: true, composed: true }),
     );
-  }
-
-  _handlePrint() {
-    window.print();
   }
 }
 

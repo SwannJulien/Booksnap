@@ -11,7 +11,7 @@ code reviews use, each with one meaning.
 One site of the school that uses BookSnap. A library owns copies, holds,
 students and librarians; it does not own books — a book is one record shared by
 every library, and "a library's books" are the books with at least one copy
-there. Created by an administrator only.
+there.
 _Avoid_: site, branch, school
 _In code_: `library`
 
@@ -25,13 +25,12 @@ _In code_: `copy`
 
 **Loan**:
 One copy lent to one student, from the day it is lent to the day it is
-returned. Its due date is fixed when it is created.
+returned.
 _Avoid_: checkout, emprunt (in English text)
 _In code_: `borrowing`
 
 **Lost loan**:
-A loan closed because its copy will not come back. It ends the loan the way a
-return does, but the copy becomes lost instead of going back on the shelf.
+A loan closed because its copy will not come back, instead of being returned.
 _Avoid_: returned as lost, lost return
 _In code_: `borrowing.status` `lost`; journal event `lost`
 
@@ -40,42 +39,43 @@ A loan that is not over yet, on time or late.
 _Avoid_: active loan, open loan, current borrowing
 _In code_: `borrowing.status` `borrowed` or `overdue`
 
+**Overdue loan**:
+A loan in progress whose due date has passed.
+_Avoid_: late loan, late borrowing, retard (in English text)
+_In code_: `borrowing.status` `overdue`; shown as "Late" in the Borrowings filters
+
 **Hold**:
-A student's place in the queue for a book at one library — the library of the
-copy it was placed from. It is served by whichever copy of that book in that
-library comes back first.
+A student's place in the queue for a book — not for one particular copy — at
+one library: the library of the copy it was placed from.
 _Avoid_: reservation, booking
 _In code_: `hold`
 
 **Cancelled hold**:
 A hold withdrawn before it was served, by the library or by its student. Unlike an
-expired hold, nobody failed to act: the hold was ended on purpose — today because
-no copy of the book is left at its library.
-_Avoid_: expired (that is a pickup window or a queue wait running out), deleted hold
+expired hold, nobody failed to act: the hold was ended on purpose.
+_Avoid_: expired (that is a pickup window running out, or the account being deactivated), deleted hold
 _In code_: `hold.status` `cancelled`
 
 **Borrowing duration**:
 The number of days a library lends a copy for; it sets a loan's due date.
 _Avoid_: loan period, lending time
-_In code_: `borrowing duration` (formerly the constant `BORROWING_DURATION_WEEKS`)
+_In code_: `library.borrowing_duration_days` / `Library.borrowingDurationDays`
 
 **Pickup window**:
 The number of days a copy set aside for a hold is kept for its student before
 the hold expires.
 _Avoid_: collection window, hold duration
-_In code_: `pickup window` (formerly the constant `HOLD_PICKUP_WINDOW_WEEKS`)
+_In code_: `library.pickup_window_days` / `Library.pickupWindowDays`
 
 **Loan rules**:
-A library's borrowing duration and pickup window, taken together. Each library
-has its own; there is no school-wide value.
+A library's borrowing duration and pickup window, taken together.
 _Avoid_: lending policy, parameters, global settings
 
 ### Lifecycle journal
 
 **History**:
-The ordered list of lifecycle journal events about one book or one copy,
-oldest first. A book's history includes the events of all its copies, deleted
-ones too; a copy's history holds only the events that name that copy.
+The ordered list of lifecycle journal events about one book, its copies'
+included, or about one copy, oldest first.
 _Avoid_: timeline, chronologie (in French documents, say _historique_)
 _In code_: `history`
 
@@ -108,6 +108,17 @@ What an account may administer: student, librarian or admin. One per account,
 school-wide.
 _In code_: `users.role` (`user`, `librarian`, `admin`)
 
+**House**:
+The school house a student belongs to, independent of their key stage. Houses
+compete with one another; staff members have none.
+_Avoid_: team, group
+_In code_: `users.house` (free text)
+
+**Key stage**:
+The stage of schooling a student is in: Pre-school, then KS-1 to KS-5.
+_Avoid_: year group, grade, level
+_In code_: `KeyStage` (`pre_school`, `ks_1` … `ks_5`), `users.key_stage`
+
 **Deactivated account**:
 An account that can no longer sign in and is no longer offered for new loans,
 but keeps its whole history. The opposite is an _active_ account.
@@ -120,15 +131,32 @@ practice, one created by mistake.
 _Avoid_: blank account, empty account, compte vierge (in English text)
 
 **Temporary password**:
-The password generated for a staff member when their account is created, shown
-once to the administrator who created it, to be replaced by its owner.
+The password generated for a staff member when their account is created, to be
+replaced by its owner.
 _Avoid_: initial password, one-time password (it is not single-use)
 
 ### Settings
 
 **Settings section**:
 A titled block of the Settings page that groups what one kind of thing can be
-configured (today only _Libraries_, shown to administrators). It has a heading
-and, right under it, a one-line subtitle saying what can be configured there.
+configured, such as _Libraries_.
 _Avoid_: sub-menu, tab, panel
-_In code_: `<section>` rendered by the settings view (`library-section-bks` for _Libraries_)
+_In code_: `library-section-bks` for _Libraries_
+
+### Dashboard
+
+**Dashboard**:
+The home page as staff members see it: the state of the libraries right now,
+the overdue loans, and the statistics of a period. Students do not have one.
+_Avoid_: overview (except as its on-screen title), analytics, home (when the dashboard is meant)
+
+**Statistics period**:
+The stretch of time the dashboard's statistics count loans over: this week,
+this month, this quarter or this school year, each running up to today.
+_Avoid_: range, timeframe, window (a pickup window is something else)
+
+**School year**:
+The year of schooling that starts on 1 September and runs to the next
+1 September.
+_Avoid_: academic year, année scolaire (in English text), year (alone)
+

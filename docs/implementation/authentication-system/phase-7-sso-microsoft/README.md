@@ -3,7 +3,7 @@
 > Le chemin de connexion principal en conditions réelles : les comptes de
 > l'école. Additif, sans rien réécrire.
 
-[← Plan d'implémentation](../README.md)
+[← Backlog](../../../BACKLOG.md)
 
 > **Stories à détailler.**
 
@@ -23,7 +23,7 @@ Ce n'est pas une question d'importance mais de dépendances :
 **Et surtout : la table `auth_identity` rend cette phase additive.** Une valeur
 de plus dans `provider`, rien à défaire de la phase 1. C'était l'intérêt de
 séparer le compte du moyen de preuve
-([décision D2](../../DECISIONS-MULTI-UTILISATEUR.md)).
+([ADR 0007](../../../adr/0007-le-compte-et-le-moyen-de-preuve-sont-separes.md)).
 
 ---
 
@@ -62,7 +62,6 @@ de compte.
    compte. Sinon toute personne du tenant — élèves, enseignants, personnel
    administratif — devient usager de Booksnap au premier clic.
 
-Voir [règles accès §5.2](../../REGLES-METIER-ACCES.md).
 
 ---
 
@@ -81,3 +80,21 @@ Voir [règles accès §5.2](../../REGLES-METIER-ACCES.md).
   retirée.
 - **Ne pas traiter `google`** tant que ce n'est pas demandé, même si la valeur
   existe dans l'énumération.
+- **Passer d'une adresse personnelle à l'adresse de l'école change l'identité,
+  jamais le compte.** On rattache l'identité `microsoft`, on retire l'identité
+  `local`, on met à jour `users.email` : la ligne `users` reste la même, avec
+  tout son historique ([ADR 0007](../../../adr/0007-le-compte-et-le-moyen-de-preuve-sont-separes.md)).
+  Les deux adresses ne se ressemblent pas, donc ce rattachement-là se fait par un
+  geste explicite, jamais par correspondance d'email : l'usager, déjà connecté
+  avec son mot de passe, lie son compte Microsoft ; ou, en secours, le personnel
+  change l'adresse du compte et renvoie une invitation. Les contrôles
+  `email_verified` et `tid` restent obligatoires.
+
+## Questions ouvertes
+
+- **Qui peut ajouter une seconde identité à un compte**, et l'arrivée d'une
+  identité `microsoft` supprime-t-elle l'identité `local` ou la garde-t-elle en
+  secours ?
+- **Stocker le claim `sub`, ou le couple `oid` + `tid` ?** Le `sub` d'Entra est
+  propre au couple (usager, application) : si le service informatique recrée
+  l'enregistrement d'application, toutes les identités deviennent inconnues.

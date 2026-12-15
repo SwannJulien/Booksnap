@@ -43,7 +43,7 @@ class LibraryRenameRaceTest {
     private LibraryRepository libraryRepository;
 
     @Test
-    @DisplayName("US-03: the conflict only the database detects")
+    @DisplayName("feat-03: the conflict only the database detects")
     void conflictOnlyTheDatabaseDetects() throws Exception {
         Long primary = jdbcTemplate.queryForObject("SELECT id FROM library WHERE name = 'Primary'", Long.class);
         jdbcTemplate.update("INSERT INTO library (name) VALUES ('Secondary')");

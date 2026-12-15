@@ -52,7 +52,7 @@ class LoanDatesTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    @DisplayName("US-01: a borrowing follows the loan duration of the copy's library")
+    @DisplayName("feat-08: a borrowing follows the loan duration of the copy's library")
     void borrowingFollowsTheLibrarysDuration() throws Exception {
         setRules("Primary", 21, 7);
         setRules("Preschool", 14, 7);
@@ -72,7 +72,7 @@ class LoanDatesTest {
     }
 
     @Test
-    @DisplayName("US-01: a copy set aside follows the pickup window of its library")
+    @DisplayName("feat-08: a copy set aside follows the pickup window of its library")
     void setAsideCopyFollowsThePickupWindow() throws Exception {
         setRules("Primary", 14, 3);
         long book = createBook("Primary");
@@ -93,7 +93,7 @@ class LoanDatesTest {
     }
 
     @Test
-    @DisplayName("US-01: a borrowing in progress keeps its due date")
+    @DisplayName("feat-08: a borrowing in progress keeps its due date")
     void borrowingInProgressKeepsItsDueDate() throws Exception {
         setRules("Primary", 14, 7);
         long copy = createBookIn("Primary");
@@ -112,7 +112,7 @@ class LoanDatesTest {
     }
 
     @Test
-    @DisplayName("US-01: a copy already set aside keeps its deadline")
+    @DisplayName("feat-08: a copy already set aside keeps its deadline")
     void setAsideCopyKeepsItsDeadline() throws Exception {
         setRules("Primary", 14, 7);
         long book = createBook("Primary");

@@ -67,7 +67,7 @@ class UserControllerDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: an open session is closed on deactivation (after the service)")
+    @DisplayName("feat-09: an open session is closed on deactivation (after the service)")
     void closesTheSessionsAfterTheService() throws Exception {
         when(userService.deactivate(ID)).thenReturn(account());
 
@@ -81,7 +81,7 @@ class UserControllerDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: an open session is closed on deactivation (not when the account is unknown)")
+    @DisplayName("feat-09: an open session is closed on deactivation (not when the account is unknown)")
     void keepsTheSessionsWhenTheAccountIsUnknown() throws Exception {
         when(userService.deactivate(ID)).thenThrow(new UserNotFoundException(ID));
 
@@ -92,7 +92,7 @@ class UserControllerDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: an open session is closed on deactivation (not when the account has loans in progress)")
+    @DisplayName("feat-09: an open session is closed on deactivation (not when the account has loans in progress)")
     void keepsTheSessionsWhenTheAccountHasLoansInProgress() throws Exception {
         when(userService.deactivate(ID)).thenThrow(new AccountHasLoansInProgressException());
 
@@ -104,7 +104,7 @@ class UserControllerDeactivationTest {
     }
 
     @Test
-    @DisplayName("US-05: an open session is closed on deactivation (not on the caller's own account)")
+    @DisplayName("feat-09: an open session is closed on deactivation (not on the caller's own account)")
     void keepsTheSessionsOnTheCallersOwnAccount() throws Exception {
         mockMvc.perform(post(url(CALLER_ID)))
                 .andExpect(status().isForbidden())

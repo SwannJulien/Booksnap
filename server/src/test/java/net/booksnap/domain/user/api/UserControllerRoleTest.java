@@ -71,7 +71,7 @@ class UserControllerRoleTest {
     }
 
     @Test
-    @DisplayName("US-04: the sessions of the account are closed after the service when the role changed")
+    @DisplayName("feat-09: the sessions of the account are closed after the service when the role changed")
     void closesTheSessionsAfterTheServiceWhenTheRoleChanged() throws Exception {
         when(userService.changeRole(eq(ID), any(ChangeRoleRequest.class)))
                 .thenReturn(new RoleChange(account(), true));
@@ -86,7 +86,7 @@ class UserControllerRoleTest {
     }
 
     @Test
-    @DisplayName("US-04: the sessions stay open when the role did not change")
+    @DisplayName("feat-09: the sessions stay open when the role did not change")
     void keepsTheSessionsWhenTheRoleDidNotChange() throws Exception {
         when(userService.changeRole(eq(ID), any(ChangeRoleRequest.class)))
                 .thenReturn(new RoleChange(account(), false));
@@ -98,7 +98,7 @@ class UserControllerRoleTest {
     }
 
     @Test
-    @DisplayName("US-04: the sessions stay open when the change is refused")
+    @DisplayName("feat-09: the sessions stay open when the change is refused")
     void keepsTheSessionsWhenTheChangeIsRefused() throws Exception {
         when(userService.changeRole(eq(ID), any(ChangeRoleRequest.class)))
                 .thenThrow(new UserNotFoundException(ID));

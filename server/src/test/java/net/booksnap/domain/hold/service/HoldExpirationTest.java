@@ -68,7 +68,7 @@ class HoldExpirationTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    @DisplayName("US-03: a hold past its deadline expires")
+    @DisplayName("feat-08: a hold past its deadline expires")
     void holdPastItsDeadlineExpires() throws Exception {
         Book book = createBook();
         long alice = createStudent("Alice");
@@ -84,7 +84,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: the last pickup day does not expire")
+    @DisplayName("feat-08: the last pickup day does not expire")
     void lastPickupDayDoesNotExpire() throws Exception {
         Book book = createBook();
         long alice = createStudent("Alice");
@@ -98,7 +98,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: the freed copy goes to the next in line")
+    @DisplayName("feat-08: the freed copy goes to the next in line")
     void freedCopyGoesToTheNextInLine() throws Exception {
         jdbcTemplate.update("UPDATE library SET pickup_window_days = ? WHERE name = 'Preschool'", PICKUP_WINDOW);
         Book book = createBook();
@@ -125,7 +125,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: the freed copy does not serve another library")
+    @DisplayName("feat-08: the freed copy does not serve another library")
     void freedCopyDoesNotServeAnotherLibrary() throws Exception {
         Book book = createBook();
         long r1 = addCopy(book, "Primary");
@@ -148,7 +148,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: several holds expire the same day")
+    @DisplayName("feat-08: several holds expire the same day")
     void severalHoldsExpireTheSameDay() throws Exception {
         Book book = createBook();
         long r1 = addCopy(book, "Primary");
@@ -169,7 +169,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: startup catches up missed days")
+    @DisplayName("feat-08: startup catches up missed days")
     void startupCatchesUpMissedDays() throws Exception {
         Book book = createBook();
         long alice = createStudent("Alice");
@@ -184,7 +184,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: the expiry is logged under the system")
+    @DisplayName("feat-08: the expiry is logged under the system")
     void expiryIsLoggedUnderTheSystem() throws Exception {
         Book book = createBook();
         long alice = createStudent("Alice");
@@ -206,7 +206,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: a pending hold does not expire")
+    @DisplayName("feat-08: a pending hold does not expire")
     void pendingHoldDoesNotExpire() throws Exception {
         Book book = createBook();
         borrowAll(book.p1());
@@ -221,7 +221,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: finished holds are untouched")
+    @DisplayName("feat-08: finished holds are untouched")
     void finishedHoldsAreUntouched() throws Exception {
         Book book = createBook();
         long p2 = addCopy(book, "Preschool");
@@ -243,7 +243,7 @@ class HoldExpirationTest {
     }
 
     @Test
-    @DisplayName("US-03: a student whose hold expired can hold again")
+    @DisplayName("feat-08: a student whose hold expired can hold again")
     void studentWhoseHoldExpiredCanHoldAgain() throws Exception {
         Book book = createBook();
         long alice = createStudent("Alice");

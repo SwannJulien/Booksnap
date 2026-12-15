@@ -20,15 +20,13 @@ const DANIEL_EMAIL = 'daniel.smith@example.com';
 const EMMA_EMAIL = 'emma.wilson@example.com';
 
 const INVALID_CREDENTIALS = 'Email or password is incorrect.';
-const SESSION_EXPIRED =
-  'Your session has expired. Sign in again to carry on where you left off.';
+const SESSION_EXPIRED = 'Your session has expired. Sign in again to carry on where you left off.';
 const OWN_ACCOUNT_MESSAGE = 'You cannot deactivate your own account.';
 
 const ids = {};
 
 test.beforeAll(() => {
-  const idOf = email =>
-    Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
+  const idOf = email => Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
   ids.clara = idOf(CLARA_EMAIL);
   ids.bob = idOf(BOB_EMAIL);
   ids.alice = idOf(ALICE_EMAIL);
@@ -64,22 +62,16 @@ const reactivateHeading = page =>
     name: 'Reactivate account',
     exact: true,
   });
-const modalButton = (modal, name) =>
-  modal.getByRole('button', { name, exact: true });
-const menuItem = (page, name) =>
-  page.getByRole('menuitem', { name, exact: true });
-const searchBox = page =>
-  page.getByRole('searchbox', { name: 'Search by name or email' });
-const statusFilter = page =>
-  page.getByRole('combobox', { name: 'Status', exact: true });
-const archiveLink = page =>
-  page.getByRole('link', { name: 'Archive', exact: true });
+const modalButton = (modal, name) => modal.getByRole('button', { name, exact: true });
+const menuItem = (page, name) => page.getByRole('menuitem', { name, exact: true });
+const searchBox = page => page.getByRole('searchbox', { name: 'Search by name or email' });
+const statusFilter = page => page.getByRole('combobox', { name: 'Status', exact: true });
+const archiveLink = page => page.getByRole('link', { name: 'Archive', exact: true });
 const accountRows = (page, email) =>
   page.locator('users-view').locator('tr:has(td)').filter({ hasText: email });
 const statusCell = row => row.locator('td').nth(3);
 
-const isActive = id =>
-  queryE2eDb(`SELECT is_active FROM users WHERE id = ${id}`);
+const isActive = id => queryE2eDb(`SELECT is_active FROM users WHERE id = ${id}`);
 const holdsOf = id =>
   queryE2eDb(
     `SELECT string_agg(id || ':' || status || ':' || coalesce(copy_id::text, '-'), ',' ORDER BY id) FROM hold WHERE user_id = ${id}`,
@@ -165,9 +157,7 @@ async function expectSessionClosed(page) {
 async function openCopyMenu(page, book) {
   await searchCatalogFor(page, book.title);
   await expandBook(page, book.title);
-  await copyRow(page, book.code)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await copyRow(page, book.code).getByRole('button', { name: 'More actions' }).click();
 }
 
 async function searchStudent(page, placeholder, query) {
@@ -188,19 +178,12 @@ async function searchInLoanModal(page, book, query) {
 async function searchInHoldModal(page, book, query) {
   await openCopyMenu(page, book);
   await menuItem(page, 'Hold a book').click();
-  await searchStudent(
-    page,
-    'Search a student by name, surname or email...',
-    query,
-  );
+  await searchStudent(page, 'Search a student by name, surname or email...', query);
 }
 
-const studentRow = (page, email) =>
-  page.getByRole('row').filter({ hasText: email });
+const studentRow = (page, email) => page.getByRole('row').filter({ hasText: email });
 
-test('US-05: the confirmation announces what the deactivation triggers', async ({
-  page,
-}) => {
+test('feat-09: the confirmation announces what the deactivation triggers', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await pendingHoldForClara(page, 'US-05 Pending');
   await activeHoldForClara(page, 'US-05 Active');
@@ -210,18 +193,14 @@ test('US-05: the confirmation announces what the deactivation triggers', async (
 
   const modal = deactivateModal(page);
   await expect(
-    modal.getByText(
-      'Clara Dupont will be signed out and will no longer be able to sign in.',
-    ),
+    modal.getByText('Clara Dupont will be signed out and will no longer be able to sign in.'),
   ).toBeVisible();
   await expect(modal.getByText('Holds that will expire: 2.')).toBeVisible();
   await expect(modalButton(modal, 'Cancel')).toBeVisible();
   await expect(modalButton(modal, 'Deactivate')).toBeVisible();
 });
 
-test('US-05: an account with loans in progress cannot be deactivated', async ({
-  page,
-}) => {
+test('feat-09: an account with loans in progress cannot be deactivated', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   const hobbit = await createBook(page, 'US-05 The Hobbit');
   const matilda = await createBook(page, 'US-05 Matilda');
@@ -241,21 +220,14 @@ test('US-05: an account with loans in progress cannot be deactivated', async ({
     ),
   ).toBeVisible();
   const loanLine = title =>
-    modal
-      .getByRole('listitem')
-      .or(modal.getByRole('row'))
-      .filter({ hasText: title });
+    modal.getByRole('listitem').or(modal.getByRole('row')).filter({ hasText: title });
   const hobbitLine = loanLine(hobbit.title);
   await expect(hobbitLine).toContainText(hobbit.code);
-  await expect(hobbitLine).toContainText(
-    formatDueDate(endDateOf(hobbitLoan.id)),
-  );
+  await expect(hobbitLine).toContainText(formatDueDate(endDateOf(hobbitLoan.id)));
   await expect(hobbitLine).not.toContainText('Late');
   const matildaLine = loanLine(matilda.title);
   await expect(matildaLine).toContainText(matilda.code);
-  await expect(matildaLine).toContainText(
-    formatDueDate(endDateOf(matildaLoan.id)),
-  );
+  await expect(matildaLine).toContainText(formatDueDate(endDateOf(matildaLoan.id)));
   await expect(matildaLine).toContainText('Late');
   await expect(modalButton(modal, 'Close')).toBeVisible();
   await expect(modalButton(modal, 'Deactivate')).toHaveCount(0);
@@ -267,24 +239,20 @@ test('US-05: an account with loans in progress cannot be deactivated', async ({
   expect(isActive(ids.clara)).toBe('t');
 });
 
-test('US-05: the administrator deactivates a student', async ({ page }) => {
+test('feat-09: the administrator deactivates a student', async ({ page }) => {
   await openUsersAsAdmin(page);
   await openDeactivateFor(page, CLARA_EMAIL);
 
   await modalButton(deactivateModal(page), 'Deactivate').click();
 
   await expect(deactivateHeading(page)).toBeHidden();
-  await expect(statusFilter(page).locator('option:checked')).toHaveText(
-    'Active',
-  );
+  await expect(statusFilter(page).locator('option:checked')).toHaveText('Active');
   await expect(accountRows(page, CLARA_EMAIL)).toHaveCount(0);
   await statusFilter(page).selectOption({ label: 'Deactivated' });
-  await expect(statusCell(accountRows(page, CLARA_EMAIL))).toHaveText(
-    'Deactivated',
-  );
+  await expect(statusCell(accountRows(page, CLARA_EMAIL))).toHaveText('Deactivated');
 });
 
-test('US-05: a deactivated account can no longer sign in', async ({ page }) => {
+test('feat-09: a deactivated account can no longer sign in', async ({ page }) => {
   deactivateInDb(ids.clara);
 
   await attemptSignIn(page, CLARA_EMAIL);
@@ -292,10 +260,7 @@ test('US-05: a deactivated account can no longer sign in', async ({ page }) => {
   await expect(page.getByText(INVALID_CREDENTIALS)).toBeVisible();
 });
 
-test('US-05: an open session is closed on deactivation', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: an open session is closed on deactivation', async ({ page, browser }) => {
   const bob = await openSession(browser, ACCOUNTS.librarian);
 
   try {
@@ -312,9 +277,7 @@ test('US-05: an open session is closed on deactivation', async ({
   }
 });
 
-test('US-05: a deactivated account is no longer offered at the counter', async ({
-  page,
-}) => {
+test('feat-09: a deactivated account is no longer offered at the counter', async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
   const available = await createBook(page, 'US-05 Counter loan');
   const out = await createBook(page, 'US-05 Counter hold');
@@ -336,7 +299,7 @@ test('US-05: a deactivated account is no longer offered at the counter', async (
   }
 });
 
-test('US-05: reactivating an account', async ({ page, browser }) => {
+test('feat-09: reactivating an account', async ({ page, browser }) => {
   deactivateInDb(ids.clara);
   await openUsersAsAdmin(page);
   await statusFilter(page).selectOption({ label: 'Deactivated' });
@@ -347,9 +310,7 @@ test('US-05: reactivating an account', async ({ page, browser }) => {
   await expect(reactivateHeading(page)).toBeVisible();
   const modal = reactivateModal(page);
   await expect(
-    modal.getByText(
-      'Clara Dupont will be able to sign in again. Expired holds are not restored.',
-    ),
+    modal.getByText('Clara Dupont will be able to sign in again. Expired holds are not restored.'),
   ).toBeVisible();
 
   await modalButton(modal, 'Reactivate').click();
@@ -371,9 +332,7 @@ test('US-05: reactivating an account', async ({ page, browser }) => {
   }
 });
 
-test('US-05: the menu offers the action that matches the status', async ({
-  page,
-}) => {
+test('feat-09: the menu offers the action that matches the status', async ({ page }) => {
   deactivateInDb(ids.daniel);
   await openUsersAsAdmin(page);
   await statusFilter(page).selectOption({ label: 'All statuses' });
@@ -387,7 +346,7 @@ test('US-05: the menu offers the action that matches the status', async ({
   await expect(menuItem(page, 'Deactivate')).toHaveCount(0);
 });
 
-test('US-05: abandoning the deactivation', async ({ page }) => {
+test('feat-09: abandoning the deactivation', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await pendingHoldForClara(page, 'US-05 Abandon');
   const holdsBefore = holdsOf(ids.clara);
@@ -402,22 +361,17 @@ test('US-05: abandoning the deactivation', async ({ page }) => {
   expect(holdsOf(ids.clara)).toBe(holdsBefore);
 });
 
-test('US-05: the administrator cannot deactivate themselves', async ({
-  page,
-}) => {
+test('feat-09: the administrator cannot deactivate themselves', async ({ page }) => {
   await openUsersAsAdmin(page);
 
   await openRowMenu(page, ALICE_EMAIL);
   await expect(menuItem(page, 'Edit')).toBeVisible();
   await expect(menuItem(page, 'Deactivate')).toHaveCount(0);
 
-  const response = await page.request.fetch(
-    `/api/v1/users/${ids.alice}/deactivate`,
-    {
-      method: 'POST',
-      headers: { 'X-XSRF-TOKEN': await csrfToken(page) },
-    },
-  );
+  const response = await page.request.fetch(`/api/v1/users/${ids.alice}/deactivate`, {
+    method: 'POST',
+    headers: { 'X-XSRF-TOKEN': await csrfToken(page) },
+  });
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(OWN_ACCOUNT_MESSAGE);
   expect(isActive(ids.alice)).toBe('t');

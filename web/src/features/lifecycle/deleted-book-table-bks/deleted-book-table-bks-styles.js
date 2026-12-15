@@ -3,6 +3,7 @@ import { css } from 'lit';
 export const deletedBookTableBksStyles = css`
   :host {
     display: block;
+    overflow-x: auto;
   }
 
   table {

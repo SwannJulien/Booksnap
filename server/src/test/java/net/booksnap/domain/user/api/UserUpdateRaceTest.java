@@ -50,7 +50,7 @@ class UserUpdateRaceTest {
     private UserRepository userRepository;
 
     @Test
-    @DisplayName("US-03: an update does not rewrite last_login")
+    @DisplayName("feat-09: an update does not rewrite last_login")
     void anUpdateDoesNotRewriteLastLogin() throws Exception {
         Long id = jdbcTemplate.queryForObject(
                 "INSERT INTO users (first_name, last_name, email, key_stage) "

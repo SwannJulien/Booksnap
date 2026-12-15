@@ -25,9 +25,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * One row per line of the permission matrix (access rules §3), checked against the real
- * filter chain: US-009 is a configuration change, and configuration is only ever verified
- * by running it.
+ * One row per line of the permission matrix in {@code SecurityConfig}, checked against the
+ * real filter chain: US-009 is a configuration change, and configuration is only ever
+ * verified by running it. This test is the matrix's reference: no document repeats it.
  *
  * <p><strong>Needs the development database up</strong> ({@code docker compose up -d db}):
  * the whole context boots, Flyway included. Run from the IDE like the application itself.
@@ -59,7 +59,7 @@ class ApiAuthorizationMatrixTest {
     private MockMvc mockMvc;
 
     /**
-     * The 48 business endpoints of the project, in controller order. The count is part of
+     * The 53 business endpoints of the project, in controller order. The count is part of
      * the story: a missing line here is an endpoint nobody checked.
      */
     private static Stream<Arguments> permissionMatrix() {
@@ -113,7 +113,7 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.GET, "/api/v1/archive/books", STAFF),
                 Arguments.of(HttpMethod.GET, "/api/v1/archive/copies", STAFF),
 
-                // UserController — the reason this story exists (access rules §4.4)
+                // UserController — the reason this story exists: the user directory was open to anyone
                 Arguments.of(HttpMethod.GET, "/api/v1/users/search", STAFF),
                 Arguments.of(HttpMethod.GET, "/api/v1/users", ADMIN_ONLY),
                 Arguments.of(HttpMethod.POST, "/api/v1/users", ADMIN_ONLY),
@@ -127,11 +127,17 @@ class ApiAuthorizationMatrixTest {
                 Arguments.of(HttpMethod.DELETE, "/api/v1/users/" + ABSENT_ID, ADMIN_ONLY),
 
                 // LibraryController
-                Arguments.of(HttpMethod.GET, "/api/v1/libraries", ADMIN_ONLY),
+                Arguments.of(HttpMethod.GET, "/api/v1/libraries", STAFF),
                 Arguments.of(HttpMethod.POST, "/api/v1/libraries", ADMIN_ONLY),
                 Arguments.of(HttpMethod.PUT, "/api/v1/libraries/" + ABSENT_ID, ADMIN_ONLY),
                 Arguments.of(HttpMethod.GET, "/api/v1/libraries/loan-rules", STAFF),
-                Arguments.of(HttpMethod.PUT, "/api/v1/libraries/" + ABSENT_ID + "/loan-rules", ADMIN_ONLY));
+                Arguments.of(HttpMethod.PUT, "/api/v1/libraries/" + ABSENT_ID + "/loan-rules", ADMIN_ONLY),
+
+                // DashboardController
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/counters", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/overdue-loans", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/book-statistics", STAFF),
+                Arguments.of(HttpMethod.GET, "/api/v1/dashboard/reader-statistics", STAFF));
     }
 
     @ParameterizedTest(name = "{0} {1}")

@@ -8,18 +8,11 @@ auth {
 }
 
 docs {
-  Roles accepted, per access rules §3:
+  Who may call what is in ApiAuthorizationMatrixTest (server/src/test/java/net/booksnap/config/),
+  one row per endpoint, checked against the real filter chain.
 
-    GET     /books, /books/search, /books/{id}      any signed-in user
-    GET     /books/{id}/copies, /books/key-stages   any signed-in user
-    GET     /books/{id}/history                     librarian, admin
-    POST    /books                                  librarian, admin
-    PUT     /books/{id}                             librarian, admin
-    DELETE  /books/{id}                             admin only
-
-  `deleteBook` is the one line of this folder a librarian is refused. A book record is
-  shared by every library and its copies cascade with it, so one deletion can empty
-  another library's shelves — no per-library scope could make it safe (access rules
-  §4.1). A librarian sending it gets 403; an administrator gets 204, or 409 when a copy
-  has ever been borrowed.
+  `deleteBook` is the one call of this folder a librarian is refused. A book record is
+  shared by every library and deleting it deletes its copies with it, so one deletion can
+  empty another library's shelves (docs/adr/0001). A librarian sending it gets 403; an
+  administrator gets 204, or 409 while a loan or a hold of the book is in progress.
 }

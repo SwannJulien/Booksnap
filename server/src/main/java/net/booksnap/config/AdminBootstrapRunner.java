@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Creating an account requires being an administrator, and the two ways of becoming
  * one without already being one — an emailed invitation and Microsoft SSO — are both
- * later phases. This runner is the third way described in access rules §5.3, and the only
- * one available on a database nobody has ever signed into.
+ * later phases. This runner is the third way — a password handed over out of band — and
+ * the only one available on a database nobody has ever signed into.
  *
  * <p><strong>It is a door, and it has to close behind itself.</strong> The condition is
  * "no account holds the {@code admin} role", never "this particular account does not

@@ -29,26 +29,20 @@ test.describe.configure({ mode: 'serial' });
 
 const ACCESS_DENIED_BANNER =
   'You do not have permission to do that. Ask a librarian or an administrator.';
-const ARCHIVE_REFUSAL =
-  'Only librarians and administrators can see the archive.';
+const ARCHIVE_REFUSAL = 'Only librarians and administrators can see the archive.';
 const EVENT_DATE = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{2}:\d{2}$/;
 const HISTORY_COLUMNS = ['Date', 'Event', 'Copy', 'By'];
 const HISTORY_FAILURE = 'Could not load the history.';
 
 const userName = page => page.locator('nav span.user-name');
-const archiveEntry = page =>
-  page.locator('nav li:has(> a[href="/analytics"]) + li > a');
-const deletedBooks = page =>
-  page.getByRole('region', { name: 'Deleted books' });
-const deletedCopies = page =>
-  page.getByRole('region', { name: 'Deleted copies' });
+const archiveEntry = page => page.locator('nav li:has(> a[href="/borrowings"]) + li > a');
+const deletedBooks = page => page.getByRole('region', { name: 'Deleted books' });
+const deletedCopies = page => page.getByRole('region', { name: 'Deleted copies' });
 const historyDialog = page => page.getByRole('dialog');
 const historyModal = page => page.locator('history-modal-bks');
-const historyHeading = (page, name) =>
-  page.getByRole('heading', { name, exact: true });
+const historyHeading = (page, name) => page.getByRole('heading', { name, exact: true });
 const bodyRows = scope => scope.locator('tbody tr');
-const alertWith = (page, text) =>
-  page.getByRole('alert').filter({ hasText: text });
+const alertWith = (page, text) => page.getByRole('alert').filter({ hasText: text });
 
 async function withAdmin(browser, setup) {
   const { context, page } = await openSession(browser, ACCOUNTS.admin);
@@ -99,31 +93,28 @@ async function mockEmptyHistory(page) {
   );
 }
 
-test('US-06: staff have an Archive entry', async ({ page, browser }) => {
+test('feat-05: staff have an Archive entry', async ({ page, browser }) => {
   await signIn(page, ACCOUNTS.admin);
   await expect(userName(page)).toHaveText(ACCOUNTS.admin.fullName);
   await expect(archiveEntry(page)).toHaveText('Archive');
   await expect(archiveEntry(page)).toHaveAttribute('href', '/archive');
 
-  const { context, page: librarianPage } = await openSession(
-    browser,
-    ACCOUNTS.librarian,
-  );
+  const { context, page: librarianPage } = await openSession(browser, ACCOUNTS.librarian);
   await expect(userName(librarianPage)).toHaveText(ACCOUNTS.librarian.fullName);
   await expect(archiveEntry(librarianPage)).toHaveText('Archive');
   await expect(archiveEntry(librarianPage)).toHaveAttribute('href', '/archive');
   await context.close();
 });
 
-test('US-06: a student does not see it', async ({ page }) => {
+test('feat-05: a student does not see it', async ({ page }) => {
   await signIn(page, ACCOUNTS.user);
 
   await expect(userName(page)).toHaveText(ACCOUNTS.user.fullName);
-  await expect(page.locator('nav a[href="/analytics"]')).toBeVisible();
+  await expect(page.locator('nav a[href="/borrowings"]')).toBeVisible();
   await expect(page.locator('nav a[href="/archive"]')).toHaveCount(0);
 });
 
-test('US-06: a student opening the address is refused', async ({ page }) => {
+test('feat-05: a student opening the address is refused', async ({ page }) => {
   await openArchiveAs(page, ACCOUNTS.user);
 
   await expect(alertWith(page, ACCESS_DENIED_BANNER)).toBeVisible();
@@ -139,7 +130,7 @@ test('US-06: a student opening the address is refused', async ({ page }) => {
   await expect(alertWith(page, ARCHIVE_REFUSAL)).toBeVisible();
 });
 
-test('US-06: the archive shows both lists', async ({ page, browser }) => {
+test('feat-05: the archive shows both lists', async ({ page, browser }) => {
   emptyArchive();
   const { first, second, living } = await withAdmin(browser, async admin => {
     const firstBook = await createDeletedBook(admin, 'US06 first deleted');
@@ -163,33 +154,19 @@ test('US-06: the archive shows both lists', async ({ page, browser }) => {
   const columns = scope => names =>
     Promise.all(
       names.map(name =>
-        expect(
-          scope.getByRole('columnheader', { name, exact: true }),
-        ).toBeVisible(),
+        expect(scope.getByRole('columnheader', { name, exact: true })).toBeVisible(),
       ),
     );
-  await columns(books)([
-    'Title',
-    'Deleted on',
-    'Deleted by',
-    'Copies deleted with it',
-  ]);
+  await columns(books)(['Title', 'Deleted on', 'Deleted by', 'Copies deleted with it']);
   await columns(copies)(['Code', 'Book', 'Deleted on', 'Deleted by']);
 
   await expect(bodyRows(books)).toHaveCount(2);
-  expect(await columnTexts(books, 'Title')).toEqual([
-    second.title,
-    first.title,
-  ]);
+  expect(await columnTexts(books, 'Title')).toEqual([second.title, first.title]);
   expect((await columnTexts(books, 'Deleted on'))[0]).toMatch(EVENT_DATE);
-  expect((await columnTexts(books, 'Deleted by'))[0]).toBe(
-    ACCOUNTS.admin.email,
-  );
+  expect((await columnTexts(books, 'Deleted by'))[0]).toBe(ACCOUNTS.admin.email);
   expect((await columnTexts(books, 'Copies deleted with it'))[0]).toBe('2');
 
-  await expect(
-    copies.getByRole('row').filter({ hasText: living.title }),
-  ).toBeVisible();
+  await expect(copies.getByRole('row').filter({ hasText: living.title })).toBeVisible();
   const codes = await columnTexts(copies, 'Code');
   const titles = await columnTexts(copies, 'Book');
   expect(codes[titles.indexOf(living.title)]).toBe(living.code);
@@ -200,17 +177,13 @@ test('US-06: the archive shows both lists', async ({ page, browser }) => {
   );
 });
 
-test('US-06: an empty archive says so', async ({ page }) => {
+test('feat-05: an empty archive says so', async ({ page }) => {
   const empty = size => ({
     data: [],
     page: { size, page: 1, totalElements: 0, totalPages: 0 },
   });
-  await page.route('**/api/v1/archive/books*', route =>
-    route.fulfill({ json: empty(10) }),
-  );
-  await page.route('**/api/v1/archive/copies*', route =>
-    route.fulfill({ json: empty(10) }),
-  );
+  await page.route('**/api/v1/archive/books*', route => route.fulfill({ json: empty(10) }));
+  await page.route('**/api/v1/archive/copies*', route => route.fulfill({ json: empty(10) }));
 
   await openArchiveAs(page, ACCOUNTS.admin);
 
@@ -219,10 +192,7 @@ test('US-06: an empty archive says so', async ({ page }) => {
   await expect(page.locator('table')).toHaveCount(0);
 });
 
-test('US-06: the archive is browsed page by page', async ({
-  page,
-  browser,
-}) => {
+test('feat-05: the archive is browsed page by page', async ({ page, browser }) => {
   emptyArchive();
   const titles = await withAdmin(browser, async admin => {
     const created = await createDeletedBooks(admin, 'US06 paged', 12);
@@ -252,12 +222,8 @@ test('US-06: the archive is browsed page by page', async ({
   expect(await copies.innerText()).toBe(copiesBefore);
 });
 
-test('US-06: a server failure does not leave a blank screen', async ({
-  page,
-}) => {
-  await page.route('**/api/v1/archive/books*', route =>
-    route.fulfill({ status: 500, body: '{}' }),
-  );
+test('feat-05: a server failure does not leave a blank screen', async ({ page }) => {
+  await page.route('**/api/v1/archive/books*', route => route.fulfill({ status: 500, body: '{}' }));
   await page.route('**/api/v1/archive/copies*', route =>
     route.fulfill({ status: 500, body: '{}' }),
   );
@@ -269,10 +235,7 @@ test('US-06: a server failure does not leave a blank screen', async ({
   await expect(page.locator('spinner-bks')).toHaveCount(0);
 });
 
-test("US-06: a deleted book's history opens from the archive", async ({
-  page,
-  browser,
-}) => {
+test("feat-05: a deleted book's history opens from the archive", async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin => {
     const created = await createBook(admin, 'Le Petit Prince');
     await borrowAndReturn(admin, created.copyId);
@@ -284,9 +247,7 @@ test("US-06: a deleted book's history opens from the archive", async ({
   await openHistoryOfRow(deletedBooks(page), book.title);
 
   const modal = historyModal(page);
-  await expect(
-    historyHeading(page, `History of "${book.title}"`),
-  ).toBeVisible();
+  await expect(historyHeading(page, `History of "${book.title}"`)).toBeVisible();
   await expect(modal.getByRole('columnheader')).toHaveText(HISTORY_COLUMNS);
   const milestones = [
     `Book created as "${book.title}"`,
@@ -295,11 +256,7 @@ test("US-06: a deleted book's history opens from the archive", async ({
     'Book deleted',
   ];
   await expect
-    .poll(async () =>
-      (await columnTexts(modal, 'Event')).filter(text =>
-        milestones.includes(text),
-      ),
-    )
+    .poll(async () => (await columnTexts(modal, 'Event')).filter(text => milestones.includes(text)))
     .toEqual(milestones);
   for (const date of await columnTexts(modal, 'Date')) {
     expect(date).toMatch(EVENT_DATE);
@@ -309,10 +266,7 @@ test("US-06: a deleted book's history opens from the archive", async ({
   }
 });
 
-test("US-06: a book's history names the copy of each event", async ({
-  page,
-  browser,
-}) => {
+test("feat-05: a book's history names the copy of each event", async ({ page, browser }) => {
   const { book, codes } = await withAdmin(browser, async admin => {
     const created = await createBook(admin, 'US06 three copies');
     const second = await addCopy(admin, created.bookId, 'Mystery');
@@ -325,21 +279,18 @@ test("US-06: a book's history names the copy of each event", async ({
   await openHistoryOfRow(deletedBooks(page), book.title);
 
   const modal = historyModal(page);
-  await expect(
-    historyHeading(page, `History of "${book.title}"`),
-  ).toBeVisible();
+  await expect(historyHeading(page, `History of "${book.title}"`)).toBeVisible();
   await expect(bodyRows(modal).first()).toBeVisible();
   const events = await columnTexts(modal, 'Event');
   const copyCells = await columnTexts(modal, 'Copy');
-  const copiesOf = label =>
-    events.flatMap((event, i) => (event === label ? [copyCells[i]] : []));
+  const copiesOf = label => events.flatMap((event, i) => (event === label ? [copyCells[i]] : []));
   expect(copiesOf('Copy created').sort()).toEqual([...codes].sort());
   expect(copiesOf('Copy deleted').sort()).toEqual([...codes].sort());
   expect(copiesOf(`Book created as "${book.title}"`)).toEqual(['']);
   expect(copiesOf('Book deleted')).toEqual(['']);
 });
 
-test('US-06: the history of a copy deleted alone holds only that copy', async ({
+test('feat-05: the history of a copy deleted alone holds only that copy', async ({
   page,
   browser,
 }) => {
@@ -431,9 +382,7 @@ let outlineBookPromise;
 function outlineBook(browser) {
   outlineBookPromise ??= (async () => {
     const student = clara();
-    const book = await withAdmin(browser, async admin =>
-      createBook(admin, 'US06 labels'),
-    );
+    const book = await withAdmin(browser, async admin => createBook(admin, 'US06 labels'));
     for (const row of EVENT_LABELS) {
       insertEvent({
         bookId: book.bookId,
@@ -454,34 +403,20 @@ function outlineBook(browser) {
 }
 
 for (const { type, label } of EVENT_LABELS) {
-  test(`US-06: each event type has its label (${type})`, async ({
-    page,
-    browser,
-  }) => {
+  test(`feat-05: each event type has its label (${type})`, async ({ page, browser }) => {
     const book = await outlineBook(browser);
 
     await signIn(page, ACCOUNTS.admin);
     await openBookHistoryFromCatalog(page, book.title);
 
-    await expect(
-      historyHeading(page, `History of "${book.title}"`),
-    ).toBeVisible();
+    await expect(historyHeading(page, `History of "${book.title}"`)).toBeVisible();
     await expect
-      .poll(() =>
-        eventColumnAt(
-          historyModal(page),
-          `outline-${type}@example.com`,
-          'Event',
-        ),
-      )
+      .poll(() => eventColumnAt(historyModal(page), `outline-${type}@example.com`, 'Event'))
       .toBe(label);
   });
 }
 
-test('US-06: an unknown type does not break the list', async ({
-  page,
-  browser,
-}) => {
+test('feat-05: an unknown type does not break the list', async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin => {
     const created = await createBook(admin, 'US06 unknown type');
     await borrow(admin, created.copyId);
@@ -506,10 +441,8 @@ test('US-06: an unknown type does not break the list', async ({
   ]);
 });
 
-test('US-06: an approximate date flags itself', async ({ page, browser }) => {
-  const book = await withAdmin(browser, async admin =>
-    createBook(admin, 'US06 approximate date'),
-  );
+test('feat-05: an approximate date flags itself', async ({ page, browser }) => {
+  const book = await withAdmin(browser, async admin => createBook(admin, 'US06 approximate date'));
   insertEvent({
     bookId: book.bookId,
     copyId: book.copyId,
@@ -530,7 +463,7 @@ test('US-06: an approximate date flags itself', async ({ page, browser }) => {
     .toBe('Jan 9, 2023 (approx.)');
 });
 
-test('US-06: a long history loads in chunks', async ({ page, browser }) => {
+test('feat-05: a long history loads in chunks', async ({ page, browser }) => {
   const book = await bookWithHistoryOf(browser, 60);
 
   await signIn(page, ACCOUNTS.admin);
@@ -545,16 +478,11 @@ test('US-06: a long history loads in chunks', async ({ page, browser }) => {
   await loadMore.click();
 
   await expect(bodyRows(modal)).toHaveCount(60);
-  expect((await bodyRows(modal).allInnerTexts()).slice(0, 50)).toEqual(
-    firstFifty,
-  );
+  expect((await bodyRows(modal).allInnerTexts()).slice(0, 50)).toEqual(firstFifty);
   await expect(loadMore).toHaveCount(0);
 });
 
-test('US-06: a short history has no Load more button', async ({
-  page,
-  browser,
-}) => {
+test('feat-05: a short history has no Load more button', async ({ page, browser }) => {
   const book = await withAdmin(browser, async admin => {
     const created = await createBook(admin, 'US06 short history');
     await renameBook(admin, created, `${created.title} renamed`);
@@ -570,10 +498,7 @@ test('US-06: a short history has no Load more button', async ({
   await expect(modal.getByRole('button', { name: 'Load more' })).toHaveCount(0);
 });
 
-test('US-06: a failed Load more keeps what is shown', async ({
-  page,
-  browser,
-}) => {
+test('feat-05: a failed Load more keeps what is shown', async ({ page, browser }) => {
   const book = await bookWithHistoryOf(browser, 60);
   await page.route(
     url =>
@@ -597,10 +522,8 @@ test('US-06: a failed Load more keeps what is shown', async ({
   expect(failureBox.y).toBeGreaterThanOrEqual(tableBox.y + tableBox.height - 1);
 });
 
-test('US-06: a failed history load says so', async ({ page, browser }) => {
-  const book = await withAdmin(browser, async admin =>
-    createBook(admin, 'US06 failing history'),
-  );
+test('feat-05: a failed history load says so', async ({ page, browser }) => {
+  const book = await withAdmin(browser, async admin => createBook(admin, 'US06 failing history'));
   await page.route('**/api/v1/books/*/history*', route =>
     route.fulfill({ status: 500, body: '{}' }),
   );
@@ -609,16 +532,12 @@ test('US-06: a failed history load says so', async ({ page, browser }) => {
   await openBookHistoryFromCatalog(page, book.title);
 
   const modal = historyModal(page);
-  await expect(
-    modal.getByRole('alert').filter({ hasText: HISTORY_FAILURE }),
-  ).toBeVisible();
+  await expect(modal.getByRole('alert').filter({ hasText: HISTORY_FAILURE })).toBeVisible();
   await expect(modal.locator('spinner-bks')).toHaveCount(0);
 });
 
-test('US-06: an empty history says so', async ({ page, browser }) => {
-  const book = await withAdmin(browser, async admin =>
-    createBook(admin, 'US06 empty history'),
-  );
+test('feat-05: an empty history says so', async ({ page, browser }) => {
+  const book = await withAdmin(browser, async admin => createBook(admin, 'US06 empty history'));
   await mockEmptyHistory(page);
 
   await signIn(page, ACCOUNTS.admin);
@@ -629,10 +548,7 @@ test('US-06: an empty history says so', async ({ page, browser }) => {
   await expect(modal.locator('table')).toHaveCount(0);
 });
 
-test('US-06: closing the history leaves the archive where it was', async ({
-  page,
-  browser,
-}) => {
+test('feat-05: closing the history leaves the archive where it was', async ({ page, browser }) => {
   emptyArchive();
   await withAdmin(browser, async admin => {
     await createDeletedBooks(admin, 'US06 close', 12);
@@ -643,10 +559,7 @@ test('US-06: closing the history leaves the archive where it was', async ({
   const books = deletedBooks(page);
   await books.getByRole('button', { name: 'Next' }).click();
   await expect(books.getByText('Showing 11 to 12 of 12 results')).toBeVisible();
-  await bodyRows(books)
-    .first()
-    .getByRole('button', { name: 'History' })
-    .click();
+  await bodyRows(books).first().getByRole('button', { name: 'History' }).click();
   const dialog = historyDialog(page);
   await expect(dialog).toBeVisible();
 
@@ -656,26 +569,19 @@ test('US-06: closing the history leaves the archive where it was', async ({
   await expect(books.getByText('Showing 11 to 12 of 12 results')).toBeVisible();
 });
 
-test("US-06: a living book's history opens from the catalog", async ({
-  page,
-  browser,
-}) => {
-  const book = await withAdmin(browser, async admin =>
-    createBook(admin, 'Le Petit Prince'),
-  );
+test("feat-05: a living book's history opens from the catalog", async ({ page, browser }) => {
+  const book = await withAdmin(browser, async admin => createBook(admin, 'Le Petit Prince'));
 
   await signIn(page, ACCOUNTS.librarian);
   await openBookHistoryFromCatalog(page, book.title);
 
-  await expect(
-    historyHeading(page, `History of "${book.title}"`),
-  ).toBeVisible();
+  await expect(historyHeading(page, `History of "${book.title}"`)).toBeVisible();
   await expect(bodyRows(historyModal(page)).first()).toContainText(
     `Book created as "${book.title}"`,
   );
 });
 
-test("US-06: and a living copy's history", async ({ page, browser }) => {
+test("feat-05: and a living copy's history", async ({ page, browser }) => {
   const { book, second } = await withAdmin(browser, async admin => {
     const created = await createBook(admin, 'Le Petit Prince');
     const other = await addCopy(admin, created.bookId);
@@ -687,9 +593,7 @@ test("US-06: and a living copy's history", async ({ page, browser }) => {
   await signIn(page, ACCOUNTS.admin);
   await searchCatalogFor(page, book.title);
   await expandBook(page, book.title);
-  await copyRow(page, book.code)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await copyRow(page, book.code).getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'View history' }).click();
 
   const modal = historyModal(page);
@@ -702,10 +606,8 @@ test("US-06: and a living copy's history", async ({ page, browser }) => {
   expect(copyCells).not.toContain(second.code);
 });
 
-test('US-06: a student has no history entry', async ({ page, browser }) => {
-  const book = await withAdmin(browser, async admin =>
-    createBook(admin, 'US06 student menus'),
-  );
+test('feat-05: a student has no history entry', async ({ page, browser }) => {
+  const book = await withAdmin(browser, async admin => createBook(admin, 'US06 student menus'));
 
   await signIn(page, ACCOUNTS.user);
   await searchCatalogFor(page, book.title);
@@ -715,19 +617,13 @@ test('US-06: a student has no history entry', async ({ page, browser }) => {
   await bookMenu.click();
   await expect(page.getByRole('menu')).toBeVisible();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
-  await expect(
-    page.getByRole('menuitem', { name: 'View history' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'View history' })).toHaveCount(0);
   await bookMenu.click();
   await expect(page.getByRole('menu')).toHaveCount(0);
 
   await expandBook(page, book.title);
-  await copyRow(page, book.code)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await copyRow(page, book.code).getByRole('button', { name: 'More actions' }).click();
   await expect(page.getByRole('menu')).toBeVisible();
   await expect(page.getByRole('menuitem').first()).toBeVisible();
-  await expect(
-    page.getByRole('menuitem', { name: 'View history' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'View history' })).toHaveCount(0);
 });

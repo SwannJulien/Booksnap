@@ -1,6 +1,8 @@
 package net.booksnap.domain.user.repository;
 
 import jakarta.persistence.LockModeType;
+import net.booksnap.domain.dashboard.api.dto.HouseStatistics;
+import net.booksnap.domain.dashboard.api.dto.KeyStageStatistics;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.User;
 import org.springframework.data.domain.Page;
@@ -11,6 +13,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -98,6 +101,46 @@ public interface UserRepository extends JpaRepository<User, Long> {
             ORDER BY MIN(u.house)
             """)
     List<String> findDistinctHouses();
+
+    /**
+     * Loans count every student, deactivated ones included, while the headcount counts only the
+     * active ones: hence the outer joins and the two counts. A loan from another library keeps its
+     * borrowing row but finds no copy, so loans are counted on the copy.
+     * No deletedAt filter: loans of a book or copy since deleted still happened, and no book is shown.
+     */
+    @Query("""
+            SELECT new net.booksnap.domain.dashboard.api.dto.HouseStatistics(
+                MIN(u.house), count(c), count(DISTINCT CASE WHEN u.isActive = true THEN u.id END))
+            FROM User u
+            LEFT JOIN Borrowing b ON b.user = u AND b.startDate BETWEEN :from AND :to
+            LEFT JOIN Copy c ON c = b.copy AND (:libraryId IS NULL OR c.library.id = :libraryId)
+            WHERE u.role = :student AND TRIM(u.house) <> ''
+            GROUP BY LOWER(u.house)
+            HAVING count(DISTINCT CASE WHEN u.isActive = true THEN u.id END) > 0
+            ORDER BY count(c) * 1.0 / count(DISTINCT CASE WHEN u.isActive = true THEN u.id END) DESC,
+                     count(c) DESC, LOWER(MIN(u.house))
+            """)
+    List<HouseStatistics> findHouseStatistics(@Param("student") Role student,
+                                              @Param("from") LocalDate from,
+                                              @Param("to") LocalDate to,
+                                              @Param("libraryId") Long libraryId);
+
+    @Query("""
+            SELECT new net.booksnap.domain.dashboard.api.dto.KeyStageStatistics(
+                u.keyStage, count(c), count(DISTINCT CASE WHEN u.isActive = true THEN u.id END))
+            FROM User u
+            LEFT JOIN Borrowing b ON b.user = u AND b.startDate BETWEEN :from AND :to
+            LEFT JOIN Copy c ON c = b.copy AND (:libraryId IS NULL OR c.library.id = :libraryId)
+            WHERE u.role = :student AND u.keyStage IS NOT NULL
+            GROUP BY u.keyStage
+            HAVING count(DISTINCT CASE WHEN u.isActive = true THEN u.id END) > 0
+            ORDER BY count(c) * 1.0 / count(DISTINCT CASE WHEN u.isActive = true THEN u.id END) DESC,
+                     count(c) DESC, u.keyStage
+            """)
+    List<KeyStageStatistics> findKeyStageStatistics(@Param("student") Role student,
+                                                    @Param("from") LocalDate from,
+                                                    @Param("to") LocalDate to,
+                                                    @Param("libraryId") Long libraryId);
 
     /**
      * Whether anyone at all can administer the application. Read at startup by

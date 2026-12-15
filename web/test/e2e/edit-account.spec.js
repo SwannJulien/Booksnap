@@ -22,14 +22,12 @@ const REQUIRED = 'This field is required.';
 const INVALID_EMAIL = 'Enter a valid email address.';
 const EMAIL_TAKEN = 'An account already uses this email.';
 const INVALID_CREDENTIALS = 'Email or password is incorrect.';
-const SESSION_EXPIRED =
-  'Your session has expired. Sign in again to carry on where you left off.';
+const SESSION_EXPIRED = 'Your session has expired. Sign in again to carry on where you left off.';
 
 const ids = {};
 
 test.beforeAll(() => {
-  const idOf = email =>
-    Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
+  const idOf = email => Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
   ids.clara = idOf(CLARA_EMAIL);
   ids.bob = idOf(BOB_EMAIL);
   ids.alice = idOf(ALICE_EMAIL);
@@ -45,14 +43,10 @@ const modal = page => page.locator('account-modal-bks');
 const field = (page, label) => modal(page).getByLabel(label, { exact: true });
 const modalHeading = page =>
   page.getByRole('heading', { level: 2, name: 'Edit account', exact: true });
-const saveButton = page =>
-  page.getByRole('button', { name: 'Save', exact: true });
-const cancelButton = page =>
-  page.getByRole('button', { name: 'Cancel', exact: true });
-const searchBox = page =>
-  page.getByRole('searchbox', { name: 'Search by name or email' });
-const archiveLink = page =>
-  page.getByRole('link', { name: 'Archive', exact: true });
+const saveButton = page => page.getByRole('button', { name: 'Save', exact: true });
+const cancelButton = page => page.getByRole('button', { name: 'Cancel', exact: true });
+const searchBox = page => page.getByRole('searchbox', { name: 'Search by name or email' });
+const archiveLink = page => page.getByRole('link', { name: 'Archive', exact: true });
 const historyModal = page => page.locator('history-modal-bks');
 
 const claraRecord = () =>
@@ -68,10 +62,7 @@ async function openUsersAsAdmin(page) {
 
 async function findAccountRow(page, email) {
   await searchBox(page).fill(email);
-  const row = page
-    .locator('users-view')
-    .locator('tr:has(td)')
-    .filter({ hasText: email });
+  const row = page.locator('users-view').locator('tr:has(td)').filter({ hasText: email });
   await expect(row).toHaveCount(1);
   return row;
 }
@@ -91,9 +82,7 @@ async function openEditAsAdmin(page, email) {
 async function editAndSave(page, email, changes) {
   await openEditFor(page, email);
   await Promise.all(
-    Object.entries(changes).map(([label, value]) =>
-      field(page, label).fill(value),
-    ),
+    Object.entries(changes).map(([label, value]) => field(page, label).fill(value)),
   );
   await saveButton(page).click();
 }
@@ -111,23 +100,19 @@ async function expectSessionClosed(page) {
   await expect(page.getByText(SESSION_EXPIRED)).toBeVisible();
 }
 
-test('US-03: the form opens on the account values', async ({ page }) => {
+test('feat-09: the form opens on the account values', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await expect(field(page, 'First name')).toHaveValue('Clara');
   await expect(field(page, 'Last name')).toHaveValue('Dupont');
   await expect(field(page, 'Email')).toHaveValue(CLARA_EMAIL);
-  await expect(field(page, 'Key stage').locator('option:checked')).toHaveText(
-    'KS-1',
-  );
+  await expect(field(page, 'Key stage').locator('option:checked')).toHaveText('KS-1');
   await expect(field(page, 'House')).toHaveValue('Picasso');
   await expect(field(page, 'Role')).toHaveCount(0);
   await expect(modal(page).locator('input[type=password]')).toHaveCount(0);
 });
 
-test('US-03: the administrator moves a student to the next key stage', async ({
-  page,
-}) => {
+test('feat-09: the administrator moves a student to the next key stage', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Key stage').selectOption({ label: 'KS-2' });
@@ -137,12 +122,10 @@ test('US-03: the administrator moves a student to the next key stage', async ({
   await page.reload();
   await openEditFor(page, CLARA_EMAIL);
   await expect(field(page, 'Key stage')).toHaveValue('ks_2');
-  await expect(field(page, 'Key stage').locator('option:checked')).toHaveText(
-    'KS-2',
-  );
+  await expect(field(page, 'Key stage').locator('option:checked')).toHaveText('KS-2');
 });
 
-test('US-03: correcting a name', async ({ page }) => {
+test('feat-09: correcting a name', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Last name').fill('Dupond');
@@ -153,7 +136,7 @@ test('US-03: correcting a name', async ({ page }) => {
   await expect(row.locator('td').nth(0)).toHaveText('Clara Dupond');
 });
 
-test('US-03: the journal keeps the values of the time', async ({ page }) => {
+test('feat-09: the journal keeps the values of the time', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   const book = await createBook(page, 'US-03 Journal');
   const borrowing = await borrow(page, book.copyId);
@@ -168,14 +151,10 @@ test('US-03: the journal keeps the values of the time', async ({ page }) => {
 
   await searchCatalogFor(page, book.title);
   await expandBook(page, book.title);
-  await copyRow(page, book.code)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await copyRow(page, book.code).getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'View history' }).click();
   await expect(
-    historyModal(page)
-      .locator('tbody tr')
-      .filter({ hasText: 'Borrowed by Clara Dupont' }),
+    historyModal(page).locator('tbody tr').filter({ hasText: 'Borrowed by Clara Dupont' }),
   ).toHaveCount(1);
   expect(
     queryE2eDb(
@@ -184,22 +163,17 @@ test('US-03: the journal keeps the values of the time', async ({ page }) => {
   ).toBe('ks_1');
 });
 
-test('US-03: clearing an optional field erases it', async ({ page }) => {
+test('feat-09: clearing an optional field erases it', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'House').fill('');
   await saveButton(page).click();
 
   await expect(modalHeading(page)).toBeHidden();
-  expect(
-    queryE2eDb(`SELECT house IS NULL FROM users WHERE id = ${ids.clara}`),
-  ).toBe('t');
+  expect(queryE2eDb(`SELECT house IS NULL FROM users WHERE id = ${ids.clara}`)).toBe('t');
 });
 
-test('US-03: changing the email of a staff member', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: changing the email of a staff member', async ({ page, browser }) => {
   const bob = await openSession(browser, ACCOUNTS.librarian);
 
   try {
@@ -217,7 +191,7 @@ test('US-03: changing the email of a staff member', async ({
   }
 });
 
-test('US-03: changing only the case of an email closes the sessions', async ({
+test('feat-09: changing only the case of an email closes the sessions', async ({
   page,
   browser,
 }) => {
@@ -234,10 +208,7 @@ test('US-03: changing only the case of an email closes the sessions', async ({
   }
 });
 
-test('US-03: changing another field does not close the sessions', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: changing another field does not close the sessions', async ({ page, browser }) => {
   const bob = await openSession(browser, ACCOUNTS.librarian);
 
   try {
@@ -247,9 +218,7 @@ test('US-03: changing another field does not close the sessions', async ({
 
     await archiveLink(bob.page).click();
     await expect(bob.page).toHaveURL(url => url.pathname === '/archive');
-    await expect(
-      bob.page.getByRole('region', { name: 'Deleted books' }),
-    ).toBeVisible();
+    await expect(bob.page.getByRole('region', { name: 'Deleted books' })).toBeVisible();
     const me = await bob.page.request.get('/api/v1/auth/me');
     expect(me.status()).toBe(200);
     await expect(bob.page).not.toHaveURL(url => url.pathname === '/login');
@@ -258,7 +227,7 @@ test('US-03: changing another field does not close the sessions', async ({
   }
 });
 
-test('US-03: the administrator changes their own email', async ({ page }) => {
+test('feat-09: the administrator changes their own email', async ({ page }) => {
   await openUsersAsAdmin(page);
 
   await editAndSave(page, ALICE_EMAIL, { Email: ALICE_NEW_EMAIL });
@@ -269,23 +238,17 @@ test('US-03: the administrator changes their own email', async ({ page }) => {
   await expect(page).not.toHaveURL(url => url.pathname === '/login');
 });
 
-test('US-03: the email of another account is refused, whatever the case', async ({
-  page,
-}) => {
+test('feat-09: the email of another account is refused, whatever the case', async ({ page }) => {
   await openUsersAsAdmin(page);
 
   await editAndSave(page, CLARA_EMAIL, { Email: 'Daniel.Smith@example.com' });
 
   await expect(modalHeading(page)).toBeVisible();
   await expect(field(page, 'Email')).toHaveAccessibleDescription(EMAIL_TAKEN);
-  expect(queryE2eDb(`SELECT email FROM users WHERE id = ${ids.clara}`)).toBe(
-    CLARA_EMAIL,
-  );
+  expect(queryE2eDb(`SELECT email FROM users WHERE id = ${ids.clara}`)).toBe(CLARA_EMAIL);
 });
 
-test('US-03: changing only the case of its own email is accepted', async ({
-  page,
-}) => {
+test('feat-09: changing only the case of its own email is accepted', async ({ page }) => {
   await openUsersAsAdmin(page);
 
   await editAndSave(page, CLARA_EMAIL, { Email: 'Clara.Dupont@example.com' });
@@ -305,9 +268,7 @@ const REQUIRED_FIELDS = [
 ];
 
 for (const { label, blank } of REQUIRED_FIELDS) {
-  test(`US-03: an emptied required field is refused [${label}]`, async ({
-    page,
-  }) => {
+  test(`feat-09: an emptied required field is refused [${label}]`, async ({ page }) => {
     await openEditAsAdmin(page, CLARA_EMAIL);
 
     await blank(page);
@@ -319,7 +280,7 @@ for (const { label, blank } of REQUIRED_FIELDS) {
   });
 }
 
-test('US-03: an invalid address is refused', async ({ page }) => {
+test('feat-09: an invalid address is refused', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Email').fill('clara@');
@@ -330,7 +291,7 @@ test('US-03: an invalid address is refused', async ({ page }) => {
   expect(claraRecord()).toBe(CLARA_UNCHANGED);
 });
 
-test('US-03: abandoning the edit', async ({ page }) => {
+test('feat-09: abandoning the edit', async ({ page }) => {
   await openEditAsAdmin(page, CLARA_EMAIL);
 
   await field(page, 'Last name').fill('Dupond');

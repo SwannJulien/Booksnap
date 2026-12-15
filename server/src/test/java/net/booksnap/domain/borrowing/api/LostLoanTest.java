@@ -69,7 +69,7 @@ class LostLoanTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    @DisplayName("US-01: a librarian marks a loan as lost")
+    @DisplayName("feat-10: a librarian marks a loan as lost")
     void librarianMarksALoanAsLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -90,7 +90,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: students no longer see the copy")
+    @DisplayName("feat-10: students no longer see the copy")
     void studentsNoLongerSeeTheCopy() throws Exception {
         Book book = createBook();
         long second = addCopy(book.bookId());
@@ -103,7 +103,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: the book whose last copy is lost leaves the students' catalogue")
+    @DisplayName("feat-10: the book whose last copy is lost leaves the students' catalogue")
     void bookWhoseLastCopyIsLostLeavesTheStudentsCatalogue() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -124,7 +124,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: an overdue loan can be marked as lost")
+    @DisplayName("feat-10: an overdue loan can be marked as lost")
     void overdueLoanCanBeMarkedAsLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -140,7 +140,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: a damaged copy that was borrowed becomes lost")
+    @DisplayName("feat-10: a damaged copy that was borrowed becomes lost")
     void damagedCopyThatWasBorrowedBecomesLost() throws Exception {
         Book book = createBook();
         entityManager.flush();
@@ -159,7 +159,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: the queue is not served")
+    @DisplayName("feat-10: the queue is not served")
     void queueIsNotServed() throws Exception {
         Book book = createBook();
         long secondCopy = addCopy(book.bookId());
@@ -177,7 +177,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: the reservation is served by the other copy when it comes back")
+    @DisplayName("feat-10: the reservation is served by the other copy when it comes back")
     void reservationIsServedByTheOtherCopyWhenItComesBack() throws Exception {
         Book book = createBook();
         long secondCopy = addCopy(book.bookId());
@@ -197,7 +197,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: a lost loan never becomes overdue")
+    @DisplayName("feat-10: a lost loan never becomes overdue")
     void lostLoanNeverBecomesOverdue() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -216,7 +216,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: a lost copy that is found goes back on the shelf, the loan stays lost")
+    @DisplayName("feat-10: a lost copy that is found goes back on the shelf, the loan stays lost")
     void lostCopyThatIsFoundGoesBackOnTheShelfAndTheLoanStaysLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -237,7 +237,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: the API refuses a loan already closed (returned loan marked as lost)")
+    @DisplayName("feat-10: the API refuses a loan already closed (returned loan marked as lost)")
     void apiRefusesAReturnedLoanMarkedAsLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -256,7 +256,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: the API refuses a loan already closed (lost loan marked as lost)")
+    @DisplayName("feat-10: the API refuses a loan already closed (lost loan marked as lost)")
     void apiRefusesALostLoanMarkedAsLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -274,7 +274,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: the API refuses a loan already closed (lost loan returned)")
+    @DisplayName("feat-10: the API refuses a loan already closed (lost loan returned)")
     void apiRefusesALostLoanReturned() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -292,7 +292,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: an unknown loan")
+    @DisplayName("feat-10: an unknown loan")
     void unknownLoan() throws Exception {
         JsonNode error = json(as(post("/api/v1/borrowings/" + ABSENT_ID + "/lost"), LIBRARIAN, "LIBRARIAN"), 404);
 
@@ -301,7 +301,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: a student cannot mark a loan as lost")
+    @DisplayName("feat-10: a student cannot mark a loan as lost")
     void studentCannotMarkALoanAsLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -314,7 +314,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-01: declaring a borrowed copy lost points to marking the loan as lost")
+    @DisplayName("feat-10: declaring a borrowed copy lost points to marking the loan as lost")
     void declaringABorrowedCopyLostPointsToMarkingTheLoanAsLost() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -332,7 +332,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: another copy stays at the library, nothing is cancelled (borrowed by another student)")
+    @DisplayName("feat-10: another copy stays at the library, nothing is cancelled (borrowed by another student)")
     void anotherBorrowedCopyKeepsTheHoldPending() throws Exception {
         Book book = createBook();
         long second = addCopy(book.bookId());
@@ -347,7 +347,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: another copy stays at the library, nothing is cancelled (damaged, on the shelf)")
+    @DisplayName("feat-10: another copy stays at the library, nothing is cancelled (damaged, on the shelf)")
     void anotherDamagedCopyKeepsTheHoldPending() throws Exception {
         Book book = createBook();
         long second = addCopy(book.bookId());
@@ -364,7 +364,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: another copy stays at the library, nothing is cancelled (on hold for an active hold)")
+    @DisplayName("feat-10: another copy stays at the library, nothing is cancelled (on hold for an active hold)")
     void anotherOnHoldCopyKeepsTheHoldPending() throws Exception {
         Book book = createBook();
         long second = addCopy(book.bookId());
@@ -381,7 +381,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: a copy in another library does not prevent the cancellation")
+    @DisplayName("feat-10: a copy in another library does not prevent the cancellation")
     void copyInAnotherLibraryDoesNotPreventTheCancellation() throws Exception {
         Book book = createBook();
         addCopy(book.bookId(), primaryId());
@@ -394,7 +394,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the holds of other libraries are not touched")
+    @DisplayName("feat-10: the holds of other libraries are not touched")
     void holdsOfOtherLibrariesAreNotTouched() throws Exception {
         Book book = createBook();
         long primaryCopy = addCopy(book.bookId(), primaryId());
@@ -409,7 +409,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the active hold of another copy is not touched")
+    @DisplayName("feat-10: the active hold of another copy is not touched")
     void activeHoldOfAnotherCopyIsNotTouched() throws Exception {
         Book book = createBook();
         long second = addCopy(book.bookId());
@@ -425,7 +425,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: a hold placed during the confirmation is cancelled too")
+    @DisplayName("feat-10: a hold placed during the confirmation is cancelled too")
     void holdPlacedDuringTheConfirmationIsCancelledToo() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());
@@ -442,7 +442,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: a copy that is found does not restore the cancelled holds")
+    @DisplayName("feat-10: a copy that is found does not restore the cancelled holds")
     void foundCopyDoesNotRestoreTheCancelledHolds() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());
@@ -459,7 +459,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the student whose hold was cancelled can hold again")
+    @DisplayName("feat-10: the student whose hold was cancelled can hold again")
     void studentWhoseHoldWasCancelledCanHoldAgain() throws Exception {
         Book book = createBook();
         long primaryCopy = addCopy(book.bookId(), primaryId());
@@ -481,7 +481,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the API refuses to mark the loss, no hold is cancelled")
+    @DisplayName("feat-10: the API refuses to mark the loss, no hold is cancelled")
     void apiRefusesToMarkTheLossAndCancelsNoHold() throws Exception {
         Book book = createBook();
         Loan loan = borrow(book.copyId());
@@ -496,7 +496,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: cancelled holds are listed by status and left out of the default list")
+    @DisplayName("feat-10: cancelled holds are listed by status and left out of the default list")
     void cancelledHoldsAreListedByStatusAndLeftOutOfTheDefaultList() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());
@@ -520,7 +520,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the book history lists the hold cancellation after the loss")
+    @DisplayName("feat-10: the book history lists the hold cancellation after the loss")
     void bookHistoryListsTheHoldCancellationAfterTheLoss() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());
@@ -561,7 +561,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the preview names the library and the holds to cancel in queue order")
+    @DisplayName("feat-10: the preview names the library and the holds to cancel in queue order")
     void previewNamesTheLibraryAndTheHoldsToCancelInQueueOrder() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());
@@ -586,7 +586,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the preview of a loan that is already closed announces nothing")
+    @DisplayName("feat-10: the preview of a loan that is already closed announces nothing")
     void previewOfAClosedLoanAnnouncesNothing() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());
@@ -597,7 +597,7 @@ class LostLoanTest {
     }
 
     @Test
-    @DisplayName("US-02: the preview of an unknown loan")
+    @DisplayName("feat-10: the preview of an unknown loan")
     void previewOfAnUnknownLoan() throws Exception {
         Book book = createBook();
         Loan clara = borrow(book.copyId());

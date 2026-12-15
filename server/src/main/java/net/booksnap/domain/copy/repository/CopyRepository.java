@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,6 +45,10 @@ public interface CopyRepository extends JpaRepository<Copy, Long> {
     boolean existsByBookIdAndDeletedAtIsNullAndStatusNot(Long bookId, Status status);
 
     long countByBookIdAndLibraryIdAndStatusAndDeletedAtIsNull(Long bookId, Long libraryId, Status status);
+
+    @Query("SELECT count(c) FROM Copy c WHERE c.deletedAt IS NULL AND c.status IN :statuses " +
+           "AND (:libraryId IS NULL OR c.library.id = :libraryId)")
+    long countLiveByStatusIn(@Param("statuses") Collection<Status> statuses, @Param("libraryId") Long libraryId);
 
     // Ordered by id so that two transactions locking the same copies cannot deadlock
     @Lock(LockModeType.PESSIMISTIC_WRITE)

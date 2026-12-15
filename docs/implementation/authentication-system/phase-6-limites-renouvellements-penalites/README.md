@@ -2,7 +2,7 @@
 
 > De nouvelles règles de prêt, et les paramètres qui les pilotent.
 
-[← Plan d'implémentation](../README.md)
+[← Backlog](../../../BACKLOG.md)
 
 > **Stories à détailler.**
 
@@ -66,21 +66,20 @@ que découverte plus tard sans explication.
 Il consulte, mais n'emprunte ni ne réserve. La suspension n'est pas une
 désactivation de compte.
 
-Voir [règles paramètres §3.2](../../REGLES-METIER-PARAMETRES.md).
 
 ---
 
 ## Points d'attention connus
 
 - **Le personnel est aussi un usager.** Les limites et pénalités s'appliquent à
-  un bibliothécaire qui emprunte ([règles accès §1](../../REGLES-METIER-ACCES.md)).
+  un bibliothécaire qui emprunte (`LoanTest`, *« a staff member borrows like a student »*).
   Décider explicitement si l'on veut une exception — et l'assumer.
 - **La prolongation modifie `end_date` après coup.** C'est la seule exception
   volontaire à la règle du gel, et elle est à l'initiative de l'usager, pas d'un
   changement de paramètre.
 - **Attention aux triggers.** La prolongation ne change pas `copy.status`, mais
   toute écriture sur `borrowing` en déclenche : vérifier l'ordre des flushs
-  ([règles structurelles §5](../../REGLES-METIER-STRUCTURE.md)).
+  (`.claude/CLAUDE.md`, « Copy status is owned by database triggers »).
 - **Un emprunt `overdue` qui redevient `borrowed`** après prolongation
   poserait un problème de cohérence avec `OverdueBorrowingScheduler`. La règle
   « pas de prolongation si `overdue` » l'évite — ne pas l'assouplir sans y
