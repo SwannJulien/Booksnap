@@ -138,13 +138,11 @@ export class LoanModalBks extends LitElement {
           <span class="book-title-highlight">${this.bookTitle}</span>
           is on hold for ${firstName} ${lastName}.
         </h2>
-        ${
-          this.hold?.endDate
-            ? html`<p class="pickup-detail">
-                To be collected by ${formatDate(this.hold.endDate)}.
-              </p>`
-            : ''
-        }
+        ${this.hold?.endDate
+          ? html`<p class="pickup-detail">
+              To be collected by ${formatDate(this.hold.endDate)}.
+            </p>`
+          : ''}
         <h2>Hand it over now?</h2>
         ${this._error ? html`<p class="error">${this._error}</p>` : ''}
         <div class="button-container">

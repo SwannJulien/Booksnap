@@ -216,9 +216,9 @@ Read the ones that touch what you change; don't reopen one without saying so.
 - API calls live in `web/src/api/*.js` and throw `Error` on failure. Where the caller
   needs to distinguish HTTP statuses (e.g. a 409 conflict when a copy was borrowed
   concurrently), attach `error.status`.
-- Run `npm run lint` in `web/` before finishing. It exits 1 even at a clean `HEAD`:
-  `prettier --check` rejects four files nobody has reformatted (`src/api/hold.js`,
-  `src/booksnap-app.js`, `loan-modal-bks.js`, `copy-section-modal-bks.js`). Judge "no new error" file by file, not by the exit code.
+- Run `npm run lint` in `web/` before finishing. It exits 0 on `main` (the `no-console`
+  warnings don't fail it), and CI fails a pull request on any error or unformatted file:
+  `npm run format` fixes the formatting.
 - Any 403 from the API shows the user "You do not have permission to do that"
   (`web/src/api/http.js`, `announceRefusal`). A staff-only request must never be sent
   from a page a student can open: create it only when `isStaff()`.
@@ -239,6 +239,12 @@ Read the ones that touch what you change; don't reopen one without saying so.
   end-to-end suite, `npm run test:e2e -- test/e2e/<file>.spec.js` one file; installing its Chromium (`pretest:e2e` does it) and driving a headless
   browser need no confirmation. For one-off UI checks, write a throwaway script against
   `npm run dev` rather than a test.
+- **CI** (`.github/workflows/ci.yml`, GitHub Actions) runs on every pull request and every
+  push to `main`: the backend tests, then the frontend lint and build. End-to-end does not
+  run in CI yet. The backend tests need the development fixtures, not just the schema, so
+  the job starts the backend once so Flyway builds the schema, then runs
+  `load-dev-fixtures.sh`. A test that only passes on the dev database's own loans and
+  students fails there.
 
 ## API testing
 
