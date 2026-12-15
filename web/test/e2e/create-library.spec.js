@@ -3,8 +3,7 @@ import { ACCOUNTS } from './support/accounts.js';
 import { queryE2eDb } from './support/e2e-db.js';
 import { signIn } from './support/sign-in.js';
 
-const librariesSection = page =>
-  page.getByRole('region', { name: 'Libraries' });
+const librariesSection = page => page.getByRole('region', { name: 'Libraries' });
 
 const libraryNames = async page => {
   const items = librariesSection(page).getByRole('listitem');
@@ -17,9 +16,7 @@ const libraryCount = () => queryE2eDb('SELECT count(*) FROM library');
 async function openAddFormAsAdmin(page) {
   await signIn(page, ACCOUNTS.admin);
   await page.goto('/settings');
-  await librariesSection(page)
-    .getByRole('button', { name: 'Add a library' })
-    .click();
+  await librariesSection(page).getByRole('button', { name: 'Add a library' }).click();
   await expect(librariesSection(page).getByLabel('Name')).toBeVisible();
 }
 
@@ -50,9 +47,7 @@ test('feat-03: the duplicate is reported in the form', async ({ page }) => {
   await section.getByRole('button', { name: 'Create' }).click();
 
   await expect(section.getByLabel('Name')).toHaveValue('primary');
-  await expect(section.getByRole('alert')).toHaveText(
-    'A library named "Primary" already exists.',
-  );
+  await expect(section.getByRole('alert')).toHaveText('A library named "Primary" already exists.');
   expect(await libraryNames(page)).toEqual(namesBefore);
 });
 
@@ -63,9 +58,7 @@ test('feat-03: empty name in the form', async ({ page }) => {
 
   await section.getByRole('button', { name: 'Create' }).click();
 
-  await expect(section.getByRole('alert')).toHaveText(
-    'Enter a name for the library.',
-  );
+  await expect(section.getByRole('alert')).toHaveText('Enter a name for the library.');
   expect(libraryCount()).toBe(countBefore);
 });
 
@@ -77,9 +70,7 @@ test('feat-03: empty name in the form - only spaces', async ({ page }) => {
   await section.getByLabel('Name').fill('   ');
   await section.getByRole('button', { name: 'Create' }).click();
 
-  await expect(section.getByRole('alert')).toHaveText(
-    'Enter a name for the library.',
-  );
+  await expect(section.getByRole('alert')).toHaveText('Enter a name for the library.');
   expect(libraryCount()).toBe(countBefore);
 });
 

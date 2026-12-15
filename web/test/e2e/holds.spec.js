@@ -15,14 +15,11 @@ import {
 import { signIn } from './support/sign-in.js';
 
 const NEXT_IN_LINE = 'They are next in line for a returned copy.';
-const COPY_AVAILABLE =
-  'A copy of this book is available at Preschool: borrow it instead.';
+const COPY_AVAILABLE = 'A copy of this book is available at Preschool: borrow it instead.';
 const ALREADY_HELD = 'This student already has an active hold on this book.';
-const NO_COPY_LEFT =
-  'No copy of this book is left at Preschool: it cannot be held there.';
+const NO_COPY_LEFT = 'No copy of this book is left at Preschool: it cannot be held there.';
 
-const primaryId = () =>
-  queryE2eDb("SELECT id FROM library WHERE name = 'Primary'");
+const primaryId = () => queryE2eDb("SELECT id FROM library WHERE name = 'Primary'");
 
 async function createMatilda(page) {
   const book = await createBook(page, 'US-02 Matilda');
@@ -46,9 +43,7 @@ function insertPendingHold(book, libraryName, student) {
 }
 
 async function openCopyMenu(page, copy) {
-  await copyRow(page, copy.code)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await copyRow(page, copy.code).getByRole('button', { name: 'More actions' }).click();
 }
 
 async function openCatalogCopies(page, book) {
@@ -56,8 +51,7 @@ async function openCatalogCopies(page, book) {
   await expandBook(page, book.title);
 }
 
-const holdMenuItem = page =>
-  page.getByRole('menuitem', { name: 'Hold a book' });
+const holdMenuItem = page => page.getByRole('menuitem', { name: 'Hold a book' });
 
 async function openHoldModal(page, book, copy) {
   await openCatalogCopies(page, book);
@@ -87,9 +81,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
 });
 
-test("feat-08: the menu offers to hold depending on the row's library", async ({
-  page,
-}) => {
+test("feat-08: the menu offers to hold depending on the row's library", async ({ page }) => {
   const book = await createMatilda(page);
   await borrow(page, book.p1.copyId);
   await borrow(page, book.p2.copyId);
@@ -137,9 +129,7 @@ test("feat-08: the modal holds in the row's library", async ({ page }) => {
   expect(holdLibrary(alice)).toBe('Preschool');
 });
 
-test('feat-08: the modal flags a copy that became available', async ({
-  page,
-}) => {
+test('feat-08: the modal flags a copy that became available', async ({ page }) => {
   const book = await createMatilda(page);
   await borrow(page, book.p1.copyId);
   const p2Borrowing = await borrow(page, book.p2.copyId);
@@ -154,9 +144,7 @@ test('feat-08: the modal flags a copy that became available', async ({
   await expect(page.locator('p.error')).toHaveText(COPY_AVAILABLE);
 });
 
-test("feat-08: the position counts the library's queue only", async ({
-  page,
-}) => {
+test("feat-08: the position counts the library's queue only", async ({ page }) => {
   const book = await createMatilda(page);
   await borrow(page, book.p1.copyId);
   await borrow(page, book.p2.copyId);
@@ -171,9 +159,7 @@ test("feat-08: the position counts the library's queue only", async ({
   await expect(page.locator('p.hold-detail')).toHaveText(NEXT_IN_LINE);
 });
 
-test('feat-08: a student does not hold the same book twice, even elsewhere', async ({
-  page,
-}) => {
+test('feat-08: a student does not hold the same book twice, even elsewhere', async ({ page }) => {
   const book = await createMatilda(page);
   await borrow(page, book.p1.copyId);
   await borrow(page, book.p2.copyId);
@@ -189,9 +175,7 @@ test('feat-08: a student does not hold the same book twice, even elsewhere', asy
   await expect(page.locator('p.error')).toHaveText(ALREADY_HELD);
 });
 
-test('feat-10: the menu no longer offers to hold where no copy is left', async ({
-  page,
-}) => {
+test('feat-10: the menu no longer offers to hold where no copy is left', async ({ page }) => {
   const book = await createBook(page, 'US-02 Hobbit');
   const borrowing = await borrow(page, book.copyId);
   await markLost(page, borrowing.id);
@@ -199,15 +183,11 @@ test('feat-10: the menu no longer offers to hold where no copy is left', async (
   await openCatalogCopies(page, book);
   await openCopyMenu(page, book);
 
-  await expect(
-    page.getByRole('menuitem', { name: 'Print QR Code' }),
-  ).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Print QR Code' })).toBeVisible();
   await expect(holdMenuItem(page)).toHaveCount(0);
 });
 
-test('feat-10: a lost copy still offers to hold where another copy is left', async ({
-  page,
-}) => {
+test('feat-10: a lost copy still offers to hold where another copy is left', async ({ page }) => {
   const book = await createBook(page, 'US-02 Hobbit');
   const second = await addCopy(page, book.bookId);
   const borrowing = await borrow(page, book.copyId);
@@ -220,9 +200,7 @@ test('feat-10: a lost copy still offers to hold where another copy is left', asy
   await expect(holdMenuItem(page)).toBeVisible();
 });
 
-test('feat-10: the modal flags that the last copy was lost in the meantime', async ({
-  page,
-}) => {
+test('feat-10: the modal flags that the last copy was lost in the meantime', async ({ page }) => {
   const book = await createBook(page, 'US-02 Hobbit');
   const borrowing = await borrow(page, book.copyId);
   const daniel = createStudent('Daniel');
@@ -237,9 +215,7 @@ test('feat-10: the modal flags that the last copy was lost in the meantime', asy
   expect(holdLibrary(daniel)).toBe('');
 });
 
-test('feat-08: the loan modal announces the last pickup day', async ({
-  page,
-}) => {
+test('feat-08: the loan modal announces the last pickup day', async ({ page }) => {
   const book = await createBook(page, 'US-03 Matilda');
   const alice = createStudent('Alice');
   queryE2eDb(
@@ -250,7 +226,5 @@ test('feat-08: the loan modal announces the last pickup day', async ({
   await openCopyMenu(page, book);
   await page.getByRole('menuitem', { name: 'Hand over hold' }).click();
 
-  await expect(page.locator('p.pickup-detail')).toHaveText(
-    'To be collected by Mar 12, 2027.',
-  );
+  await expect(page.locator('p.pickup-detail')).toHaveText('To be collected by Mar 12, 2027.');
 });

@@ -39,12 +39,8 @@ test.describe('catalog copies', () => {
 });
 
 test.describe('add a book by ISBN', () => {
-  test('an ISBN unknown to Open Library offers to fill in the form by hand', async ({
-    page,
-  }) => {
-    await page.route('https://openlibrary.org/api/books*', route =>
-      route.fulfill({ json: {} }),
-    );
+  test('an ISBN unknown to Open Library offers to fill in the form by hand', async ({ page }) => {
+    await page.route('https://openlibrary.org/api/books*', route => route.fulfill({ json: {} }));
     await signIn(page, ACCOUNTS.librarian);
     await page.goto('/add');
     await page.getByRole('button', { name: 'Enter ISBN' }).click();
@@ -54,9 +50,7 @@ test.describe('add a book by ISBN', () => {
     await expect(page.getByRole('alert')).toContainText(
       `No book with ISBN ${UNKNOWN_ISBN} was found on Open Library.`,
     );
-    await page
-      .getByRole('button', { name: 'Fill in the details manually' })
-      .click();
+    await page.getByRole('button', { name: 'Fill in the details manually' }).click();
 
     await expect(page.locator('book-form-bks #isbn')).toHaveValue(UNKNOWN_ISBN);
     await expect(
@@ -83,9 +77,7 @@ test.describe('phone layout', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   for (const path of ['/catalog', '/users', '/archive', '/add']) {
-    test(`${path} fits the screen and keeps every navigation entry reachable`, async ({
-      page,
-    }) => {
+    test(`${path} fits the screen and keeps every navigation entry reachable`, async ({ page }) => {
       await signIn(page, ACCOUNTS.admin);
       await page.goto(path);
       await page.waitForLoadState('networkidle');
@@ -96,9 +88,7 @@ test.describe('phone layout', () => {
       }));
       expect(widths.page).toBeLessThanOrEqual(widths.viewport);
 
-      const signOut = await page
-        .getByRole('button', { name: 'Sign out' })
-        .boundingBox();
+      const signOut = await page.getByRole('button', { name: 'Sign out' }).boundingBox();
       expect(signOut.x + signOut.width).toBeLessThanOrEqual(widths.viewport);
     });
   }

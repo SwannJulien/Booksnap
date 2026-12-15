@@ -4,22 +4,17 @@ import { queryE2eDb } from './support/e2e-db.js';
 import { uniqueTitle } from './support/lifecycle-fixtures.js';
 import { signIn } from './support/sign-in.js';
 
-const SUBTITLE =
-  'How long each library lends a copy and keeps one aside for a hold.';
+const SUBTITLE = 'How long each library lends a copy and keeps one aside for a hold.';
 const DEFAULT_RULES = 'Loan 14 days · Pickup 7 days';
 const RANGE_ERROR = 'Enter a whole number of days between 1 and 365.';
 
-const loanRulesSection = page =>
-  page.getByRole('region', { name: 'Loan rules' });
+const loanRulesSection = page => page.getByRole('region', { name: 'Loan rules' });
 
-const librariesSection = page =>
-  page.getByRole('region', { name: 'Libraries' });
+const librariesSection = page => page.getByRole('region', { name: 'Libraries' });
 
-const loanField = scope =>
-  scope.getByRole('spinbutton', { name: 'Loan', exact: true });
+const loanField = scope => scope.getByRole('spinbutton', { name: 'Loan', exact: true });
 
-const pickupField = scope =>
-  scope.getByRole('spinbutton', { name: 'Pickup', exact: true });
+const pickupField = scope => scope.getByRole('spinbutton', { name: 'Pickup', exact: true });
 
 const ruleRow = (page, name) =>
   loanRulesSection(page).getByRole('listitem').filter({ hasText: name });
@@ -40,27 +35,19 @@ async function openSettingsAs(page, account) {
 }
 
 async function editPrimary(page) {
-  await ruleRow(page, 'Primary')
-    .getByRole('button', { name: 'Edit loan rules' })
-    .click();
+  await ruleRow(page, 'Primary').getByRole('button', { name: 'Edit loan rules' }).click();
   await expect(loanField(page)).toBeVisible();
 }
 
 test.afterEach(() => {
-  queryE2eDb(
-    'UPDATE library SET borrowing_duration_days = 14, pickup_window_days = 7',
-  );
+  queryE2eDb('UPDATE library SET borrowing_duration_days = 14, pickup_window_days = 7');
 });
 
-test("feat-08: an administrator sees each library's loan rules", async ({
-  page,
-}) => {
+test("feat-08: an administrator sees each library's loan rules", async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   const section = loanRulesSection(page);
 
-  await expect(
-    section.getByRole('heading', { level: 2, name: 'Loan rules' }),
-  ).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2, name: 'Loan rules' })).toBeVisible();
   await expect(section.locator('p', { hasText: SUBTITLE })).toBeVisible();
   await expect(ruleRow(page, 'Preschool')).toContainText(DEFAULT_RULES);
   await expect(ruleRow(page, 'Primary')).toContainText(DEFAULT_RULES);
@@ -69,18 +56,14 @@ test("feat-08: an administrator sees each library's loan rules", async ({
   expect(loanRules.y).toBeGreaterThanOrEqual(libraries.y + libraries.height);
 });
 
-test('feat-08: a value of one day is written in the singular', async ({
-  page,
-}) => {
+test('feat-08: a value of one day is written in the singular', async ({ page }) => {
   queryE2eDb(
     "UPDATE library SET borrowing_duration_days = 1, pickup_window_days = 1 WHERE name = 'Primary'",
   );
 
   await openSettingsAs(page, ACCOUNTS.admin);
 
-  await expect(ruleRow(page, 'Primary')).toContainText(
-    'Loan 1 day · Pickup 1 day',
-  );
+  await expect(ruleRow(page, 'Primary')).toContainText('Loan 1 day · Pickup 1 day');
 });
 
 test('feat-08: a created library starts at 14 and 7 days', async ({ page }) => {
@@ -99,9 +82,7 @@ test('feat-08: a created library starts at 14 and 7 days', async ({ page }) => {
   }
 });
 
-test('feat-08: the administrator changes the rules of a library', async ({
-  page,
-}) => {
+test('feat-08: the administrator changes the rules of a library', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   await editPrimary(page);
 
@@ -109,14 +90,10 @@ test('feat-08: the administrator changes the rules of a library', async ({
   await pickupField(page).fill('3');
   await editingRow(page).getByRole('button', { name: 'Save' }).click();
 
-  await expect(ruleRow(page, 'Primary')).toContainText(
-    'Loan 21 days · Pickup 3 days',
-  );
+  await expect(ruleRow(page, 'Primary')).toContainText('Loan 21 days · Pickup 3 days');
   await expect(ruleRow(page, 'Preschool')).toContainText(DEFAULT_RULES);
   await page.reload();
-  await expect(ruleRow(page, 'Primary')).toContainText(
-    'Loan 21 days · Pickup 3 days',
-  );
+  await expect(ruleRow(page, 'Primary')).toContainText('Loan 21 days · Pickup 3 days');
 });
 
 test('feat-08: the form opens on the current values', async ({ page }) => {
@@ -150,9 +127,7 @@ test('feat-08: the change is abandoned', async ({ page }) => {
   ['2.5', '2.5'],
   ['(empty)', ''],
 ].forEach(([label, value]) => {
-  test(`feat-08: an out-of-range value is reported in the form - ${label}`, async ({
-    page,
-  }) => {
+  test(`feat-08: an out-of-range value is reported in the form - ${label}`, async ({ page }) => {
     await openSettingsAs(page, ACCOUNTS.admin);
     await editPrimary(page);
 
@@ -181,11 +156,7 @@ test('feat-08: the librarian sees the loan rules without being able to change th
   await expect(section).toBeVisible();
   await expect(section.locator('p', { hasText: SUBTITLE })).toBeVisible();
   await expect(ruleRow(page, 'Preschool')).toContainText(DEFAULT_RULES);
-  await expect(ruleRow(page, 'Primary')).toContainText(
-    'Loan 21 days · Pickup 3 days',
-  );
-  await expect(
-    page.getByRole('button', { name: 'Edit loan rules' }),
-  ).toHaveCount(0);
+  await expect(ruleRow(page, 'Primary')).toContainText('Loan 21 days · Pickup 3 days');
+  await expect(page.getByRole('button', { name: 'Edit loan rules' })).toHaveCount(0);
   await expect(librariesSection(page)).toHaveCount(0);
 });

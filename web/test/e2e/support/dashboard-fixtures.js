@@ -8,9 +8,7 @@ function returnedId(output) {
 
 export function bookIdByTitle(titlePrefix) {
   return Number(
-    queryE2eDb(
-      `SELECT id FROM book WHERE title LIKE '${titlePrefix}%' ORDER BY id LIMIT 1`,
-    ),
+    queryE2eDb(`SELECT id FROM book WHERE title LIKE '${titlePrefix}%' ORDER BY id LIMIT 1`),
   );
 }
 
@@ -20,17 +18,11 @@ export function sapiensId() {
 
 export function createLibrary(prefix) {
   const name = uniqueTitle(prefix);
-  const id = returnedId(
-    queryE2eDb(`INSERT INTO library (name) VALUES ('${name}') RETURNING id`),
-  );
+  const id = returnedId(queryE2eDb(`INSERT INTO library (name) VALUES ('${name}') RETURNING id`));
   return { id, name };
 }
 
-export function insertCopy(
-  library,
-  status = 'available',
-  bookId = sapiensId(),
-) {
+export function insertCopy(library, status = 'available', bookId = sapiensId()) {
   const code = `DSH-${randomUUID().slice(0, 8)}`;
   return returnedId(
     queryE2eDb(
@@ -47,9 +39,7 @@ export function insertOverdueLoans(library, userId, daysLateList) {
   const codesByDaysLate = new Map(
     daysLateList.map(days => [days, `DSH-${randomUUID().slice(0, 8)}`]),
   );
-  const rows = [...codesByDaysLate].map(
-    ([days, code]) => `('${code}', ${days})`,
-  );
+  const rows = [...codesByDaysLate].map(([days, code]) => `('${code}', ${days})`);
   queryE2eDb(
     `WITH loan (code, days) AS (VALUES ${rows.join(', ')}),
      inserted AS (
@@ -65,9 +55,7 @@ export function insertOverdueLoans(library, userId, daysLateList) {
 }
 
 export function copyCode(copyId) {
-  return queryE2eDb(
-    `SELECT identification_code FROM copy WHERE id = ${copyId}`,
-  );
+  return queryE2eDb(`SELECT identification_code FROM copy WHERE id = ${copyId}`);
 }
 
 export function deleteCopyRow(copyId) {
@@ -85,13 +73,7 @@ export function createStudent() {
 
 const sqlText = value => (value == null ? 'NULL' : `'${value}'`);
 
-export function createUser({
-  firstName,
-  lastName,
-  keyStage = null,
-  house = null,
-  role = 'user',
-}) {
+export function createUser({ firstName, lastName, keyStage = null, house = null, role = 'user' }) {
   const email = `user.${randomUUID().slice(0, 8)}@example.com`;
   return returnedId(
     queryE2eDb(
@@ -107,22 +89,14 @@ export function userIdByEmail(email) {
 export function insertBorrowing(
   copyId,
   status,
-  {
-    startDate = 'current_date - 3',
-    endDate = 'current_date + 11',
-    userId = createStudent(),
-  } = {},
+  { startDate = 'current_date - 3', endDate = 'current_date + 11', userId = createStudent() } = {},
 ) {
   queryE2eDb(
     `INSERT INTO borrowing (copy_id, user_id, status, start_date, end_date) VALUES (${copyId}, ${userId}, '${status}', ${startDate}, ${endDate})`,
   );
 }
 
-export function insertHold(
-  library,
-  status,
-  { bookId = sapiensId(), copyId } = {},
-) {
+export function insertHold(library, status, { bookId = sapiensId(), copyId } = {}) {
   const dates = copyId ? 'current_date - 2, current_date + 5' : 'NULL, NULL';
   queryE2eDb(
     `INSERT INTO hold (book_id, library_id, user_id, status, copy_id, start_date, end_date) VALUES (${bookId}, ${library.id}, ${createStudent()}, '${status}', ${copyId ?? 'NULL'}, ${dates})`,

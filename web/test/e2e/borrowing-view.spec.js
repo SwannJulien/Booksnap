@@ -41,8 +41,7 @@ async function createLoan(page) {
   return { book, student, borrowing };
 }
 
-const loanRow = (page, student) =>
-  page.getByRole('row').filter({ hasText: student.firstName });
+const loanRow = (page, student) => page.getByRole('row').filter({ hasText: student.firstName });
 
 async function openLoans(page, student) {
   await page.goto('/borrowings');
@@ -52,17 +51,13 @@ async function openLoans(page, student) {
 
 async function openLoanMenu(page, student) {
   await openLoans(page, student);
-  await loanRow(page, student)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await loanRow(page, student).getByRole('button', { name: 'More actions' }).click();
 }
 
 async function openMarkAsLostModal(page, student) {
   await openLoanMenu(page, student);
   await page.getByRole('menuitem', { name: 'Mark as lost' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Mark as lost?', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mark as lost?', exact: true })).toBeVisible();
 }
 
 async function expectAbsentUnderFilter(page, student, chip) {
@@ -77,51 +72,39 @@ function insertPendingHold(book, student, hoursAgo = 1) {
   return Number(id.split('\n')[0]);
 }
 
-const holdStatus = holdId =>
-  queryE2eDb(`SELECT status FROM hold WHERE id = ${holdId}`);
+const holdStatus = holdId => queryE2eDb(`SELECT status FROM hold WHERE id = ${holdId}`);
 
 async function openMarkAsLostModalAfterPreview(page, student) {
   await openLoanMenu(page, student);
   const preview = page.waitForResponse(r => r.url().includes('/lost-preview'));
   await page.getByRole('menuitem', { name: 'Mark as lost' }).click();
   await preview;
-  await expect(
-    page.getByRole('heading', { name: 'Mark as lost?', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mark as lost?', exact: true })).toBeVisible();
 }
 
 const cancellationNotice = (page, book, names) =>
-  page.getByText(
-    `No copy of "${book.title}" is left at Preschool: ${names} will be cancelled.`,
-    { exact: true },
-  );
+  page.getByText(`No copy of "${book.title}" is left at Preschool: ${names} will be cancelled.`, {
+    exact: true,
+  });
 
-const confirmButton = page =>
-  page.getByRole('button', { name: 'Mark as lost', exact: true });
+const confirmButton = page => page.getByRole('button', { name: 'Mark as lost', exact: true });
 
-const copyStatus = copyId =>
-  queryE2eDb(`SELECT status FROM copy WHERE id = ${copyId}`);
+const copyStatus = copyId => queryE2eDb(`SELECT status FROM copy WHERE id = ${copyId}`);
 
 test.beforeEach(async ({ page }) => {
   await signIn(page, ACCOUNTS.librarian);
 });
 
-test('feat-10: the menu of a loan in progress offers Mark as lost', async ({
-  page,
-}) => {
+test('feat-10: the menu of a loan in progress offers Mark as lost', async ({ page }) => {
   const { student } = await createLoan(page);
 
   await openLoanMenu(page, student);
 
   await expect(page.getByRole('menuitem', { name: 'Return' })).toBeVisible();
-  await expect(
-    page.getByRole('menuitem', { name: 'Mark as lost' }),
-  ).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Mark as lost' })).toBeVisible();
 });
 
-test('feat-10: the confirmation says what is going to happen', async ({
-  page,
-}) => {
+test('feat-10: the confirmation says what is going to happen', async ({ page }) => {
   const { book, student } = await createLoan(page);
 
   await openMarkAsLostModal(page, student);
@@ -133,9 +116,7 @@ test('feat-10: the confirmation says what is going to happen', async ({
     ),
   ).toBeVisible();
   await expect(confirmButton(page)).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Cancel', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
 });
 
 test('feat-10: the librarian marks a loan as lost', async ({ page }) => {
@@ -144,9 +125,7 @@ test('feat-10: the librarian marks a loan as lost', async ({ page }) => {
 
   await confirmButton(page).click();
 
-  await expect(
-    page.getByRole('heading', { name: 'Mark as lost?', exact: true }),
-  ).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Mark as lost?', exact: true })).toBeHidden();
   await expectAbsentUnderFilter(page, student, 'All Loans');
   await expectAbsentUnderFilter(page, student, 'Late');
   await expectAbsentUnderFilter(page, student, 'On-time');
@@ -161,21 +140,15 @@ test("feat-10: the copy's history says it was lost", async ({ page }) => {
 
   await searchCatalogFor(page, book.title);
   await expandBook(page, book.title);
-  await copyRow(page, book.code)
-    .getByRole('button', { name: 'More actions' })
-    .click();
+  await copyRow(page, book.code).getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'View history' }).click();
 
   const rows = page.locator('history-modal-bks').locator('tbody tr');
-  await expect(
-    rows.filter({ hasText: `Lost while borrowed by ${student.fullName}` }),
-  ).toHaveCount(1);
-  await expect(rows.filter({ hasText: 'Status: Borrowed → Lost' })).toHaveCount(
+  await expect(rows.filter({ hasText: `Lost while borrowed by ${student.fullName}` })).toHaveCount(
     1,
   );
-  await expect(
-    rows.filter({ hasText: `Returned by ${student.fullName}` }),
-  ).toHaveCount(0);
+  await expect(rows.filter({ hasText: 'Status: Borrowed → Lost' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: `Returned by ${student.fullName}` })).toHaveCount(0);
 });
 
 test('feat-10: giving up', async ({ page }) => {
@@ -184,9 +157,7 @@ test('feat-10: giving up', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-  await expect(
-    page.getByRole('heading', { name: 'Mark as lost?', exact: true }),
-  ).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Mark as lost?', exact: true })).toBeHidden();
   await expect(loanRow(page, student)).toBeVisible();
   await page.reload();
   await page.locator('input[name="search"]').fill(student.firstName);
@@ -208,34 +179,25 @@ test('feat-10: the loan was closed in the meantime', async ({ page }) => {
     }),
   ).toBeVisible();
   await expect(
-    page.getByText(
-      'Somebody has closed this loan already, so there is nothing to mark as lost.',
-      { exact: true },
-    ),
+    page.getByText('Somebody has closed this loan already, so there is nothing to mark as lost.', {
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Close', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   expect(copyStatus(book.copyId)).not.toBe('lost');
 });
 
-test('feat-10: the modal announces the cancellation of a hold', async ({
-  page,
-}) => {
+test('feat-10: the modal announces the cancellation of a hold', async ({ page }) => {
   const { book, student } = await createLoan(page);
   const daniel = createStudent();
   insertPendingHold(book, daniel);
 
   await openMarkAsLostModalAfterPreview(page, student);
 
-  await expect(
-    cancellationNotice(page, book, `the hold of ${daniel.fullName}`),
-  ).toBeVisible();
+  await expect(cancellationNotice(page, book, `the hold of ${daniel.fullName}`)).toBeVisible();
 });
 
-test('feat-10: the modal names every cancelled hold, in queue order', async ({
-  page,
-}) => {
+test('feat-10: the modal names every cancelled hold, in queue order', async ({ page }) => {
   const { book, student } = await createLoan(page);
   const daniel = createStudent();
   const emma = createStudent();
@@ -262,16 +224,12 @@ test('feat-10: confirming cancels the holds', async ({ page }) => {
   await openMarkAsLostModalAfterPreview(page, student);
 
   await confirmButton(page).click();
-  await expect(
-    page.getByRole('heading', { name: 'Mark as lost?', exact: true }),
-  ).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Mark as lost?', exact: true })).toBeHidden();
 
   await page.getByRole('tab', { name: 'On Hold', exact: true }).click();
   await page.locator('input[name="search"]').fill(daniel.firstName);
   await page.getByRole('button', { name: 'Cancelled', exact: true }).click();
-  await expect(
-    loanRow(page, daniel).getByText('Cancelled', { exact: true }),
-  ).toBeVisible();
+  await expect(loanRow(page, daniel).getByText('Cancelled', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'All Holds', exact: true }).click();
   await expect(page.getByText('No holds found')).toBeVisible();
   await expect(loanRow(page, daniel)).toHaveCount(0);
@@ -280,9 +238,7 @@ test('feat-10: confirming cancels the holds', async ({ page }) => {
   await expect(loanRow(page, daniel)).toHaveCount(0);
 });
 
-test('feat-10: the book history says the hold was cancelled', async ({
-  page,
-}) => {
+test('feat-10: the book history says the hold was cancelled', async ({ page }) => {
   const { book, student, borrowing } = await createLoan(page);
   const daniel = createStudent();
   insertPendingHold(book, daniel);
@@ -295,9 +251,7 @@ test('feat-10: the book history says the hold was cancelled', async ({
   const cancelled = `Hold cancelled: ${daniel.fullName}`;
   await expect(rows.filter({ hasText: lost })).toHaveCount(1);
   await expect(rows.filter({ hasText: cancelled })).toHaveCount(1);
-  await expect(
-    rows.filter({ hasText: `Hold expired: ${daniel.fullName}` }),
-  ).toHaveCount(0);
+  await expect(rows.filter({ hasText: `Hold expired: ${daniel.fullName}` })).toHaveCount(0);
   const texts = await rows.allTextContents();
   expect(texts.findIndex(text => text.includes(lost))).toBeLessThan(
     texts.findIndex(text => text.includes(cancelled)),
@@ -323,21 +277,15 @@ test('feat-10: giving up leaves the holds alone', async ({ page }) => {
   const daniel = createStudent();
   const holdId = insertPendingHold(book, daniel);
   await openMarkAsLostModalAfterPreview(page, student);
-  await expect(
-    cancellationNotice(page, book, `the hold of ${daniel.fullName}`),
-  ).toBeVisible();
+  await expect(cancellationNotice(page, book, `the hold of ${daniel.fullName}`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-  await expect(
-    page.getByRole('heading', { name: 'Mark as lost?', exact: true }),
-  ).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Mark as lost?', exact: true })).toBeHidden();
   expect(holdStatus(holdId)).toBe('pending');
 });
 
-test('mark as lost waits for the hold check, and says when it failed', async ({
-  page,
-}) => {
+test('mark as lost waits for the hold check, and says when it failed', async ({ page }) => {
   const { student } = await createLoan(page);
   let answer;
   const answered = new Promise(resolve => {
@@ -361,20 +309,15 @@ test('mark as lost waits for the hold check, and says when it failed', async ({
   await expect(confirmButton(page)).toBeEnabled();
 });
 
-const overdueLink = page =>
-  page.getByRole('link', { name: 'See all overdue loans in Borrowings' });
+const overdueLink = page => page.getByRole('link', { name: 'See all overdue loans in Borrowings' });
 
-const pressedChip = (page, name) =>
-  page.getByRole('button', { name, exact: true, pressed: true });
+const pressedChip = (page, name) => page.getByRole('button', { name, exact: true, pressed: true });
 
-const isPlainBorrowings = url =>
-  url.pathname === '/borrowings' && url.search === '';
+const isPlainBorrowings = url => url.pathname === '/borrowings' && url.search === '';
 
 function insertLoanInTestLibrary(status, userId) {
   const options =
-    status === 'overdue'
-      ? { startDate: 'current_date - 20', endDate: 'current_date - 6' }
-      : {};
+    status === 'overdue' ? { startDate: 'current_date - 20', endDate: 'current_date - 6' } : {};
   insertBorrowing(insertCopy(createLibrary('Dashboard First')), status, {
     ...options,
     ...(userId ? { userId } : {}),
@@ -401,9 +344,7 @@ test('feat-11: choosing another filter removes "Late" from the Borrowings addres
 
   await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === '/');
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Library overview' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Library overview' })).toBeVisible();
 
   await openBorrowingsFromOverdueLink(page);
   await page.getByRole('button', { name: 'All Loans', exact: true }).click();
@@ -412,9 +353,7 @@ test('feat-11: choosing another filter removes "Late" from the Borrowings addres
   await expect(pressedChip(page, 'All Loans')).toBeVisible();
 });
 
-test('feat-11: switching tabs removes "Late" from the Borrowings address', async ({
-  page,
-}) => {
+test('feat-11: switching tabs removes "Late" from the Borrowings address', async ({ page }) => {
   insertLoanInTestLibrary('overdue');
 
   await openBorrowingsFromOverdueLink(page);
@@ -439,14 +378,9 @@ test('feat-11: a Borrowings address with an unknown filter falls back to "All Lo
   await expect(page.getByRole('row').filter({ hasText: token })).toHaveCount(2);
 });
 
-test('feat-11: Borrowings opened from the menu does not change', async ({
-  page,
-}) => {
+test('feat-11: Borrowings opened from the menu does not change', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('navigation')
-    .getByRole('link', { name: 'Borrowings', exact: true })
-    .click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Borrowings', exact: true }).click();
 
   await expect(pressedChip(page, 'All Loans')).toBeVisible();
   await page.getByRole('button', { name: 'Late', exact: true }).click();

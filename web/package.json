@@ -44,7 +44,15 @@
   },
   "prettier": {
     "singleQuote": true,
-    "arrowParens": "avoid"
+    "arrowParens": "avoid",
+    "overrides": [
+      {
+        "files": "test/e2e/**/*.js",
+        "options": {
+          "printWidth": 100
+        }
+      }
+    ]
   },
   "lint-staged": {
     "*.js": [

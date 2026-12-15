@@ -50,12 +50,9 @@ const roleSelect = page =>
   });
 const modalHeading = page =>
   page.getByRole('heading', { level: 2, name: 'New account', exact: true });
-const newAccountButton = page =>
-  page.getByRole('button', { name: 'New account', exact: true });
-const createButton = page =>
-  page.getByRole('button', { name: 'Create', exact: true });
-const searchBox = page =>
-  page.getByRole('searchbox', { name: 'Search by name or email' });
+const newAccountButton = page => page.getByRole('button', { name: 'New account', exact: true });
+const createButton = page => page.getByRole('button', { name: 'Create', exact: true });
+const searchBox = page => page.getByRole('searchbox', { name: 'Search by name or email' });
 const temporaryPasswordOf = page => page.locator('code');
 
 const expectStudentFields = (page, state) =>
@@ -128,10 +125,7 @@ async function createStaffAsAdmin(page, account) {
 
 async function findAccountRow(page, email) {
   await searchBox(page).fill(email);
-  const row = page
-    .locator('users-view')
-    .locator('tr:has(td)')
-    .filter({ hasText: email });
+  const row = page.locator('users-view').locator('tr:has(td)').filter({ hasText: email });
   await expect(row).toHaveCount(1);
   return row;
 }
@@ -148,16 +142,12 @@ async function newVisitor(browser) {
   return { context, page: await context.newPage() };
 }
 
-const usersLink = page =>
-  page.getByRole('link', { name: 'Users', exact: true });
-const archiveLink = page =>
-  page.getByRole('link', { name: 'Archive', exact: true });
+const usersLink = page => page.getByRole('link', { name: 'Users', exact: true });
+const archiveLink = page => page.getByRole('link', { name: 'Archive', exact: true });
 
 test('feat-09: the administrator creates a student', async ({ page }) => {
   await openNewAccountModal(page);
-  await expect(roleSelect(page).locator('option:checked')).toHaveText(
-    'Student',
-  );
+  await expect(roleSelect(page).locator('option:checked')).toHaveText('Student');
 
   await createAccount(page, {
     ...LEA,
@@ -168,44 +158,24 @@ test('feat-09: the administrator creates a student', async ({ page }) => {
 
   await expect(modalHeading(page)).toBeHidden();
   const row = await findAccountRow(page, LEA_EMAIL);
-  await expect(row.locator('td')).toHaveText([
-    'Léa Moreau',
-    LEA_EMAIL,
-    'Student',
-    'Active',
-    '',
-  ]);
+  await expect(row.locator('td')).toHaveText(['Léa Moreau', LEA_EMAIL, 'Student', 'Active', '']);
 });
 
-test('feat-09: a created student can borrow right away', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: a created student can borrow right away', async ({ page, browser }) => {
   await createStudentAsAdmin(page);
-  const { context, page: librarianPage } = await openSession(
-    browser,
-    ACCOUNTS.librarian,
-  );
+  const { context, page: librarianPage } = await openSession(browser, ACCOUNTS.librarian);
 
   try {
     const book = await createBook(librarianPage, 'US-02 Borrow');
     await searchCatalogFor(librarianPage, book.title);
     await expandBook(librarianPage, book.title);
-    await copyRow(librarianPage, book.code)
-      .getByRole('button', { name: 'More actions' })
-      .click();
+    await copyRow(librarianPage, book.code).getByRole('button', { name: 'More actions' }).click();
     await librarianPage.getByRole('menuitem', { name: 'Borrow book' }).click();
 
-    await librarianPage
-      .getByRole('button', { name: 'Yes', exact: true })
-      .click();
-    await librarianPage
-      .getByPlaceholder('Search a student...', { exact: true })
-      .fill('Moreau');
+    await librarianPage.getByRole('button', { name: 'Yes', exact: true }).click();
+    await librarianPage.getByPlaceholder('Search a student...', { exact: true }).fill('Moreau');
 
-    await expect(
-      librarianPage.getByRole('row').filter({ hasText: LEA_EMAIL }),
-    ).toBeVisible();
+    await expect(librarianPage.getByRole('row').filter({ hasText: LEA_EMAIL })).toBeVisible();
   } finally {
     await context.close();
   }
@@ -228,23 +198,14 @@ test('feat-09: the sex is chosen from a closed list', async ({ page }) => {
   await openNewAccountModal(page);
 
   const options = await field(page, 'Sex').locator('option').allTextContents();
-  expect(options.map(option => option.trim())).toEqual([
-    '',
-    'Female',
-    'Male',
-    'Other',
-  ]);
+  expect(options.map(option => option.trim())).toEqual(['', 'Female', 'Male', 'Other']);
 
   await createAccount(page, { ...LEA, sex: 'Other' });
   await expect(modalHeading(page)).toBeHidden();
-  expect(
-    queryE2eDb(`SELECT genre FROM users WHERE email = '${LEA_EMAIL}'`),
-  ).toBe('other');
+  expect(queryE2eDb(`SELECT genre FROM users WHERE email = '${LEA_EMAIL}'`)).toBe('other');
 });
 
-test("feat-09: the student's optional fields can stay empty", async ({
-  page,
-}) => {
+test("feat-09: the student's optional fields can stay empty", async ({ page }) => {
   await openNewAccountModal(page);
 
   await createAccount(page, LEA);
@@ -257,18 +218,14 @@ test("feat-09: the student's optional fields can stay empty", async ({
   ).toBe('t|t|t');
 });
 
-test('feat-09: the house suggests the houses already in use', async ({
-  page,
-}) => {
+test('feat-09: the house suggests the houses already in use', async ({ page }) => {
   await openNewAccountModal(page);
   const house = page.getByRole('combobox', { name: 'House', exact: true });
 
   await house.fill('ve');
 
   const listbox = page.getByRole('listbox');
-  await expect(
-    listbox.getByRole('option', { name: 'Velazquez' }),
-  ).toBeVisible();
+  await expect(listbox.getByRole('option', { name: 'Velazquez' })).toBeVisible();
   await expect(listbox.getByRole('option', { name: 'Goya' })).toHaveCount(0);
 
   await listbox.getByRole('option', { name: 'Velazquez' }).click();
@@ -282,20 +239,14 @@ test('feat-09: a new house is accepted', async ({ page }) => {
   await createAccount(page, { ...LEA, house: 'Miró' });
 
   await expect(modalHeading(page)).toBeHidden();
-  expect(
-    queryE2eDb(`SELECT house FROM users WHERE email = '${LEA_EMAIL}'`),
-  ).toBe('Miró');
+  expect(queryE2eDb(`SELECT house FROM users WHERE email = '${LEA_EMAIL}'`)).toBe('Miró');
 
   await newAccountButton(page).click();
   await page.getByRole('combobox', { name: 'House', exact: true }).fill('mi');
-  await expect(
-    page.getByRole('listbox').getByRole('option', { name: 'Miró' }),
-  ).toBeVisible();
+  await expect(page.getByRole('listbox').getByRole('option', { name: 'Miró' })).toBeVisible();
 });
 
-test('feat-09: the student fields disappear for a staff member', async ({
-  page,
-}) => {
+test('feat-09: the student fields disappear for a staff member', async ({ page }) => {
   await openNewAccountModal(page);
   await expectStudentFields(page, 'toBeVisible');
 
@@ -317,17 +268,11 @@ test('feat-09: the administrator creates a librarian and receives their temporar
 
   await expect(page.getByText('Account created.')).toBeVisible();
   await expect(page.getByText('Temporary password:')).toBeVisible();
-  expect(
-    (await temporaryPasswordOf(page).innerText()).trim().length,
-  ).toBeGreaterThanOrEqual(12);
+  expect((await temporaryPasswordOf(page).innerText()).trim().length).toBeGreaterThanOrEqual(12);
   await expect(
-    page.getByText(
-      'Give it to Paul Girard in person. It will not be shown again.',
-    ),
+    page.getByText('Give it to Paul Girard in person. It will not be shown again.'),
   ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Copy', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
   const done = page.getByRole('button', { name: 'Done', exact: true });
   await expect(done).toBeVisible();
 
@@ -360,22 +305,15 @@ test('feat-09: the temporary password opens a session with the right role', asyn
     await field(visitor.page, 'Current password').fill(password);
     await field(visitor.page, 'New password').fill(replacement);
     await field(visitor.page, 'Confirm new password').fill(replacement);
-    await visitor.page
-      .getByRole('button', { name: 'Change password', exact: true })
-      .click();
+    await visitor.page.getByRole('button', { name: 'Change password', exact: true }).click();
 
-    await expect(visitor.page.getByRole('status')).toContainText(
-      'Password changed.',
-    );
+    await expect(visitor.page.getByRole('status')).toContainText('Password changed.');
   } finally {
     await visitor.context.close();
   }
 });
 
-test('feat-09: a created administrator is an administrator', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: a created administrator is an administrator', async ({ page, browser }) => {
   await openUsersAsAdmin(page);
   const password = await createStaffAsAdmin(page, {
     role: 'Admin',
@@ -394,10 +332,7 @@ test('feat-09: a created administrator is an administrator', async ({
   }
 });
 
-test('feat-09: "Copy" copies the temporary password', async ({
-  page,
-  context,
-}) => {
+test('feat-09: "Copy" copies the temporary password', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openNewAccountModal(page);
   await createAccount(page, PAUL);
@@ -406,12 +341,8 @@ test('feat-09: "Copy" copies the temporary password', async ({
 
   await page.getByRole('button', { name: 'Copy', exact: true }).click();
 
-  await expect(
-    page.getByRole('button', { name: 'Copied', exact: true }),
-  ).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    password,
-  );
+  await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(password);
 });
 
 test('feat-09: a created student does not receive a temporary password (browser)', async ({
@@ -433,9 +364,7 @@ test('feat-09: a created student does not receive a temporary password (browser)
   await expect(page.getByText('Account created.')).toHaveCount(0);
 });
 
-test('feat-09: an email already in use is refused, whatever the case', async ({
-  page,
-}) => {
+test('feat-09: an email already in use is refused, whatever the case', async ({ page }) => {
   await openNewAccountModal(page);
   const before = totalAccounts();
 
@@ -444,9 +373,7 @@ test('feat-09: an email already in use is refused, whatever the case', async ({
   await expect(modalHeading(page)).toBeVisible();
   await expect(field(page, 'Email')).toHaveAccessibleDescription(EMAIL_TAKEN);
   expect(
-    queryE2eDb(
-      "SELECT count(*) FROM users WHERE email ILIKE 'clara.dupont@example.com'",
-    ),
+    queryE2eDb("SELECT count(*) FROM users WHERE email ILIKE 'clara.dupont@example.com'"),
   ).toBe('1');
   expect(totalAccounts()).toBe(before);
 });
@@ -460,9 +387,7 @@ const MISSING_FIELDS = [
 ];
 
 for (const { role, label, blank } of MISSING_FIELDS) {
-  test(`feat-09: a required field is missing [${role} / ${label}]`, async ({
-    page,
-  }) => {
+  test(`feat-09: a required field is missing [${role} / ${label}]`, async ({ page }) => {
     await openNewAccountModal(page);
     const before = totalAccounts();
     const filled = { ...(role === 'Student' ? LEA : PAUL), ...blank };
@@ -492,9 +417,7 @@ for (const { label, values } of [
   { label: 'Parent email', values: { parentEmail: 'a..b@x.com' } },
 ]) {
   const value = Object.values(values)[0];
-  test(`feat-09: an invalid address is refused [${label}: ${value}]`, async ({
-    page,
-  }) => {
+  test(`feat-09: an invalid address is refused [${label}: ${value}]`, async ({ page }) => {
     await openNewAccountModal(page);
     const before = totalAccounts();
 
@@ -517,9 +440,7 @@ test('feat-09: spaces around the fields are removed', async ({ page }) => {
 
   await expect(modalHeading(page)).toBeHidden();
   expect(
-    queryE2eDb(
-      `SELECT first_name || '|' || email FROM users WHERE email = '${LEA_EMAIL}'`,
-    ),
+    queryE2eDb(`SELECT first_name || '|' || email FROM users WHERE email = '${LEA_EMAIL}'`),
   ).toBe(`Léa|${LEA_EMAIL}`);
 });
 
@@ -542,8 +463,7 @@ test('feat-09: closing the modal while the account is being created discards the
     releaseRequest = resolve;
   });
   const isCreation = response =>
-    new URL(response.url()).pathname === '/api/v1/users' &&
-    response.request().method() === 'POST';
+    new URL(response.url()).pathname === '/api/v1/users' && response.request().method() === 'POST';
   await page.route(
     url => url.pathname === '/api/v1/users',
     async (route, request) => {

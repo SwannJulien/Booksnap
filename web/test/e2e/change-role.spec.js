@@ -1,12 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ACCOUNTS, E2E_PASSWORD } from './support/accounts.js';
 import { queryE2eDb } from './support/e2e-db.js';
-import {
-  createBook,
-  csrfToken,
-  giveBack,
-  openSession,
-} from './support/lifecycle-fixtures.js';
+import { createBook, csrfToken, giveBack, openSession } from './support/lifecycle-fixtures.js';
 import { signIn } from './support/sign-in.js';
 
 const CLARA_EMAIL = ACCOUNTS.user.email;
@@ -15,15 +10,13 @@ const ALICE_EMAIL = ACCOUNTS.admin.email;
 const DANIEL_EMAIL = 'daniel.smith@example.com';
 
 const INVALID_CREDENTIALS = 'Email or password is incorrect.';
-const SESSION_EXPIRED =
-  'Your session has expired. Sign in again to carry on where you left off.';
+const SESSION_EXPIRED = 'Your session has expired. Sign in again to carry on where you left off.';
 const OWN_ROLE_MESSAGE = 'You cannot change your own role.';
 
 const ids = {};
 
 test.beforeAll(() => {
-  const idOf = email =>
-    Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
+  const idOf = email => Number(queryE2eDb(`SELECT id FROM users WHERE email = '${email}'`));
   ids.clara = idOf(CLARA_EMAIL);
   ids.bob = idOf(BOB_EMAIL);
   ids.alice = idOf(ALICE_EMAIL);
@@ -40,18 +33,12 @@ const modal = page => page.locator('role-modal-bks');
 const field = (page, label) => modal(page).getByLabel(label, { exact: true });
 const modalHeading = page =>
   page.getByRole('heading', { level: 2, name: 'Change role', exact: true });
-const confirmButton = page =>
-  modal(page).getByRole('button', { name: 'Change role', exact: true });
-const cancelButton = page =>
-  modal(page).getByRole('button', { name: 'Cancel', exact: true });
-const searchBox = page =>
-  page.getByRole('searchbox', { name: 'Search by name or email' });
-const archiveLink = page =>
-  page.getByRole('link', { name: 'Archive', exact: true });
-const usersLink = page =>
-  page.getByRole('link', { name: 'Users', exact: true });
-const catalogLink = page =>
-  page.getByRole('link', { name: 'Catalog', exact: true });
+const confirmButton = page => modal(page).getByRole('button', { name: 'Change role', exact: true });
+const cancelButton = page => modal(page).getByRole('button', { name: 'Cancel', exact: true });
+const searchBox = page => page.getByRole('searchbox', { name: 'Search by name or email' });
+const archiveLink = page => page.getByRole('link', { name: 'Archive', exact: true });
+const usersLink = page => page.getByRole('link', { name: 'Users', exact: true });
+const catalogLink = page => page.getByRole('link', { name: 'Catalog', exact: true });
 
 const roleAndKeyStage = id =>
   queryE2eDb(`SELECT role || '|' || key_stage FROM users WHERE id = ${id}`);
@@ -64,10 +51,7 @@ async function openUsersAsAdmin(page) {
 
 async function findAccountRow(page, email) {
   await searchBox(page).fill(email);
-  const row = page
-    .locator('users-view')
-    .locator('tr:has(td)')
-    .filter({ hasText: email });
+  const row = page.locator('users-view').locator('tr:has(td)').filter({ hasText: email });
   await expect(row).toHaveCount(1);
   return row;
 }
@@ -75,9 +59,7 @@ async function findAccountRow(page, email) {
 async function openChangeRoleFor(page, email) {
   const row = await findAccountRow(page, email);
   await row.getByRole('button', { name: 'More actions' }).click();
-  await page
-    .getByRole('menuitem', { name: 'Change role', exact: true })
-    .click();
+  await page.getByRole('menuitem', { name: 'Change role', exact: true }).click();
   await expect(modalHeading(page)).toBeVisible();
 }
 
@@ -131,16 +113,12 @@ async function expectSessionClosed(page) {
   await expect(page.getByText(SESSION_EXPIRED)).toBeVisible();
 }
 
-test('feat-09: an administrator promotes a student to librarian', async ({
-  page,
-}) => {
+test('feat-09: an administrator promotes a student to librarian', async ({ page }) => {
   await openChangeRoleAsAdmin(page, CLARA_EMAIL);
 
   await chooseRole(page, 'Librarian');
   await expect(
-    modal(page).getByText(
-      'Clara Dupont will be signed out and will sign in again as Librarian.',
-    ),
+    modal(page).getByText('Clara Dupont will be signed out and will sign in again as Librarian.'),
   ).toBeVisible();
   await confirmButton(page).click();
 
@@ -149,9 +127,7 @@ test('feat-09: an administrator promotes a student to librarian', async ({
   await expect(row.locator('td').nth(2)).toHaveText('Librarian');
 });
 
-test('feat-09: the promoted account signs in with its new role', async ({
-  page,
-}) => {
+test('feat-09: the promoted account signs in with its new role', async ({ page }) => {
   queryE2eDb(`UPDATE users SET role = 'librarian' WHERE id = ${ids.clara}`);
 
   await signIn(page, ACCOUNTS.user);
@@ -171,14 +147,10 @@ test('feat-09: the confirmation warns that an account without a password cannot 
   await chooseRole(page, 'Librarian');
 
   await expect(
-    modal(page).getByText(
-      'Daniel Smith will be signed out and will sign in again as Librarian.',
-    ),
+    modal(page).getByText('Daniel Smith will be signed out and will sign in again as Librarian.'),
   ).toBeVisible();
   await expect(
-    modal(page).getByText(
-      'Daniel Smith has no password yet and cannot sign in until one is set.',
-    ),
+    modal(page).getByText('Daniel Smith has no password yet and cannot sign in until one is set.'),
   ).toBeVisible();
 });
 
@@ -199,10 +171,7 @@ test('feat-09: a promoted account without a password does not receive one', asyn
   }
 });
 
-test('feat-09: an open session takes the new role immediately', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: an open session takes the new role immediately', async ({ page, browser }) => {
   const bob = await openSession(browser, ACCOUNTS.librarian);
 
   try {
@@ -217,10 +186,7 @@ test('feat-09: an open session takes the new role immediately', async ({
   }
 });
 
-test('feat-09: a demoted staff member keeps their password', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: a demoted staff member keeps their password', async ({ page, browser }) => {
   await signIn(page, ACCOUNTS.admin);
   const book = await createBook(page, 'US-04 Demoted');
   await setRoleThroughTheApi(page, ids.bob, 'user');
@@ -269,9 +235,7 @@ test('feat-09: an account that already has a key stage keeps it without a questi
   expect(roleAndKeyStage(ids.clara)).toBe('user|ks_1');
 });
 
-test('feat-09: the key stage is only asked for when becoming a student', async ({
-  page,
-}) => {
+test('feat-09: the key stage is only asked for when becoming a student', async ({ page }) => {
   queryE2eDb(`UPDATE users SET key_stage = NULL WHERE id = ${ids.bob}`);
   await openChangeRoleAsAdmin(page, BOB_EMAIL);
 
@@ -280,10 +244,7 @@ test('feat-09: the key stage is only asked for when becoming a student', async (
   await expect(field(page, 'Key stage')).toHaveCount(0);
 });
 
-test('feat-09: an administrator appoints a second administrator', async ({
-  page,
-  browser,
-}) => {
+test('feat-09: an administrator appoints a second administrator', async ({ page, browser }) => {
   await openUsersAsAdmin(page);
   await changeRoleThroughTheModal(page, BOB_EMAIL, 'Admin');
 
@@ -295,14 +256,10 @@ test('feat-09: an administrator appoints a second administrator', async ({
   }
 });
 
-test('feat-09: the current role is preselected and cannot be confirmed as is', async ({
-  page,
-}) => {
+test('feat-09: the current role is preselected and cannot be confirmed as is', async ({ page }) => {
   await openChangeRoleAsAdmin(page, CLARA_EMAIL);
 
-  await expect(field(page, 'Role').locator('option:checked')).toHaveText(
-    'Student',
-  );
+  await expect(field(page, 'Role').locator('option:checked')).toHaveText('Student');
   await expect(confirmButton(page)).toBeDisabled();
 });
 
@@ -318,19 +275,13 @@ test('feat-09: abandoning the change', async ({ page }) => {
   expect(roleOf(ids.clara)).toBe('user');
 });
 
-test('feat-09: an administrator cannot change their own role', async ({
-  page,
-}) => {
+test('feat-09: an administrator cannot change their own role', async ({ page }) => {
   await openUsersAsAdmin(page);
 
   const row = await findAccountRow(page, ALICE_EMAIL);
   await row.getByRole('button', { name: 'More actions' }).click();
-  await expect(
-    page.getByRole('menuitem', { name: 'Edit', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('menuitem', { name: 'Change role', exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Change role', exact: true })).toHaveCount(0);
 
   const response = await putRole(page, ids.alice, { role: 'librarian' });
   expect(response.status()).toBe(403);

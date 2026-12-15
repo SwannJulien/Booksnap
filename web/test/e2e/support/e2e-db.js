@@ -6,12 +6,7 @@ function docker(...args) {
 }
 
 export function queryE2eDb(sql) {
-  const user = docker(
-    'exec',
-    POSTGRES_CONTAINER,
-    'printenv',
-    'POSTGRES_USER',
-  ).trim();
+  const user = docker('exec', POSTGRES_CONTAINER, 'printenv', 'POSTGRES_USER').trim();
   return docker(
     'exec',
     POSTGRES_CONTAINER,

@@ -1,11 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts.js';
 import { queryE2eDb } from './support/e2e-db.js';
-import {
-  borrowAndReturn,
-  createBook,
-  csrfToken,
-} from './support/lifecycle-fixtures.js';
+import { borrowAndReturn, createBook, csrfToken } from './support/lifecycle-fixtures.js';
 import { signIn } from './support/sign-in.js';
 
 const LEA_EMAIL = 'lea.moreau@example.com';
@@ -16,18 +12,13 @@ const CLARA_EMAIL = ACCOUNTS.user.email;
 const DANIEL_EMAIL = 'daniel.smith@example.com';
 
 const INVALID_CREDENTIALS = 'Email or password is incorrect.';
-const LEA_NEVER_USED =
-  'Léa Moreau has never been used. The account will be removed for good.';
+const LEA_NEVER_USED = 'Léa Moreau has never been used. The account will be removed for good.';
 
 const fixture = {};
 
 test.beforeAll(() => {
-  fixture.bobId = Number(
-    queryE2eDb(`SELECT id FROM users WHERE email = '${BOB_EMAIL}'`),
-  );
-  fixture.danielId = Number(
-    queryE2eDb(`SELECT id FROM users WHERE email = '${DANIEL_EMAIL}'`),
-  );
+  fixture.bobId = Number(queryE2eDb(`SELECT id FROM users WHERE email = '${BOB_EMAIL}'`));
+  fixture.danielId = Number(queryE2eDb(`SELECT id FROM users WHERE email = '${DANIEL_EMAIL}'`));
 });
 
 test.beforeEach(() => {
@@ -42,12 +33,8 @@ test.afterEach(() => {
   queryE2eDb(
     `DELETE FROM auth_identity WHERE user_id IN (SELECT id FROM users WHERE email IN (${emails})); DELETE FROM users WHERE email IN (${emails})`,
   );
-  const bobLastLogin = fixture.bobLastLogin
-    ? `'${fixture.bobLastLogin}'`
-    : 'NULL';
-  queryE2eDb(
-    `UPDATE users SET last_login = ${bobLastLogin} WHERE id = ${fixture.bobId}`,
-  );
+  const bobLastLogin = fixture.bobLastLogin ? `'${fixture.bobLastLogin}'` : 'NULL';
+  queryE2eDb(`UPDATE users SET last_login = ${bobLastLogin} WHERE id = ${fixture.bobId}`);
   if (fixture.danielHoldId) {
     queryE2eDb(`DELETE FROM hold WHERE id = ${fixture.danielHoldId}`);
   }
@@ -56,14 +43,10 @@ test.afterEach(() => {
 const deleteModal = page => page.locator('delete-account-modal-bks');
 const deleteHeading = page =>
   page.getByRole('heading', { level: 2, name: 'Delete account', exact: true });
-const modalButton = (modal, name) =>
-  modal.getByRole('button', { name, exact: true });
-const menuItem = (page, name) =>
-  page.getByRole('menuitem', { name, exact: true });
-const searchBox = page =>
-  page.getByRole('searchbox', { name: 'Search by name or email' });
-const statusFilter = page =>
-  page.getByRole('combobox', { name: 'Status', exact: true });
+const modalButton = (modal, name) => modal.getByRole('button', { name, exact: true });
+const menuItem = (page, name) => page.getByRole('menuitem', { name, exact: true });
+const searchBox = page => page.getByRole('searchbox', { name: 'Search by name or email' });
+const statusFilter = page => page.getByRole('combobox', { name: 'Status', exact: true });
 const accountRows = (page, email) =>
   page.locator('users-view').locator('tr:has(td)').filter({ hasText: email });
 const field = (page, label) => page.getByLabel(label, { exact: true });
@@ -132,8 +115,7 @@ async function openDeleteFor(page, email) {
 async function showStatus(page, label) {
   const listed = page.waitForResponse(
     response =>
-      new URL(response.url()).pathname === '/api/v1/users' &&
-      response.request().method() === 'GET',
+      new URL(response.url()).pathname === '/api/v1/users' && response.request().method() === 'GET',
   );
   await statusFilter(page).selectOption({ label });
   await listed;
@@ -154,9 +136,7 @@ async function createLibrarianPaul(page) {
   return password;
 }
 
-test('feat-09: the administrator deletes an account created by mistake', async ({
-  page,
-}) => {
+test('feat-09: the administrator deletes an account created by mistake', async ({ page }) => {
   await signIn(page, ACCOUNTS.admin);
   await createLeaThroughTheApi(page);
   await page.goto('/users');
@@ -169,9 +149,7 @@ test('feat-09: the administrator deletes an account created by mistake', async (
   await modalButton(modal, 'Delete').click();
 
   await expect(deleteHeading(page)).toBeHidden();
-  await expect(statusFilter(page).locator('option:checked')).toHaveText(
-    'Active',
-  );
+  await expect(statusFilter(page).locator('option:checked')).toHaveText('Active');
   await expect(accountRows(page, LEA_EMAIL)).toHaveCount(0);
   await inSequence(['Deactivated', 'All statuses'], async status => {
     await showStatus(page, status);
@@ -186,18 +164,14 @@ test('feat-09: a staff member who never signed in can be deleted, with their pas
 }) => {
   await openUsersAsAdmin(page);
   const password = await createLibrarianPaul(page);
-  const paulId = Number(
-    queryE2eDb(`SELECT id FROM users WHERE email = '${PAUL_EMAIL}'`),
-  );
+  const paulId = Number(queryE2eDb(`SELECT id FROM users WHERE email = '${PAUL_EMAIL}'`));
 
   await openDeleteFor(page, PAUL_EMAIL);
   await modalButton(deleteModal(page), 'Delete').click();
   await expect(deleteHeading(page)).toBeHidden();
 
   expect(accountsWithEmail(PAUL_EMAIL)).toBe(0);
-  expect(
-    queryE2eDb(`SELECT count(*) FROM auth_identity WHERE user_id = ${paulId}`),
-  ).toBe('0');
+  expect(queryE2eDb(`SELECT count(*) FROM auth_identity WHERE user_id = ${paulId}`)).toBe('0');
 
   const context = await browser.newContext();
   try {
@@ -238,9 +212,7 @@ test('feat-09: "Delete" is only offered for an account that has never been used'
   });
 });
 
-test('feat-09: a deactivated account that has never been used can be deleted', async ({
-  page,
-}) => {
+test('feat-09: a deactivated account that has never been used can be deleted', async ({ page }) => {
   insertLea({ active: false });
   await openUsersAsAdmin(page);
   await showStatus(page, 'Deactivated');

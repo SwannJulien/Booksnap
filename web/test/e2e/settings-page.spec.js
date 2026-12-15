@@ -7,11 +7,9 @@ const SUBTITLE = "Add the school's libraries and rename them.";
 const MAX_CONTROL_HEIGHT = 40;
 const CENTER_TOLERANCE = 2;
 
-const librariesSection = page =>
-  page.getByRole('region', { name: 'Libraries' });
+const librariesSection = page => page.getByRole('region', { name: 'Libraries' });
 
-const newNameField = scope =>
-  scope.getByRole('textbox', { name: 'New name', exact: true });
+const newNameField = scope => scope.getByRole('textbox', { name: 'New name', exact: true });
 
 const restingRow = (page, name) =>
   librariesSection(page)
@@ -44,9 +42,7 @@ async function measure(page, ...locators) {
 
 function expectSameLine(boxes) {
   const centers = boxes.map(centerY);
-  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(
-    CENTER_TOLERANCE,
-  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(CENTER_TOLERANCE);
 }
 
 test.afterEach(() => {
@@ -61,9 +57,7 @@ test('feat-07: the page title is Settings', async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Settings', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Settings View' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Settings View' })).toHaveCount(0);
 });
 
 test('feat-07: the Libraries section has a subtitle', async ({ page }) => {
@@ -82,9 +76,7 @@ test('feat-07: the Libraries section has a subtitle', async ({ page }) => {
   expect(list.y).toBeGreaterThan(subtitleBox.y);
 });
 
-test('feat-07: the subtitle stays shown when the list is empty', async ({
-  page,
-}) => {
+test('feat-07: the subtitle stays shown when the list is empty', async ({ page }) => {
   await page.route('**/api/v1/libraries', route => route.fulfill({ json: [] }));
 
   await openSettingsAs(page, ACCOUNTS.admin);
@@ -94,25 +86,17 @@ test('feat-07: the subtitle stays shown when the list is empty', async ({
   await expect(section.locator('p', { hasText: SUBTITLE })).toBeVisible();
 });
 
-test('feat-07: the subtitle stays shown when the list cannot be loaded', async ({
-  page,
-}) => {
-  await page.route('**/api/v1/libraries', route =>
-    route.fulfill({ status: 500, body: '{}' }),
-  );
+test('feat-07: the subtitle stays shown when the list cannot be loaded', async ({ page }) => {
+  await page.route('**/api/v1/libraries', route => route.fulfill({ status: 500, body: '{}' }));
 
   await openSettingsAs(page, ACCOUNTS.admin);
   const section = librariesSection(page);
 
-  await expect(section.getByRole('alert')).toHaveText(
-    'The libraries could not be loaded.',
-  );
+  await expect(section.getByRole('alert')).toHaveText('The libraries could not be loaded.');
   await expect(section.locator('p', { hasText: SUBTITLE })).toBeVisible();
 });
 
-test('feat-07: a non-admin sees neither the section nor its subtitle', async ({
-  page,
-}) => {
+test('feat-07: a non-admin sees neither the section nor its subtitle', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.librarian);
 
   await expect(
@@ -132,9 +116,7 @@ test('feat-07: a library row shows the name and a pencil', async ({ page }) => {
   await expect(pencil).toHaveAttribute('title', 'Rename');
   const icon = pencil.locator('svg');
   await expect(icon).toHaveCount(1);
-  expect(
-    await icon.evaluate(element => !!element.closest('[aria-hidden="true"]')),
-  ).toBe(true);
+  expect(await icon.evaluate(element => !!element.closest('[aria-hidden="true"]'))).toBe(true);
 });
 
 test('feat-07: the pencil is discreet, aligned with the name, at the right end of the row', async ({
@@ -153,14 +135,12 @@ test('feat-07: the pencil is discreet, aligned with the name, at the right end o
   expect(pencil.height).toBeLessThanOrEqual(MAX_CONTROL_HEIGHT);
   expectSameLine([pencil, name]);
   expect(pencil.x).toBeGreaterThanOrEqual(name.x + name.width);
-  expect(
-    Math.abs(pencil.x + pencil.width - (rowBox.x + rowBox.width)),
-  ).toBeLessThanOrEqual(CENTER_TOLERANCE);
+  expect(Math.abs(pencil.x + pencil.width - (rowBox.x + rowBox.width))).toBeLessThanOrEqual(
+    CENTER_TOLERANCE,
+  );
 });
 
-test('feat-07: the pencil can be activated with the keyboard', async ({
-  page,
-}) => {
+test('feat-07: the pencil can be activated with the keyboard', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
   const previousPencil = restingRow(page, 'Preschool').getByRole('button', {
     name: 'Rename',
@@ -173,9 +153,7 @@ test('feat-07: the pencil can be activated with the keyboard', async ({
   await page.keyboard.press('Tab');
 
   await expect(pencil).toBeFocused();
-  expect(
-    await pencil.evaluate(button => button.matches(':focus-visible')),
-  ).toBe(true);
+  expect(await pencil.evaluate(button => button.matches(':focus-visible'))).toBe(true);
   await page.keyboard.press('Enter');
 
   await expect(newNameField(page)).toHaveValue('Primary');
@@ -186,9 +164,7 @@ test('feat-07: the pencil can be activated with the keyboard', async ({
 
 test('feat-07: renaming fits on one line', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
-  await restingRow(page, 'Primary')
-    .getByRole('button', { name: 'Rename' })
-    .click();
+  await restingRow(page, 'Primary').getByRole('button', { name: 'Rename' }).click();
 
   const row = editingRow(page);
   const [field, save, cancel] = await measure(
@@ -224,18 +200,14 @@ test('feat-07: the add form fits on one line', async ({ page }) => {
 test('feat-07: renaming works as before', async ({ page }) => {
   await openSettingsAs(page, ACCOUNTS.admin);
 
-  await restingRow(page, 'Primary')
-    .getByRole('button', { name: 'Rename' })
-    .click();
+  await restingRow(page, 'Primary').getByRole('button', { name: 'Rename' }).click();
   await newNameField(page).fill('Primary School');
   await editingRow(page).getByRole('button', { name: 'Save' }).click();
 
   await expect.poll(() => libraryNames(page)).toContain('Primary School');
   const names = await libraryNames(page);
   expect(names.indexOf('Preschool')).toBeGreaterThanOrEqual(0);
-  expect(names.indexOf('Preschool')).toBeLessThan(
-    names.indexOf('Primary School'),
-  );
+  expect(names.indexOf('Preschool')).toBeLessThan(names.indexOf('Primary School'));
   await expect(
     restingRow(page, 'Primary School').getByRole('button', { name: 'Rename' }),
   ).toBeVisible();

@@ -51,12 +51,7 @@ export async function createBook(page, titlePrefix) {
   };
 }
 
-export async function addCopy(
-  page,
-  bookId,
-  sectionName = 'Mystery',
-  libraryId = 1,
-) {
+export async function addCopy(page, bookId, sectionName = 'Mystery', libraryId = 1) {
   const created = await send(page, 'POST', '/api/v1/copies', {
     bookId,
     libraryId,
@@ -121,10 +116,7 @@ export async function createDeletedBooks(page, prefix, count) {
   const titles = [];
   await Array.from({ length: count }).reduce(async (previous, _, index) => {
     await previous;
-    const book = await createDeletedBook(
-      page,
-      `${prefix} ${String(index + 1).padStart(2, '0')}`,
-    );
+    const book = await createDeletedBook(page, `${prefix} ${String(index + 1).padStart(2, '0')}`);
     titles.push(book.title);
   }, Promise.resolve());
   return titles;
@@ -175,9 +167,7 @@ export function padHistory(bookId, count) {
 
 export async function searchCatalogFor(page, title) {
   await page.goto('/catalog');
-  await page
-    .getByPlaceholder('Search by title, author, or ISBN...')
-    .fill(title);
+  await page.getByPlaceholder('Search by title, author, or ISBN...').fill(title);
 }
 
 export function bookRow(page, title) {
@@ -192,21 +182,16 @@ export async function openBookHistoryFromCatalog(page, title) {
 }
 
 export async function expandBook(page, title) {
-  await bookRow(page, title)
-    .getByRole('button', { name: 'Expand row' })
-    .click();
+  await bookRow(page, title).getByRole('button', { name: 'Expand row' }).click();
 }
 
 export function copyRow(page, code) {
-  return page
-    .locator('copy-table-bks')
-    .getByRole('row')
-    .filter({ hasText: code });
+  return page.locator('copy-table-bks').getByRole('row').filter({ hasText: code });
 }
 
 export async function columnTexts(scope, header) {
-  const headers = (await scope.getByRole('columnheader').allTextContents()).map(
-    text => text.trim(),
+  const headers = (await scope.getByRole('columnheader').allTextContents()).map(text =>
+    text.trim(),
   );
   const index = headers.indexOf(header);
   if (index < 0) {
@@ -214,8 +199,5 @@ export async function columnTexts(scope, header) {
   }
   return scope
     .locator('tbody tr')
-    .evaluateAll(
-      (rows, i) => rows.map(row => row.children[i]?.textContent.trim() ?? ''),
-      index,
-    );
+    .evaluateAll((rows, i) => rows.map(row => row.children[i]?.textContent.trim() ?? ''), index);
 }
