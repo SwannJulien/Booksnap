@@ -476,20 +476,21 @@ test('feat-11: a borrower with no key stage or house has no second line', async 
   page,
 }) => {
   const library = createLibrary('Dashboard First');
-  const paul = createUser({
-    firstName: 'Paul',
-    lastName: 'Durand',
+  const lastName = `Reader ${randomUUID().slice(0, 8)}`;
+  const pablo = createUser({
+    firstName: 'Pablo',
+    lastName,
     role: 'librarian',
   });
-  insertOverdue(library, paul);
+  insertOverdue(library, pablo);
 
   await signIn(page, ACCOUNTS.admin);
   await page.goto('/');
   await chooseLibrary(page, library.name);
 
-  const row = overdueRows(page).filter({ hasText: 'Paul Durand' });
+  const row = overdueRows(page).filter({ hasText: `Pablo ${lastName}` });
   await expect(row).toHaveCount(1);
-  await expect(row.locator('.borrower-name')).toHaveText('Paul Durand');
+  await expect(row.locator('.borrower-name')).toHaveText(`Pablo ${lastName}`);
   await expect(row.locator('.borrower-details')).toHaveCount(0);
 });
 
@@ -954,14 +955,15 @@ test('feat-11: a student with no house does not appear in "Houses" but remains a
   page,
 }) => {
   const library = createLibrary('Dashboard Houseless');
-  const leo = createUser({ firstName: 'Leo', lastName: 'Martin' });
-  borrowTodayFor(library, leo, 7);
+  const lastName = `Reader ${randomUUID().slice(0, 8)}`;
+  const lionel = createUser({ firstName: 'Lionel', lastName });
+  borrowTodayFor(library, lionel, 7);
 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
   const first = readers(page).first();
-  await expect(first.locator('.reader-name')).toHaveText('Leo Martin');
+  await expect(first.locator('.reader-name')).toHaveText(`Lionel ${lastName}`);
   await expect(first.locator('.reader-details')).toHaveCount(0);
   await expectEveryLoanCountZero(housesSection(page));
   await expectEveryLoanCountZero(keyStagesSection(page));
@@ -1054,15 +1056,16 @@ test('feat-11: a deactivated student stays in the rankings but not in the headco
 }) => {
   const library = createLibrary('Dashboard Deactivated');
   const goya = uniqueHouse('Goya');
+  const lastName = `Reader ${randomUUID().slice(0, 8)}`;
   const deactivated = createUser({
-    firstName: 'Isla',
-    lastName: 'Thomas',
+    firstName: 'Ines',
+    lastName,
     keyStage: 'ks_1',
     house: goya,
   });
   const stillActive = createUser({
-    firstName: 'Emma',
-    lastName: 'Wilson',
+    firstName: 'Eva',
+    lastName,
     keyStage: 'pre_school',
     house: goya,
   });
@@ -1073,8 +1076,8 @@ test('feat-11: a deactivated student stays in the rankings but not in the headco
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  const islaRow = readers(page).filter({ hasText: 'Isla Thomas' });
-  await expect(islaRow.locator('.loan-count')).toHaveText('4');
+  const inesRow = readers(page).filter({ hasText: `Ines ${lastName}` });
+  await expect(inesRow.locator('.loan-count')).toHaveText('4');
   await expect(houseRow(page, goya)).toHaveCount(1);
   await expectTableRow(houseRow(page, goya), [goya, '6', '1', '6.0']);
 });
@@ -1084,8 +1087,9 @@ test('feat-11: a house with no loans in the period is listed at zero', async ({
 }) => {
   const library = createLibrary('Dashboard Idle');
   const goya = uniqueHouse('Goya');
-  createUser({ firstName: 'Emma', lastName: 'Wilson', house: goya });
-  createUser({ firstName: 'Isla', lastName: 'Thomas', house: goya });
+  const lastName = `Reader ${randomUUID().slice(0, 8)}`;
+  createUser({ firstName: 'Eva', lastName, house: goya });
+  createUser({ firstName: 'Ines', lastName, house: goya });
   borrowTodayFor(library, clara(), 1);
 
   await openDashboardAsBob(page);
@@ -1101,15 +1105,16 @@ test("feat-11: in one library, loans are filtered but the headcount stays the wh
   const preschool = createLibrary('Dashboard First');
   const primary = createLibrary('Dashboard Second');
   const dali = uniqueHouse('Dali');
+  const lastName = `Reader ${randomUUID().slice(0, 8)}`;
   const reader = createUser({
-    firstName: 'Daniel',
-    lastName: 'Smith',
+    firstName: 'Dorian',
+    lastName,
     keyStage: 'ks_4',
     house: dali,
   });
   createUser({
-    firstName: 'Henry',
-    lastName: 'Anderson',
+    firstName: 'Hugo',
+    lastName,
     keyStage: 'ks_3',
     house: dali,
   });
@@ -1120,7 +1125,7 @@ test("feat-11: in one library, loans are filtered but the headcount stays the wh
   await chooseLibrary(page, primary.name);
 
   await expect(readers(page).locator('.reader-name')).toHaveText([
-    'Daniel Smith',
+    `Dorian ${lastName}`,
   ]);
   await expect(readers(page).locator('.loan-count')).toHaveText(['1']);
   await expect(houseRow(page, dali)).toHaveCount(1);
