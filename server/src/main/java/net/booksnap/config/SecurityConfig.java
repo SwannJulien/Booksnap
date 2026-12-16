@@ -141,6 +141,9 @@ public class SecurityConfig {
                 // --- No session required -------------------------------------------------
                 // Sign-in itself, and the token a sign-in needs before it can be sent.
                 .requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
+                // Whether this instance is a demo, and its accounts: the sign-in screen asks
+                // before anyone has signed in.
+                .requestMatchers(HttpMethod.GET, "/api/v1/demo-mode").permitAll()
                 // The container's health probe, which runs before anyone can sign in.
                 // Ordered before the /actuator/** rule below, which would otherwise take it.
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()

@@ -180,6 +180,9 @@ class ApiAuthorizationMatrixTest {
         // Rejected on its empty body, which is the point: authorization let it through.
         mockMvc.perform(call(HttpMethod.POST, "/api/v1/auth/login"))
                 .andExpect(status().isBadRequest());
+
+        mockMvc.perform(call(HttpMethod.GET, "/api/v1/demo-mode"))
+                .andExpect(status().isOk());
     }
 
     @Test

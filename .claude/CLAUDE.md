@@ -45,6 +45,12 @@ self-explanatory methods, and do not leave section banners or "step 1, step 2" n
   database `booksnap_e2e`, rebuilt on every run and left in place afterwards; it never
   touches `:8080`, `:5000` or the development database. The test accounts share the
   password in `web/test/e2e/support/accounts.js`. Tests live in `web/test/e2e/`.
+  It also starts a demo-mode instance — backend `:8181` with `--booksnap.demo.enabled=true`,
+  frontend `:5181`, throwaway database `booksnap_e2e_demo` loaded with the demo dataset
+  (`demo.sql`, not `seed.sql`). Only specs about demo mode use it, through
+  `test.use({ baseURL: … DEMO_FRONTEND_PORT })`; every run starts both instances, even on
+  one file. Sign in through the form with `{ name: 'Sign in', exact: true }` (as
+  `support/sign-in.js` does): the demo instance's "Sign in as …" buttons match otherwise.
   One or more files only: `npm run test:e2e -- test/e2e/holds.spec.js` in `web/`.
   - `booksnap_e2e` is shared by every spec file of a run, and other specs create loans,
     copies and libraries in it: no absolute figure is stable on "All libraries",

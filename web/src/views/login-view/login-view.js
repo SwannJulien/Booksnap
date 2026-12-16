@@ -3,6 +3,7 @@ import { LitElement, html } from 'lit';
 import { loginView } from './login-view-styles.js';
 import '../../components/button-bks/button-bks.js';
 import { login } from '../../api/auth.js';
+import { getDemoMode } from '../../api/demo.js';
 import {
   setAuthenticatedUser,
   takeRememberedDestination,
@@ -33,6 +34,9 @@ const UNEXPECTED_ERROR_MESSAGE =
 const SESSION_EXPIRED_MESSAGE =
   'Your session has expired. Sign in again to carry on where you left off.';
 
+// Spelled out, unlike the "Admin" of the Users list: this is a stranger's first screen.
+const DEMO_ROLE_LABELS = { admin: 'Administrator', librarian: 'Librarian' };
+
 export class LoginView extends LitElement {
   static styles = [loginView];
 
@@ -41,6 +45,7 @@ export class LoginView extends LitElement {
     errorMessage: { type: String },
     noticeMessage: { type: String },
     _passwordVisible: { state: true },
+    _demoAccounts: { state: true },
   };
 
   constructor() {
@@ -48,70 +53,123 @@ export class LoginView extends LitElement {
     this.isSubmitting = false;
     this.errorMessage = '';
     this._passwordVisible = false;
+    this._demoAccounts = [];
     // Read once, here, because taking it clears it: a fresh view is built on every
     // navigation to this route, and only the one the expiry sent here should say so.
     this.noticeMessage = takeSessionExpired() ? SESSION_EXPIRED_MESSAGE : '';
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this._loadDemoAccounts();
+  }
+
+  async _loadDemoAccounts() {
+    try {
+      const { enabled, accounts } = await getDemoMode();
+      this._demoAccounts = enabled ? accounts : [];
+    } catch {
+      // Without an answer the screen is what it is outside demo mode: the form still works.
+      this._demoAccounts = [];
+    }
+  }
+
   render() {
+    // The demo card comes first in the document so that a narrow screen, which stacks the
+    // cards, shows it on top; a wide one moves it to the right of the sign-in card.
     return html`
-      <section class="card login-card">
-        <p class="logo">Booksnap</p>
-        <h1 class="card-title">Sign in</h1>
-        <p class="hint">Use the email address the library knows you by.</p>
+      <div class="cards">
+        ${this._renderDemoAccounts()}
+        <section class="card login-card" aria-labelledby="sign-in-title">
+          <p class="logo">Booksnap</p>
+          <h1 id="sign-in-title" class="card-title">Sign in</h1>
+          <p class="hint">Use the email address the library knows you by.</p>
 
-        ${this._renderNotice()}
+          ${this._renderNotice()}
 
-        <form
-          class="login-form"
-          @submit=${this._handleSubmit}
-          @keydown=${this._handleKeydown}
-        >
-          <label for="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            name="email"
-            autocomplete="username"
-            required
-          />
-
-          <label for="password">Password</label>
-          <div class="password-field">
+          <form
+            class="login-form"
+            @submit=${this._handleSubmit}
+            @keydown=${this._handleKeydown}
+          >
+            <label for="email">Email</label>
             <input
-              id="password"
-              type=${this._passwordVisible ? 'text' : 'password'}
-              name="password"
-              autocomplete="current-password"
+              id="email"
+              type="email"
+              name="email"
+              autocomplete="username"
               required
             />
-            <button
-              class="password-toggle"
-              type="button"
-              aria-label=${this._passwordVisible
-                ? 'Hide password'
-                : 'Show password'}
-              aria-pressed=${this._passwordVisible}
-              @click=${this._togglePasswordVisibility}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
-                <path
-                  d=${this._passwordVisible
-                    ? VISIBILITY_OFF_ICON
-                    : VISIBILITY_ICON}
-                />
-              </svg>
-            </button>
-          </div>
 
-          <button-bks
-            type="submit"
-            label="${this.isSubmitting ? 'Signing in…' : 'Sign in'}"
-            ?disabled=${this.isSubmitting}
-          ></button-bks>
-        </form>
+            <label for="password">Password</label>
+            <div class="password-field">
+              <input
+                id="password"
+                type=${this._passwordVisible ? 'text' : 'password'}
+                name="password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                class="password-toggle"
+                type="button"
+                aria-label=${this._passwordVisible
+                  ? 'Hide password'
+                  : 'Show password'}
+                aria-pressed=${this._passwordVisible}
+                @click=${this._togglePasswordVisibility}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 -960 960 960"
+                >
+                  <path
+                    d=${this._passwordVisible
+                      ? VISIBILITY_OFF_ICON
+                      : VISIBILITY_ICON}
+                  />
+                </svg>
+              </button>
+            </div>
 
-        ${this._renderError()}
+            <button-bks
+              type="submit"
+              label="${this.isSubmitting ? 'Signing in…' : 'Sign in'}"
+              ?disabled=${this.isSubmitting}
+            ></button-bks>
+          </form>
+
+          ${this._renderError()}
+        </section>
+      </div>
+    `;
+  }
+
+  _renderDemoAccounts() {
+    if (this._demoAccounts.length === 0) {
+      return '';
+    }
+
+    return html`
+      <section class="card demo-card" aria-labelledby="demo-card-title">
+        <h2 id="demo-card-title" class="card-title">You're in demo mode</h2>
+        <p class="hint">Choose the account to sign in with.</p>
+        <ul>
+          ${this._demoAccounts.map(account => {
+            const label = DEMO_ROLE_LABELS[account.role] ?? account.role;
+            return html`
+              <li>
+                <span class="demo-role">${label}</span>
+                <button-bks
+                  type="button"
+                  label="Sign in as ${label}"
+                  ?disabled=${this.isSubmitting}
+                  @click=${() => this._signIn(account.email, account.password)}
+                ></button-bks>
+              </li>
+            `;
+          })}
+        </ul>
       </section>
     `;
   }
@@ -169,22 +227,23 @@ export class LoginView extends LitElement {
     event.currentTarget.requestSubmit();
   }
 
-  async _handleSubmit(event) {
+  _handleSubmit(event) {
     // Without this the browser navigates and re-sends the password as a form field to a
     // page that expects none.
     event.preventDefault();
 
-    // The button is disabled while a sign-in is in flight; the Enter key is not, and a
+    const formData = new FormData(event.target);
+    // Passed straight through and never assigned to a property: a reactive `password`
+    // would keep the plain text alive in the component for as long as the view is on screen.
+    this._signIn(formData.get('email'), formData.get('password'));
+  }
+
+  async _signIn(email, password) {
+    // The buttons are disabled while a sign-in is in flight; the Enter key is not, and a
     // second call would go out with the first still open.
     if (this.isSubmitting) {
       return;
     }
-
-    const formData = new FormData(event.target);
-    const email = formData.get('email');
-    // Read into a local and never assigned to a property: a reactive `password` would keep
-    // the plain text alive in the component for as long as the view is on screen.
-    const password = formData.get('password');
 
     this.errorMessage = '';
     this.isSubmitting = true;

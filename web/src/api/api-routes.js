@@ -20,6 +20,7 @@ export const API_ROUTES = {
   COPIES: '/api/v1/copies',
   CSRF: '/api/v1/auth/csrf',
   DASHBOARD: '/api/v1/dashboard',
+  DEMO_MODE: '/api/v1/demo-mode',
   DEWEY: '/api/v1/dewey',
   GENRES: '/api/v1/genres',
   HOLDS: '/api/v1/holds',

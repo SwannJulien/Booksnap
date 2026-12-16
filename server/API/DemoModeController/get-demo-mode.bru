@@ -1,0 +1,21 @@
+meta {
+  name: get-demo-mode
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{vipa}}/api/v1/demo-mode
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Answers without a session. Run it before login: the sign-in screen reads it to decide
+  whether to show the demo accounts.
+}

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Mode démo |
-| **Statut** | draft |
+| **Statut** | approved 16/12/2026 |
 | **Nature** | feature |
 | **Dépend de** | [US-01](../US-01-jeu-de-donnees-vivant/US-01-jeu-de-donnees-vivant-spec.md) (le jeu crée les comptes de démo) |
 | **Bloque** | [US-03](../US-03-comptes-demo-proteges/US-03-comptes-demo-proteges-spec.md), [US-04](../US-04-couverture-fichier-demo/US-04-couverture-fichier-demo-spec.md) (le mode démo) |
@@ -78,10 +78,16 @@ Créés par le jeu de démo (US-01) : `admin@example.com` / `booksnap-admin`
 
 ## Décisions et non-objectifs
 
-- **Un encadré « Demo accounts » sous le formulaire, avec les identifiants et un
-  bouton par compte** — le recruteur n'a rien à taper, et qui veut noter les
-  identifiants les voit. Rejeté : les identifiants seuls (à recopier), les
-  boutons seuls (identifiants cachés).
+- **Une carte à part, titrée « You're in demo mode », à côté de la carte de
+  connexion** : à sa droite sur un écran large ; en haut de l'écran, au-dessus
+  d'elle et séparée d'elle, sur un écran étroit (sous 56.25rem, le seuil mobile
+  de l'application). Elle dit « Choose the account to sign in with. » et donne,
+  pour chaque compte, son rôle et un bouton « Sign in as … » ; ni l'email ni le
+  mot de passe n'y sont affichés. Le recruteur n'a rien à taper. Rejeté : les
+  identifiants seuls (à recopier) ; les identifiants affichés à côté des boutons
+  (choix de l'utilisateur à la vérification de bout en bout : les boutons
+  suffisent) ; un encadré sous le formulaire, dans la même carte (voir
+  l'amendement du 16/12/2026).
 - **Le bouton connecte directement**, par la même connexion que le formulaire :
   mêmes erreurs, même page d'arrivée.
 - **Le mode démo est `booksnap.demo.enabled`, désactivé par défaut** ; les
@@ -94,6 +100,20 @@ Créés par le jeu de démo (US-01) : `admin@example.com` / `booksnap-admin`
   Users et ses options disent « Admin » (`web/src/features/user/account-options.js`) :
   c'est le premier écran d'un inconnu, le mot entier s'y lit mieux.
 
+- **Amendement du 16/12/2026, après la vérification de bout en bout** : les
+  comptes de démo passent de l'encadré « Demo accounts » sous le formulaire à une
+  seconde carte, « You're in demo mode », à droite de la carte de connexion sur
+  desktop et au-dessus d'elle sur mobile ; elle ne montre plus que les boutons,
+  sans email ni mot de passe. Dans les mots de l'utilisateur : « Je l'imagine à
+  droite du login que l'on a déjà, dans un autre encadré, une autre carte, dans
+  lequel il y aurait un titre qui dirait vous êtes en mode démo et choisissez
+  avec quel compte vous voulez vous connecter. Et dessous on aurait le librarian
+  ou admin. En version mobile, cette carte apparaîtrait au-dessus […] tout en
+  haut, et séparée de la deuxième carte […] Qu'il y ait une séparation visuelle
+  […] que ça soit comme deux cartes. » Les boutons seuls, sans identifiants :
+  sa réponse à la question posée après cette demande. L'API donne toujours les
+  mots de passe : le bouton se connecte avec eux.
+
 **Hors de cette story** : la protection des comptes de démo (US-03) ; un texte
 qui présente la démo ou annonce la prochaine remise à zéro (J1).
 
@@ -101,14 +121,24 @@ qui présente la démo ou annonce la prochaine remise à zéro (J1).
 
 ## Scénarios
 
-### Scénario : en mode démo, l'écran de connexion présente les deux comptes de démo
+### Scénario : en mode démo, l'écran de connexion présente les deux comptes de démo dans une carte à part
 
 ```gherkin
 Given le mode démo est activé
-When un visiteur sans session ouvre l'écran de connexion
-Then sous le formulaire, un encadré titré « Demo accounts » est affiché
-And il contient une ligne « Administrator » avec « admin@example.com », « booksnap-admin » et un bouton « Sign in as Administrator »
-And une ligne « Librarian » avec « librarian@example.com », « booksnap-librarian » et un bouton « Sign in as Librarian »
+When un visiteur sans session ouvre l'écran de connexion sur un écran large
+Then une carte titrée « You're in demo mode », distincte de la carte de connexion, est affichée à sa droite
+And elle dit « Choose the account to sign in with. »
+And elle contient une ligne « Administrator » avec un bouton « Sign in as Administrator »
+And une ligne « Librarian » avec un bouton « Sign in as Librarian »
+And ni les emails ni les mots de passe des comptes de démo n'y sont affichés
+```
+
+### Scénario : sur un écran étroit, la carte des comptes de démo est au-dessus de la carte de connexion
+
+```gherkin
+Given le mode démo est activé
+When un visiteur sans session ouvre l'écran de connexion sur un écran étroit
+Then la carte « You're in demo mode » est affichée en haut, au-dessus de la carte de connexion et séparée d'elle
 ```
 
 ### Scénario : le bouton d'un compte de démo connecte le visiteur à ce compte
@@ -145,7 +175,7 @@ And le visiteur reste sur l'écran de connexion
 ```gherkin
 Given le mode démo n'est pas activé
 When un visiteur sans session ouvre l'écran de connexion
-Then aucun encadré « Demo accounts » n'est affiché
+Then aucune carte « You're in demo mode » n'est affichée
 And ni « admin@example.com » ni « booksnap-admin » n'apparaissent
 ```
 
@@ -171,13 +201,13 @@ And la réponse donne, pour chaque compte de démo, son rôle, son email et son 
 
 ## Critères d'acceptation
 
-- [ ] La lecture du mode démo est un `GET` sous `/api/v1/`, accessible sans session ; sa ligne est ajoutée à la matrice de `SecurityConfig` et vérifiée par `ApiAuthorizationMatrixTest`
-- [ ] Elle a un fichier `.bru` dans `server/API/<Controller>/`
-- [ ] `booksnap.demo.enabled` est déclarée dans `application.properties`, avec la valeur `false` par défaut et lisible depuis l'environnement ; les emails, mots de passe et rôles des comptes de démo y sont configurables, avec pour défaut ceux du jeu de démo
-- [ ] La lecture du mode démo ne demande pas de jeton CSRF (c'est un `GET`) et n'ouvre pas de session
-- [ ] Le front lit le mode démo à l'ouverture de l'écran de connexion ; si la lecture échoue, l'écran s'affiche sans l'encadré, comme hors mode démo
-- [ ] Les tests de bout en bout de cette story tournent contre un backend en mode démo sans changer le comportement que voient les autres specs du harnais
-- [ ] Les critères permanents de `.claude/spec/conventions.md` sont remplis
+- [x] La lecture du mode démo est un `GET` sous `/api/v1/`, accessible sans session ; sa ligne est ajoutée à la matrice de `SecurityConfig` et vérifiée par `ApiAuthorizationMatrixTest`
+- [x] Elle a un fichier `.bru` dans `server/API/<Controller>/`
+- [x] `booksnap.demo.enabled` est déclarée dans `application.properties`, avec la valeur `false` par défaut et lisible depuis l'environnement ; les emails, mots de passe et rôles des comptes de démo y sont configurables, avec pour défaut ceux du jeu de démo
+- [x] La lecture du mode démo ne demande pas de jeton CSRF (c'est un `GET`) et n'ouvre pas de session
+- [x] Le front lit le mode démo à l'ouverture de l'écran de connexion ; si la lecture échoue, l'écran s'affiche sans l'encadré, comme hors mode démo
+- [x] Les tests de bout en bout de cette story tournent contre un backend en mode démo sans changer le comportement que voient les autres specs du harnais
+- [x] Les critères permanents de `.claude/spec/conventions.md` sont remplis
 
 ---
 
@@ -189,16 +219,21 @@ backend démarré depuis `server/` avec
 `npm run dev` dans `web/`.
 
 1. Ouvrir `http://localhost:5000` dans une fenêtre privée → l'écran de connexion
-   affiche l'encadré « Demo accounts » avec les deux comptes, leurs emails et
-   mots de passe.
-2. Cliquer sur « Sign in as Librarian » → le tableau de bord s'ouvre, au nom de
+   affiche, à droite de la carte « Sign in », une seconde carte « You're in demo
+   mode » avec « Choose the account to sign in with. » et un bouton par compte,
+   « Sign in as Administrator » et « Sign in as Librarian », sans email ni mot de
+   passe.
+2. Rétrécir la fenêtre sous 900 px de large (ou le mode mobile des outils de
+   développement) → la carte « You're in demo mode » passe en haut, au-dessus de
+   la carte « Sign in », séparée d'elle.
+3. Cliquer sur « Sign in as Librarian » → le tableau de bord s'ouvre, au nom de
    « Demo Librarian » ; pas d'entrée « Users ».
-3. Se déconnecter, puis cliquer sur « Sign in as Administrator » → le tableau de
+4. Se déconnecter, puis cliquer sur « Sign in as Administrator » → le tableau de
    bord s'ouvre, l'entrée « Users » est là.
-4. Se déconnecter, puis saisir à la main `admin@example.com` / `booksnap-admin`
+5. Se déconnecter, puis saisir à la main `admin@example.com` / `booksnap-admin`
    dans le formulaire → la connexion fonctionne aussi.
-5. Arrêter le backend, le relancer sans argument (`./mvnw spring-boot:run`),
-   recharger l'écran de connexion → plus d'encadré.
+6. Arrêter le backend, le relancer sans argument (`./mvnw spring-boot:run`),
+   recharger l'écran de connexion → plus de carte « You're in demo mode ».
 
 **Nettoyage** : arrêter le backend lancé pour la vérification.
 

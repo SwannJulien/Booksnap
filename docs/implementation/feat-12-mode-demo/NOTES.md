@@ -31,3 +31,19 @@
 - **`psql -1 -f -` valide ce qu'il a reçu quand le producteur du tube échoue** — une fin de fichier n'est pas une erreur : la transaction unique se termine par `COMMIT`, et seul le code de sortie du tube (`pipefail`) signale l'échec
   `server/scripts/reset-dev-db.sh` (boucle `for … done | db_exec -q -1 … -f -`) ; reproduit par `(echo "CREATE TABLE t(x int);"; exit 1) | psql -1 -f -`, table validée.
   Found: review US-01, 2026-12-15. Affects: tout script qui assemble plusieurs fichiers SQL sur l'entrée de `db_exec -1` — vérifier les fichiers avant d'ouvrir le tube.
+
+- **Le helper `signIn` des tests de bout en bout clique `getByRole('button', { name: 'Sign in' })` sans `exact` : la correspondance par sous-chaîne attrape aussi « Sign in as Administrator » / « Sign in as Librarian » dès que l'encadré des comptes de démo est affiché** — erreur de mode strict sur tout écran de connexion en mode démo
+  `web/test/e2e/support/sign-in.js` (`signIn`).
+  Found: plan US-02, 2026-12-16. Affects: toute spec de bout en bout qui se connecte par le formulaire sur l'instance en mode démo (US-03, US-04).
+
+- **L'application n'affiche nulle part le rôle de l'utilisateur connecté : la navigation montre son nom seul ; le rôle ne se voit qu'aux entrées présentes (« Users » pour l'administrateur) et dans la colonne rôle de la liste Users**
+  `web/src/booksnap-app.js` (`_renderSession`, `nav span.user-name`).
+  Found: plan US-02, 2026-12-16. Affects: un scénario qui dit « présenté comme bibliothécaire » ou « toujours bibliothécaire » (US-03) — l'observer par la navigation ou la liste Users, pas par un libellé de rôle.
+
+- **Un backend lancé à la main sur un autre port que celui de `.env`, derrière un Vite sur un autre port que `:5000`, refuse toute écriture — connexion comprise — par un 403 « Invalid CORS request » : le proxy Vite transmet l'`Origin` du navigateur, que `CORS_ALLOWED_ORIGINS` ne liste pas.** Le lancer avec `--booksnap.cors.allowed-origins=` (vide : CORS désactivé), comme `run-e2e-backend.sh`
+  `server/.env` (`CORS_ALLOWED_ORIGINS`), `server/scripts/run-e2e-backend.sh` (`--booksnap.cors.allowed-origins=`).
+  Found: build US-02, 2026-12-16. Affects: toute vérification manuelle du mode démo (US-03, US-04) sur un backend démo à côté de celui de l'IDE sur `:8080`.
+
+- **Outre le helper `signIn`, cinq specs de bout en bout cliquent « Sign in » dans leurs propres aides, sans `exact`** — sans effet sur l'instance habituelle (`:5180`), erreur de mode strict sur l'instance en mode démo (`:5181`), où « Sign in as … » correspond aussi
+  `web/test/e2e/change-role.spec.js` (`attemptSignIn`), `create-account.spec.js:137`, `deactivate-account.spec.js:148`, `delete-account.spec.js:182`, `edit-account.spec.js:94`.
+  Found: review US-02, 2026-12-16. Affects: une spec du mode démo (US-03) qui reprend ces aides pour tenter une connexion.

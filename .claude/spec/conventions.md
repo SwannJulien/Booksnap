@@ -46,7 +46,8 @@ the agent instructions; this section says which level proves what.
 - **End-to-end setup**: the database container only (`docker compose up -d db`). The
   harness builds its own throwaway database `booksnap_e2e` (schema by Flyway, then the
   end-to-end fixtures `seed.sql`, one account per role — not the demo dataset), starts its own backend and frontend, and
-  stops them at the end.
+  stops them at the end. A second instance runs in demo mode (`:8181`/`:5181`, database
+  `booksnap_e2e_demo` loaded with the demo dataset), for the demo-mode specs only.
 - **Whole end-to-end suite**: runs once per feature, at `/pr`. A story runs the
   back tests whole (`./mvnw -q test`) and, at end-to-end, only the files its test
   map names (`npm run test:e2e -- test/e2e/<file>.spec.js …` in `web/`)
