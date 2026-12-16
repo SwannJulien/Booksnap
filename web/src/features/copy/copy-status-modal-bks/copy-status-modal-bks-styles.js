@@ -13,6 +13,7 @@ export const copyStatusModalBksStyles = css`
   .status-error {
     color: var(--clr-warning);
     background-color: rgba(239, 68, 68, 0.15);
+    font-weight: 700;
     padding: 0.75rem;
     border-radius: var(--border-radius-default);
     margin-bottom: 1rem;

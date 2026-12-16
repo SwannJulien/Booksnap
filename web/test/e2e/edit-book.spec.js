@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { ACCOUNTS } from './support/accounts.js';
 import { signIn } from './support/sign-in.js';
-import { bookRow, csrfToken, searchCatalogFor, uniqueTitle } from './support/lifecycle-fixtures.js';
+import { csrfToken, uniqueTitle } from './support/lifecycle-fixtures.js';
+import { openUpdateForm, saveUpdate } from './support/book-forms.js';
 import { uniqueIsbn13 } from './support/open-library.js';
 
 function randomIsbn10() {
@@ -32,20 +33,6 @@ async function savedBook(page, bookId) {
   const response = await page.request.get(`/api/v1/books/${bookId}`);
   expect(response.ok()).toBe(true);
   return response.json();
-}
-
-async function openUpdateForm(page, title) {
-  await searchCatalogFor(page, title);
-  await bookRow(page, title).getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('menuitem', { name: 'Update book' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Update Book' });
-  await expect(dialog.locator('book-form-bks #title')).toHaveValue(title);
-  return dialog;
-}
-
-async function saveUpdate(dialog) {
-  await dialog.getByRole('button', { name: 'Update Book' }).click();
-  await expect(dialog).toBeHidden();
 }
 
 test.describe('edit a book', () => {

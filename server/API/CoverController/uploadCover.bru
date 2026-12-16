@@ -35,4 +35,7 @@ docs {
 
   Returns 400 if the body is empty, larger than `booksnap.cover.max-size-bytes`
   (2 MB by default), or sent with a non-image Content-Type.
+
+  Returns 423 in demo mode (`booksnap.demo.enabled`), before anything is stored:
+  a demo's covers come from Open Library only.
 }

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Mode démo |
-| **Statut** | draft |
+| **Statut** | approved 16/12/2026 |
 | **Nature** | feature |
 | **Dépend de** | [US-02](../US-02-comptes-demo-connexion/US-02-comptes-demo-connexion-spec.md) (le front connaît le mode démo), [US-06](../US-06-open-library-par-le-serveur/US-06-open-library-par-le-serveur-spec.md) (le serveur obtient lui-même la couverture Open Library) |
 | **Bloque** | — |
@@ -231,14 +231,14 @@ And la ligne du livre dans le catalogue la montre toujours
 
 ## Critères d'acceptation
 
-- [ ] Le front lit le mode démo par la lecture livrée en US-02 ; aucun nouvel endpoint pour cela
-- [ ] En mode démo, le champ fichier n'est pas rendu : il n'est pas seulement caché par le style
-- [ ] Le refus de `POST /api/v1/covers` en démo a lieu avant toute écriture, et répond 423 avec le corps d'erreur habituel (`ApiError`), comme le refus d'US-03
-- [ ] `HttpRequestMethodNotSupportedException` a son handler dans `GlobalExceptionHandler` (405, sans trace dans le corps)
-- [ ] La route `DELETE /api/v1/covers/{isbn}`, sa règle dans `SecurityConfig` et `server/API/CoverController/deleteCover.bru` sont supprimées ; `CoverService.deleteCoverImage` reste
-- [ ] `server/API/CoverController/uploadCover.bru` mentionne le refus 423 en mode démo, et `folder.bru` ne liste plus `DELETE`
-- [ ] Les tests de bout en bout du mode démo tournent sur l'instance démo du harnais (`:5181`) et simulent Open Library côté serveur (US-06)
-- [ ] Les critères permanents de `.claude/spec/conventions.md` sont remplis
+- [x] Le front lit le mode démo par la lecture livrée en US-02 ; aucun nouvel endpoint pour cela
+- [x] En mode démo, le champ fichier n'est pas rendu : il n'est pas seulement caché par le style
+- [x] Le refus de `POST /api/v1/covers` en démo a lieu avant toute écriture, et répond 423 avec le corps d'erreur habituel (`ApiError`), comme le refus d'US-03
+- [x] `HttpRequestMethodNotSupportedException` a son handler dans `GlobalExceptionHandler` (405, sans trace dans le corps)
+- [x] La route `DELETE /api/v1/covers/{isbn}`, sa règle dans `SecurityConfig` et `server/API/CoverController/deleteCover.bru` sont supprimées ; `CoverService.deleteCoverImage` reste
+- [x] `server/API/CoverController/uploadCover.bru` mentionne le refus 423 en mode démo, et `folder.bru` ne liste plus `DELETE`
+- [x] Les tests de bout en bout du mode démo tournent sur l'instance démo du harnais (`:5181`) et simulent Open Library côté serveur (US-06)
+- [x] Les critères permanents de `.claude/spec/conventions.md` sont remplis
 
 ---
 

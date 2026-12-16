@@ -99,3 +99,19 @@
 - **`./mvnw -q test` lancé pendant que le harnais de bout en bout démarre ses backends échoue par dizaines (« Unable to find a @SpringBootConfiguration », erreurs Mockito dans `setUp`) : `run-e2e-backend.sh` fait `./mvnw spring-boot:run` dans le même `server/`, qui recompile `server/target` sous les pieds de la suite** — relancée seule, la suite passe
   `server/scripts/run-e2e-backend.sh` (`exec ./mvnw -q spring-boot:run`) ; reproduit : 56 erreurs sur 87 tests en parallèle de `npm run test:e2e`, 408/408 seule.
   Found: review US-06, 2026-12-16. Affects: toute vérification qui lance la suite du backend et le bout en bout en même temps — les lancer l'un après l'autre.
+
+- **La couverture Open Library est enregistrée par `CoverService.uploadCoverImage`, la même méthode que l'envoi d'un fichier : une règle posée dans le service vaut pour les deux chemins** — seul `CoverController.uploadCoverImage` (`POST /api/v1/covers`) ne voit que les fichiers choisis
+  `server/src/main/java/net/booksnap/domain/openlibrary/service/OpenLibraryCoverImporter.java` (`importCover` → `coverService.uploadCoverImage`).
+  Found: plan US-04, 2026-12-16. Affects: toute règle qui veut distinguer une couverture Open Library d'un fichier (mode démo, quota, modération).
+
+- **`book-form-bks`, donc `cover-upload-bks`, sert à trois formulaires : Add Book (`add-book-view`, trois onglets), la modale « Update Book » et la modale « Add New Book » (bouton « New Book ») de `catalog-view`** — un changement du composant les touche tous les trois ; seul `add-book-view` écoute `cover-error`
+  `web/src/views/catalog-view/catalog-view.js` (`_createModalTpl`, `_updateModalTpl`), `web/src/views/add-book-view/add-book-view.js`.
+  Found: plan US-04, 2026-12-16. Affects: toute story qui change le formulaire d'un livre ou sa zone de couverture.
+
+- **`cover-upload-bks` relit `/api/v1/demo-mode` à chaque connexion (chaque ouverture de formulaire, et de nouveau après le spinner du formulaire) ; un clic sur « Change Cover » avant la réponse ne fait rien** — un test de bout en bout qui clique dès que le bouton est visible échoue par intermittence (ni sélecteur, ni refus)
+  `web/src/features/cover/cover-upload-bks/cover-upload-bks.js` (`_loadDemoMode`, `_handleUploadClick`), `web/test/e2e/covers.spec.js` (`waitForDemoModeKnown`).
+  Found: build US-04, 2026-12-16. Affects: tout test qui clique « Change Cover » — attendre que le mode soit connu.
+
+- **Contre le vrai Open Library, `covers.openlibrary.org` expire parfois sur la requête du serveur : l'ISBN lookup renvoie alors le livre sans aperçu de couverture** (`IsbnLookupService.coverPreview`, WARN « Cover preview … could not be fetched ») — relancer suffit
+  `server/src/main/java/net/booksnap/domain/openlibrary/service/IsbnLookupService.java` (`coverPreview`), `OpenLibraryClient.fetchCover`.
+  Found: build US-04, 2026-12-16. Affects: toute vérification manuelle d'un ISBN lookup contre le vrai Open Library.

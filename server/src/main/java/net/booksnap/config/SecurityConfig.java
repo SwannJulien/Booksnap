@@ -204,7 +204,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/covers/*").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/covers").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.POST, "/api/v1/covers/open-library").hasAnyRole(LIBRARIAN, ADMIN)
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/covers/*").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Reference data ------------------------------------------------------
                 .requestMatchers(HttpMethod.GET, "/api/v1/dewey/**").authenticated()

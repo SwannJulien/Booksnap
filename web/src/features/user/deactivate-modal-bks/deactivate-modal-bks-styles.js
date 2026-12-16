@@ -58,6 +58,7 @@ export const deactivateModalBksStyles = [
       color: var(--clr-warning);
       font-size: var(--step--1);
       background-color: rgba(239, 68, 68, 0.15);
+      font-weight: 700;
       border-radius: var(--border-radius-default);
     }
 

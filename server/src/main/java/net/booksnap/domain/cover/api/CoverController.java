@@ -2,7 +2,9 @@ package net.booksnap.domain.cover.api;
 
 import net.booksnap.domain.cover.Cover;
 import net.booksnap.domain.cover.service.CoverService;
+import net.booksnap.domain.demo.DemoProperties;
 import net.booksnap.domain.openlibrary.service.OpenLibraryCoverImporter;
+import net.booksnap.exception.cover.CoverChangeRefusedException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -19,10 +21,13 @@ public class CoverController {
 
     private final CoverService coverService;
     private final OpenLibraryCoverImporter openLibraryCoverImporter;
+    private final DemoProperties demoProperties;
 
-    public CoverController(CoverService coverService, OpenLibraryCoverImporter openLibraryCoverImporter) {
+    public CoverController(CoverService coverService, OpenLibraryCoverImporter openLibraryCoverImporter,
+                           DemoProperties demoProperties) {
         this.coverService = coverService;
         this.openLibraryCoverImporter = openLibraryCoverImporter;
+        this.demoProperties = demoProperties;
     }
 
     @PostMapping
@@ -30,6 +35,11 @@ public class CoverController {
     public void uploadCoverImage(@RequestBody byte[] imageData,
                                  @RequestParam String isbn,
                                  @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) String contentType) {
+        // Refused here and not in CoverService: the Open Library import stores its cover
+        // through the same service method, and demo mode keeps that path open.
+        if (demoProperties.enabled()) {
+            throw new CoverChangeRefusedException();
+        }
         coverService.uploadCoverImage(imageData, contentType, isbn);
     }
 
@@ -61,12 +71,6 @@ public class CoverController {
         }
 
         return response.body(cover.getImage());
-    }
-
-    @DeleteMapping("/{isbn}")
-    @ResponseStatus(code = HttpStatus.NO_CONTENT)
-    public void deleteCoverImage(@PathVariable String isbn) {
-        coverService.deleteCoverImage(isbn);
     }
 
     private String eTagOf(Cover cover) {

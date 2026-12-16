@@ -3,6 +3,7 @@ import { ACCOUNTS } from './support/accounts.js';
 import { signIn } from './support/sign-in.js';
 import { OPEN_LIBRARY_STUB_PORT } from './support/harness.js';
 import { bookRow, searchCatalogFor, uniqueTitle } from './support/lifecycle-fixtures.js';
+import { bookForm, fillCopyDetails, lookUp, submitBook } from './support/book-forms.js';
 import {
   UPLOAD_COVER_PATH,
   openLibraryCover,
@@ -17,31 +18,8 @@ import {
 const FAILURE_UNREACHABLE = 'Open Library could not be reached. Try again in a moment.';
 const COVER_WARNING = 'The book was created, but its cover could not be saved.';
 
-function bookForm(page) {
-  return page.locator('book-form-bks');
-}
-
 function coverArea(page) {
   return page.locator('book-form-bks cover-upload-bks');
-}
-
-async function lookUp(page, isbn) {
-  await page.goto('/add');
-  await page.getByRole('button', { name: 'Enter ISBN' }).click();
-  await page.getByPlaceholder('Enter ISBN here').fill(isbn);
-  await page.getByRole('button', { name: 'Submit ISBN' }).click();
-}
-
-async function fillCopyDetails(page) {
-  const form = bookForm(page);
-  await form.locator('#type').selectOption({ label: 'Fiction' });
-  await form.locator('#libraryId').selectOption({ label: 'Primary' });
-  await form.locator('#sectionName').fill('Fiction');
-}
-
-async function submitBook(page) {
-  await bookForm(page).getByRole('button', { name: 'Submit', exact: true }).click();
-  await expect(page.getByText('Book successfully created!')).toBeVisible();
 }
 
 async function previewBytes(image) {
