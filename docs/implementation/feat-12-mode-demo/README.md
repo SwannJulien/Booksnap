@@ -7,10 +7,11 @@ bibliothécaire, se connecte en un clic et découvre **une bibliothèque en
 activité**, quel que soit le jour : emprunts en retard, réservations dont la
 fenêtre de retrait se termine, copies abîmées et perdues, archive, historique et
 statistiques remplis. Il peut tout essayer. Le visiteur précédent n'a pu ni lui
-fermer la démo (les comptes de démo ne se modifient pas), ni lui laisser par
-l'interface une image de son choix. Une commande remet la base à zéro avec ce
-jeu de données ; le développement et les tests du backend, en local comme en CI, utilisent ce
-même jeu.
+fermer la démo (les comptes de démo ne se modifient pas), ni lui laisser une
+image de son choix : en démo, une couverture ne vient que d'Open Library, que
+le serveur interroge lui-même. Une commande remet la base à zéro avec ce jeu de
+données ; le développement et les tests du backend, en local comme en CI,
+utilisent ce même jeu.
 
 ## Pourquoi maintenant
 
@@ -60,14 +61,16 @@ de la prochaine remise à zéro (J1, après feat-13) ; un compte élève de dém
 
 L'ordre est l'ordre d'implémentation recommandé. Chaque story est vérifiable de
 bout en bout seule et livrable sans la suivante ; sa section **Vérification de
-bout en bout** décrit le parcours exact.
+bout en bout** décrit le parcours exact. US-06, ajoutée après les autres,
+garde son numéro mais se place avant US-04, qui en dépend.
 
 | # | Titre | Nature | Portée | Dépend de |
 |---|---|---|---|---|
 | [US-01](US-01-jeu-de-donnees-vivant/US-01-jeu-de-donnees-vivant-spec.md) | Une bibliothèque en activité, quel que soit le jour | feature | db (jeu de données, scripts) + CI | — |
 | [US-02](US-02-comptes-demo-connexion/US-02-comptes-demo-connexion-spec.md) | Se connecter à la démo sans rien taper | feature | back + front | US-01 |
 | [US-03](US-03-comptes-demo-proteges/US-03-comptes-demo-proteges-spec.md) | Les comptes de démo ne se modifient pas | feature | back + front | US-02 |
-| [US-04](US-04-couverture-fichier-demo/US-04-couverture-fichier-demo-spec.md) | Pas de couverture envoyée depuis un fichier en démo | feature | front | US-02 |
+| [US-06](US-06-open-library-par-le-serveur/US-06-open-library-par-le-serveur-spec.md) | Le serveur interroge Open Library à la place du navigateur | enabler | back + front | — |
+| [US-04](US-04-couverture-fichier-demo/US-04-couverture-fichier-demo-spec.md) | En démo, une couverture ne vient que d'Open Library | feature | back + front | US-02, US-06 |
 | [US-05](US-05-longueur-champs-livre/US-05-longueur-champs-livre-spec.md) | Les textes d'un livre et d'une copie sont limités à 255 caractères | feature | back + front | — |
 
 ---

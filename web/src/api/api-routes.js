@@ -24,6 +24,7 @@ export const API_ROUTES = {
   DEWEY: '/api/v1/dewey',
   GENRES: '/api/v1/genres',
   HOLDS: '/api/v1/holds',
+  ISBN_LOOKUP: '/api/v1/isbn-lookup',
   LIBRARIES: '/api/v1/libraries',
   LOGIN: '/api/v1/auth/login',
   // Handled by Spring Security's logout filter, not by AuthController — the path is the

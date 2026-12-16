@@ -21,6 +21,21 @@ book itself belongs to none.
 _Avoid_: item, exemplar, "the library's book" (when one copy is meant)
 _In code_: `copy`
 
+### Catalogue
+
+**Cover**:
+The image shown for a book. A cover belongs to an ISBN, not to a book record:
+books that share an ISBN show the same cover.
+_Avoid_: thumbnail, picture, jacket
+_In code_: `cover` (keyed by `isbn`)
+
+**ISBN lookup**:
+Fetching a book's details and its cover from Open Library by its ISBN, to fill
+in the add-book form.
+_Avoid_: search (that is the catalogue search), scan (that is how the ISBN is
+read from the barcode)
+_In code_: `fetchByIsbn`
+
 ### Lending
 
 **Loan**:

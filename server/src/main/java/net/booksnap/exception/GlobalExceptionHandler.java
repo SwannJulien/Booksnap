@@ -24,6 +24,8 @@ import net.booksnap.exception.hold.HoldAlreadyExistsException;
 import net.booksnap.exception.hold.NoCopyLeftException;
 import net.booksnap.exception.library.LibraryNameTakenException;
 import net.booksnap.exception.library.LibraryNotFoundException;
+import net.booksnap.exception.openlibrary.IsbnNotFoundOnOpenLibraryException;
+import net.booksnap.exception.openlibrary.OpenLibraryUnavailableException;
 import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.AccountHasLoansInProgressException;
 import net.booksnap.exception.user.AccountUsedException;
@@ -225,6 +227,29 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(IsbnNotFoundOnOpenLibraryException.class)
+    public ResponseEntity<ApiError> handleIsbnNotFoundOnOpenLibrary(IsbnNotFoundOnOpenLibraryException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.NOT_FOUND.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(OpenLibraryUnavailableException.class)
+    public ResponseEntity<ApiError> handleOpenLibraryUnavailable(OpenLibraryUnavailableException ex, HttpServletRequest request) {
+        log.warn("Open Library could not be reached on {}", request.getRequestURI(), ex.getCause());
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_GATEWAY.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_GATEWAY);
     }
 
     @ExceptionHandler(CopyNotAvailableException.class)

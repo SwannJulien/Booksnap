@@ -1,0 +1,17 @@
+meta {
+  name: IsbnLookupController
+  seq: 14
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+    GET  /isbn-lookup/{isbn}   librarian, admin
+
+  The server asks Open Library for the book, and for its cover; the browser never
+  contacts Open Library. 400 for an ISBN that is not 10 or 13 digits, 404 for an ISBN
+  Open Library does not know, 502 when Open Library is unreachable or too slow
+  (booksnap.open-library.timeout).
+}

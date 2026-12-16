@@ -165,6 +165,10 @@ public class SecurityConfig {
                 // no foreign key protects its history any more (docs/adr/0001).
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/books/*").hasRole(ADMIN)
 
+                // --- ISBN lookup ---------------------------------------------------------
+                // Outside /books/ on purpose: GET /api/v1/books/* above is open to students.
+                .requestMatchers(HttpMethod.GET, "/api/v1/isbn-lookup/*").hasAnyRole(LIBRARIAN, ADMIN)
+
                 // --- Copies --------------------------------------------------------------
                 .requestMatchers(HttpMethod.GET, "/api/v1/copies/statuses").authenticated()
                 // Before the plain /copies/* read below, which would otherwise open the QR
@@ -199,6 +203,7 @@ public class SecurityConfig {
                 // in the catalogue, and closing it blanks every cover in the app.
                 .requestMatchers(HttpMethod.GET, "/api/v1/covers/*").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/covers").hasAnyRole(LIBRARIAN, ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/covers/open-library").hasAnyRole(LIBRARIAN, ADMIN)
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/covers/*").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Reference data ------------------------------------------------------

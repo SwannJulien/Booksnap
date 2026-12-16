@@ -7,7 +7,7 @@ export class CoverUploadBks extends LitElement {
   static styles = [coverUploadStyles];
 
   static properties = {
-    coverUrl: { type: String }, // OpenLibrary or external cover URL
+    coverUrl: { type: String }, // Object URL of a stored cover, or data URL of a lookup preview
     isLoading: { type: Boolean },
     _previewUrl: { type: String, state: true }, // Local preview URL
     _file: { type: Object, state: true }, // Uploaded file

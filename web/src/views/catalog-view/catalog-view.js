@@ -371,7 +371,7 @@ export class CatalogView extends LitElement {
     const { bookData, cover } = e.detail;
     await this.shadowRoot
       .querySelector('create-book-bks')
-      .submitBook(bookData, cover);
+      .submitBook(bookData, { coverFile: cover });
   }
 
   _handleBookCreated() {

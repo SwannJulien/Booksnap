@@ -37,9 +37,15 @@ export class CreateBookBks extends LitElement {
     `;
   }
 
-  async submitBook(bookData, cover) {
+  async submitBook(
+    bookData,
+    { coverFile = null, coverFromOpenLibrary = false } = {},
+  ) {
     try {
-      const response = await BookService.createBook(bookData, cover);
+      const response = await BookService.createBook(bookData, {
+        coverFile,
+        coverFromOpenLibrary,
+      });
       this._bookTitle = bookData.title || '';
       this._coverError = response.coverError || '';
 

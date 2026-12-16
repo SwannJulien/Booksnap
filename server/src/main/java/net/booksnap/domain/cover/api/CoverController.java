@@ -2,6 +2,7 @@ package net.booksnap.domain.cover.api;
 
 import net.booksnap.domain.cover.Cover;
 import net.booksnap.domain.cover.service.CoverService;
+import net.booksnap.domain.openlibrary.service.OpenLibraryCoverImporter;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,9 +18,11 @@ import org.springframework.web.context.request.WebRequest;
 public class CoverController {
 
     private final CoverService coverService;
+    private final OpenLibraryCoverImporter openLibraryCoverImporter;
 
-    public CoverController(CoverService coverService) {
+    public CoverController(CoverService coverService, OpenLibraryCoverImporter openLibraryCoverImporter) {
         this.coverService = coverService;
+        this.openLibraryCoverImporter = openLibraryCoverImporter;
     }
 
     @PostMapping
@@ -28,6 +31,16 @@ public class CoverController {
                                  @RequestParam String isbn,
                                  @RequestHeader(value = HttpHeaders.CONTENT_TYPE, required = false) String contentType) {
         coverService.uploadCoverImage(imageData, contentType, isbn);
+    }
+
+    /**
+     * The server fetches the image itself, so a cover stored here is known to come from
+     * Open Library. A book Open Library has no cover for is not an error: 204.
+     */
+    @PostMapping("/open-library")
+    public ResponseEntity<Void> importOpenLibraryCover(@RequestParam(defaultValue = "") String isbn) {
+        boolean stored = openLibraryCoverImporter.importCover(isbn);
+        return ResponseEntity.status(stored ? HttpStatus.CREATED : HttpStatus.NO_CONTENT).build();
     }
 
     @GetMapping("/{isbn}")

@@ -52,6 +52,9 @@ self-explanatory methods, and do not leave section banners or "step 1, step 2" n
   one file. Sign in through the form with `{ name: 'Sign in', exact: true }` (as
   `support/sign-in.js` does): the demo instance's "Sign in as …" buttons match otherwise.
   One or more files only: `npm run test:e2e -- test/e2e/holds.spec.js` in `web/`.
+  - The harness also starts a fake Open Library on `:8190`, which both backends call. A test
+    programs it through `support/open-library.js`, never with `page.route`: the browser no
+    longer contacts Open Library, so `page.route` sees nothing.
   - `booksnap_e2e` is shared by every spec file of a run, and other specs create loans,
     copies and libraries in it: no absolute figure is stable on "All libraries",
     Preschool or Primary. Work on a library the test creates, or by difference.

@@ -63,3 +63,39 @@
 - **`GET /api/v1/auth/me` renvoie le principal de la session, figé à la connexion : le nom affiché dans la navigation ne suit pas un changement de nom en base tant que l'utilisateur ne s'est pas reconnecté** (un changement de nom ne ferme pas les sessions ; seul un changement d'email le fait)
   `server/src/main/java/net/booksnap/domain/auth/api/AuthController.java` (`me` → `toResponse(authenticatedUser)`), `domain/auth/service/AuthenticatedUser.java` (champs `final`), `UserController.updateUser` (`invalidateAllOf` seulement si `emailChanged()`).
   Found: review US-03, 2026-12-16. Affects: tout test qui veut prouver qu'un nom n'a pas changé, ou qu'il a changé : le lire en base ou dans la liste Users, pas dans `nav span.user-name`.
+
+- **Corriger l'ISBN dans `book-form-bks` est ignoré quand le livre d'origine (ISBN lookup ou livre modifié) avait déjà un ISBN de même longueur : `_handleSubmit` recopie `book.identifiers.isbn_10[0]` / `isbn_13[0]`, et `mapBookFormData` n'écrase `isbn10` / `isbn13` que s'ils sont vides** — le livre reste enregistré sous l'ancien ISBN, et `BookServiceImpl.followCover` n'est jamais atteint depuis l'interface
+  `web/src/features/book/book-form-bks/book-form-bks.js` (`_handleSubmit`), `web/src/utils/formDataMapper.js` (« Only override isbn13 if not already set »).
+  Found: plan US-06, 2026-12-16. Affects: tout scénario qui change l'ISBN d'un livre par le formulaire (US-06 « un ISBN corrigé… », US-04 « la couverture suit toujours un changement d'ISBN »), tant que ce n'est pas corrigé.
+
+- **`ApiAuthorizationMatrixTest` appelle réellement chaque endpoint avec chaque rôle autorisé : un endpoint qui contacte un service extérieur le contacte depuis la suite de tests**, sauf si la configuration de test le détourne
+  `server/src/test/java/net/booksnap/config/ApiAuthorizationMatrixTest.java` (`enforcesThePermissionMatrix`, Javadoc « an allowed request … ends in a harmless 400 or 404 »).
+  Found: plan US-06, 2026-12-16. Affects: tout endpoint qui appelle Open Library ou un autre service réseau.
+
+- **Une contrainte Bean Validation sur un `@PathVariable` ou un `@RequestParam` (contrôleurs `@Validated`) lève `ConstraintViolationException`, qu'aucun handler ne traite : 500 « Internal server error », pas 400**
+  `server/src/main/java/net/booksnap/exception/GlobalExceptionHandler.java` (seul `MethodArgumentNotValidException` est traité, pour les corps `@Valid`).
+  Found: plan US-06, 2026-12-16. Affects: tout nouveau paramètre validé par annotation — valider dans le code et lever `BadRequestException`.
+
+- **La création d'un livre refuse un titre déjà présent, pas seulement un ISBN (409 « Book already in store »)** — dans la base partagée `booksnap_e2e`, deux tests qui créent le même titre se gênent
+  `server/src/main/java/net/booksnap/domain/book/service/BookServiceImpl.java` (`checkIfBookAlreadyExists`, `findByTitleIgnoreCaseAndDeletedAtIsNull`).
+  Found: plan US-06, 2026-12-16. Affects: toute spec de bout en bout qui ajoute un livre par l'écran (titres uniques, `uniqueTitle`).
+
+- **Le champ Author du formulaire refuse les chiffres (`pattern="^[A-Za-zÀ-ſ\s.,'\(\)\-]{1,500}$"`) : un suffixe aléatoire hexadécimal dans un nom d'auteur laisse « Submit » désactivé**
+  `web/src/features/book/book-form-bks/book-form-bks.js` (`#authors`).
+  Found: plan US-06, 2026-12-16. Affects: tout test de bout en bout qui remplit le formulaire d'un livre avec des valeurs générées.
+
+- **En modification, « Update Book » reste désactivé tant qu'aucun champ du formulaire n'a reçu de saisie : le bouton lit la validité du formulaire au rendu, avant que `updated()` n'ait posé `#type` ; choisir seulement une nouvelle couverture ne le réactive pas** — existait avant US-06 (même comportement sur un livre du jeu de démo)
+  `web/src/features/book/book-form-bks/book-form-bks.js` (`?disabled=${!this._isFormValid()}`, `updated` qui pose `#type`, `requestUpdate` seulement sur `@input`).
+  Found: build US-06, 2026-12-16. Affects: toute vérification ou tout test qui change seulement la couverture d'un livre (US-04) — sans une saisie dans un champ, le livre ne s'enregistre pas.
+
+- **Le vrai Open Library connaît `9780000000002` (« The three voices of poetry ») ; `9781111111111` lui est inconnu** — un ISBN « bidon » n'est pas forcément inconnu
+  `curl 'https://openlibrary.org/api/books?bibkeys=ISBN:9780000000002&jscmd=data&format=json'`.
+  Found: build US-06, 2026-12-16. Affects: toute vérification manuelle contre le vrai Open Library qui veut un ISBN inconnu.
+
+- **Dans le harnais de bout en bout, « Open Library » est le faux sur `127.0.0.1:8190` : aucune URL que le serveur transmet au navigateur ne contient `openlibrary.org`, si bien qu'un filtre de requêtes sur ce nom d'hôte ne peut jamais échouer** — pour prouver que le navigateur ne contacte pas Open Library, filtrer aussi l'origine du faux (`OPEN_LIBRARY_STUB_PORT`)
+  `web/test/e2e/support/harness.js` (`OPEN_LIBRARY_STUB_PORT`), `web/playwright.config.js` (`--booksnap.open-library.url`), `web/test/e2e/support/open-library-stub.js` (`coverUrls` → `http://127.0.0.1:8190/b/id/…`).
+  Found: review US-06, 2026-12-16. Affects: tout test de bout en bout qui affirme que le navigateur ne parle pas à Open Library (US-04).
+
+- **`./mvnw -q test` lancé pendant que le harnais de bout en bout démarre ses backends échoue par dizaines (« Unable to find a @SpringBootConfiguration », erreurs Mockito dans `setUp`) : `run-e2e-backend.sh` fait `./mvnw spring-boot:run` dans le même `server/`, qui recompile `server/target` sous les pieds de la suite** — relancée seule, la suite passe
+  `server/scripts/run-e2e-backend.sh` (`exec ./mvnw -q spring-boot:run`) ; reproduit : 56 erreurs sur 87 tests en parallèle de `npm run test:e2e`, 408/408 seule.
+  Found: review US-06, 2026-12-16. Affects: toute vérification qui lance la suite du backend et le bout en bout en même temps — les lancer l'un après l'autre.

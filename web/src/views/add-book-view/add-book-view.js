@@ -287,14 +287,14 @@ export class AddBookView extends LitElement {
   }
 
   async _handleBookSubmit(e) {
-    const { bookData, cover } = e.detail;
+    const { bookData, cover, coverFromOpenLibrary } = e.detail;
 
     this.isFetching = true;
 
     try {
       await this.shadowRoot
         .querySelector('create-book-bks')
-        .submitBook(bookData, cover);
+        .submitBook(bookData, { coverFile: cover, coverFromOpenLibrary });
     } finally {
       this.isFetching = false;
     }

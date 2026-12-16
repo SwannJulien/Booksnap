@@ -1,0 +1,26 @@
+meta {
+  name: lookUpIsbn
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{vipa}}/api/v1/isbn-lookup/9780140328721
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Returns the book's details as Open Library has them, ready for the book form:
+    { "title", "authors": [...], "publishDate", "publisher", "isbn10", "isbn13",
+      "numberOfPages", "coverPreview" }
+
+  `coverPreview` is the cover as a data URL (`data:image/jpeg;base64,...`), or null when
+  Open Library has no cover, or one over `booksnap.cover.max-size-bytes`. Nothing is
+  stored: the cover is saved by POST /covers/open-library once the book is created.
+}

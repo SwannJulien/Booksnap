@@ -8,6 +8,7 @@ import {
   expandBook,
   searchCatalogFor,
 } from './support/lifecycle-fixtures.js';
+import { resetOpenLibrary } from './support/open-library.js';
 
 const UNKNOWN_ISBN = '9781111111111';
 
@@ -39,8 +40,10 @@ test.describe('catalog copies', () => {
 });
 
 test.describe('add a book by ISBN', () => {
-  test('an ISBN unknown to Open Library offers to fill in the form by hand', async ({ page }) => {
-    await page.route('https://openlibrary.org/api/books*', route => route.fulfill({ json: {} }));
+  test('feat-12: an ISBN unknown to Open Library offers to fill in the form by hand', async ({
+    page,
+  }) => {
+    await resetOpenLibrary();
     await signIn(page, ACCOUNTS.librarian);
     await page.goto('/add');
     await page.getByRole('button', { name: 'Enter ISBN' }).click();
