@@ -256,30 +256,30 @@ npm run dev
 
 ---
 
-### Charger les fixtures de développement
+### Charger le jeu de démo
 
 Contrairement à l'ancien `schema.sql`/`dewey.sql`/`seed.sql` monté dans
 `/docker-entrypoint-initdb.d/`, **rien ne peuple la base automatiquement**. Le
 volume `booksnap-db-data` démarre vide ; Flyway construit le schéma au premier
-démarrage du backend, puis les fixtures se chargent à la main :
-
-```bash
-# Une fois le backend démarré au moins une fois sur un volume neuf
-server/scripts/load-dev-fixtures.sh
-```
-
-Pour revenir à l'état des fixtures après avoir sali les données (sans toucher
-au schéma ni au volume) :
+démarrage du backend, puis le jeu de démo se charge à la main — sur un volume
+neuf comme pour revenir à un état propre après avoir sali les données (sans
+toucher au schéma ni au volume) :
 
 ```bash
 server/scripts/reset-dev-db.sh
 ```
 
 `reset-dev-db.sh` vide les tables métier, recharge les données de référence
-Dewey depuis `V2__dewey_reference_data.sql`, puis rejoue `seed.sql` et
-`covers.sql`. Ne pas jouer `server/sql/reset.sql` seul — il ne vide ni Dewey ni
-`cover`, ce que `reset-dev-db.sh` gère. Les deux scripts acceptent
-`--database NOM` et `--yes`.
+Dewey depuis `V2__dewey_reference_data.sql`, puis charge `covers.sql`,
+`demo-covers.sql` et `demo.sql`, le tout en une seule transaction. Les dates du
+jeu sont relatives au jour du chargement (`BOOKSNAP_DEMO_TODAY=AAAA-MM-JJ`, la
+date de la machine par défaut). Ne pas jouer `server/sql/reset.sql` seul — il
+vide Dewey, que Flyway ne recharge pas. Le script accepte `--database NOM` et
+`--yes`.
+
+`seed.sql` ne sert plus qu'aux tests de bout en bout :
+`server/scripts/load-e2e-fixtures.sh` le charge dans une base jetable, et refuse
+la base de développement.
 
 ---
 
@@ -311,7 +311,7 @@ BOOKSNAP_E2E_BACKEND_PORT=8180 scripts/run-e2e-backend.sh --database booksnap_e2
 # 2. Terminal 2 — une fois le backend démarré
 #    (curl http://127.0.0.1:8180/actuator/health répond UP), depuis la racine
 #    du dépôt. Le second script doit afficher « ✓ 3 accounts in booksnap_e2e ».
-server/scripts/load-dev-fixtures.sh --database booksnap_e2e --yes
+server/scripts/load-e2e-fixtures.sh --database booksnap_e2e --yes
 BOOKSNAP_E2E_PASSWORD=e2e-password-123 server/scripts/load-e2e-accounts.sh --database booksnap_e2e
 
 # 3. Terminal 2 — frontend sur :5180, avec un proxy /api vers :8180
@@ -515,8 +515,10 @@ booksnap/
 │   │   ├── V4__users_email_citext.sql
 │   │   └── V5__auth_identity.sql
 │   └── sql/                # Scripts de développement, joués à la main
-│       ├── seed.sql        # Données de démonstration
-│       ├── covers.sql      # Couvertures des livres seedés
+│       ├── demo.sql        # Jeu de démo (base de développement, via reset-dev-db.sh)
+│       ├── demo-covers.sql # Couvertures des livres ajoutés par le jeu de démo
+│       ├── seed.sql        # Données des tests de bout en bout
+│       ├── covers.sql      # Couvertures des livres de seed.sql (aussi chargées par le jeu de démo)
 │       └── reset.sql       # Vidage des tables métier (via reset-dev-db.sh)
 └── web/
     ├── Dockerfile          # Build frontend (npm → Vite → Nginx)
@@ -853,8 +855,8 @@ docker compose up db          # Terminal 1
 # Backend : depuis IntelliJ IDEA, ou `cd server && ./mvnw spring-boot:run` — Terminal 2
 npm run dev                   # Terminal 3 (web/)
 
-# Première fois sur un volume neuf : charger les fixtures une fois le backend démarré
-server/scripts/load-dev-fixtures.sh
+# Première fois sur un volume neuf : charger le jeu de démo une fois le backend démarré
+server/scripts/reset-dev-db.sh
 
 # TEST INTÉGRATION
 docker compose up --build
@@ -870,9 +872,9 @@ cd web && npm run test:e2e    # bout en bout (base jetable booksnap_e2e)
 server/scripts/reset-dev-db.sh
 
 # RESET COMPLET (supprime le volume ; il faut ensuite redémarrer le backend
-# pour rejouer les migrations, puis recharger les fixtures)
+# pour rejouer les migrations, puis recharger le jeu de démo)
 docker compose down -v && docker compose up db
-server/scripts/load-dev-fixtures.sh
+server/scripts/reset-dev-db.sh
 
 # LOGS
 docker compose logs -f backend

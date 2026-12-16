@@ -1,45 +1,41 @@
 #!/usr/bin/env bash
 #
-# Loads the development data (seed.sql then covers.sql) into a database whose
-# schema already exists.
+# Loads the end-to-end fixtures (seed.sql then covers.sql) into a throwaway database
+# whose schema already exists. The end-to-end harness calls it; the development database
+# gets the demo dataset from reset-dev-db.sh instead, and this script refuses it.
 #
-# Use after a `docker compose down -v`: the recreated volume gives an empty
-# database, the schema is then built by Flyway when the backend starts, and only
-# at that point can these fixtures be loaded.
+#   server/scripts/load-e2e-fixtures.sh --database booksnap_e2e
 #
-#   docker compose up -d db
-#   # start the backend from the IDE  -> Flyway applies V1..Vn
-#   server/scripts/load-dev-fixtures.sh
-#
-# These files are deliberately kept out of the migrations: they are development
-# data, and have no business in a production database.
+# These files are deliberately kept out of the migrations: they are test data, and have
+# no business in a production database.
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_lib.sh"
 
 usage() {
     cat <<'EOF'
-Usage: load-dev-fixtures.sh [--database NAME] [--yes]
+Usage: load-e2e-fixtures.sh --database NAME [--yes]
 
-  --database NAME  Target database (default: the container's $POSTGRES_DB).
+  --database NAME  Throwaway database to load. Required, and never the
+                   container's $POSTGRES_DB.
   --yes, -y        Do not ask for confirmation if the database already has data.
 EOF
 }
 
 parse_common_args "$@"
-require_container
+require_throwaway_db
 require_schema
 
 dewey="$(db_scalar "SELECT count(*) FROM dewey_category")"
 [ "$dewey" -gt 0 ] || die "table dewey_category is empty in $TARGET_DB.
   The books in seed.sql reference Dewey codes; the insert would fail.
   Flyway will not repopulate it: V2 is already recorded as applied.
-  Use reset-dev-db.sh, which reloads Dewey before the fixtures."
+  Recreate the database with recreate-e2e-db.sh and let the backend build its schema."
 
 books="$(db_scalar "SELECT count(*) FROM book")"
 if [ "$books" -gt 0 ]; then
     confirm "The database already holds $books book(s). seed.sql will fail on the
    unique constraints (author_name_key, genre_name_key, cover_pkey…).
-   To start clean, use reset-dev-db.sh instead."
+   Recreate the database with recreate-e2e-db.sh instead."
 fi
 
 info "loading seed.sql"

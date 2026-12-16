@@ -30,15 +30,12 @@ services:
       # Flyway (server/src/main/resources/db/migration), applied when the
       # backend starts. Mounting sql/ into /docker-entrypoint-initdb.d/ here
       # would build a second, unversioned schema on a fresh volume — and it
-      # would run *before* the backend exists, so seed.sql would hit tables
+      # would run *before* the backend exists, so the data would hit tables
       # that have not been created yet.
       #
-      # Development fixtures are loaded by hand, once the backend has started
-      # at least once against the fresh volume:
-      #   docker exec -i booksnap-postgres sh -c \
-      #     'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < server/sql/seed.sql
-      #   docker exec -i booksnap-postgres sh -c \
-      #     'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < server/sql/covers.sql
+      # The demo dataset is loaded by hand, once the backend has started at
+      # least once against the fresh volume:
+      #   server/scripts/reset-dev-db.sh
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]

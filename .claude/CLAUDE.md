@@ -57,8 +57,11 @@ self-explanatory methods, and do not leave section banners or "step 1, step 2" n
   - If every test times out waiting for `#email` on the login page, Vite is serving
     stale optimized deps (`504 Outdated Optimize Dep` in the browser console): delete
     `web/node_modules/.vite/deps` and rerun.
-- **Integration tests and the dev database**: the dev database holds real loans dated
-  2026 and 9 active students. A test that reads "all libraries" over a period dates its
+- **Integration tests and the dev database**: the dev database holds the demo dataset
+  (`server/sql/demo.sql`), whose loans and holds are dated relative to the day it was
+  loaded: loans in progress, overdue and due around that day, returned loans over the
+  13 months before it, about 40 students, the staff accounts `admin@example.com`,
+  `librarian@example.com` and two other librarians. A test that reads "all libraries" over a period dates its
   day and its loans in 2054 (same calendar as 2026). A test that reads a headcount of
   students deactivates the others first (`UPDATE users SET is_active = false WHERE role = 'user'`)
   inside its rolled-back transaction. When fabricating loan history in SQL: a copy carries
@@ -86,8 +89,8 @@ schema and never writes to it. If startup fails with a validation error, the ent
 the schema disagree — fix it with a migration, don't switch back to `update`.
 
 One thing follows from Flyway being the only authority: on a fresh volume the database
-starts empty; the backend's first start builds the schema. Development fixtures are
-then loaded with `server/scripts/load-dev-fixtures.sh` (see below).
+starts empty; the backend's first start builds the schema. The demo dataset is
+then loaded with `server/scripts/reset-dev-db.sh` (see below).
 
 `V1` was generated from the **live** database, not from `schema.sql`, because the two had
 already drifted. Check the real type before relying on it:
@@ -122,17 +125,21 @@ matching ignores case.
 
 ### Dev database scripts
 
-Both take `--database NAME` (to work on a throwaway database) and `--yes`.
+Both take `--database NAME` and `--yes`.
 
-- `server/scripts/load-dev-fixtures.sh` — loads `seed.sql` then `covers.sql`. Refuses if
-  the schema is missing (start the backend first) or if Dewey is empty.
-- `server/scripts/reset-dev-db.sh` — empties the business tables, reloads Dewey, reloads
-  the fixtures. Keeps the schema and `flyway_schema_history`.
+- `server/scripts/reset-dev-db.sh` — empties the business tables, reloads Dewey, loads the
+  demo dataset, in one transaction; works on a schema Flyway has just built as on a full
+  database. Keeps the schema and `flyway_schema_history`. The dataset's dates are
+  relative to `BOOKSNAP_DEMO_TODAY` (`YYYY-MM-DD`), the host's date by default.
+  `demo.sql` creates and drops a trigger on `lifecycle_event` inside that transaction, to
+  date past history: nothing outside Flyway is left in the schema.
+- `server/scripts/load-e2e-fixtures.sh` — loads `seed.sql` then `covers.sql`, for the
+  end-to-end tests only, which stay on `seed.sql` and `e2e-accounts.sql`. `--database` is
+  required, and may not name the development database.
 
 Do **not** run `server/sql/reset.sql` on its own. It truncates the Dewey tables, and
 Flyway will never repopulate them — `V2` is already recorded as applied, so it is not
-replayed at startup. It also leaves `cover` untouched, which makes a later `covers.sql`
-fail on `cover_pkey`. `reset-dev-db.sh` handles both.
+replayed at startup. `reset-dev-db.sh` reloads them.
 
 ## Copy status is owned by database triggers
 
@@ -241,10 +248,11 @@ Read the ones that touch what you change; don't reopen one without saying so.
   `npm run dev` rather than a test.
 - **CI** (`.github/workflows/ci.yml`, GitHub Actions) runs on every pull request and every
   push to `main`: the backend tests, then the frontend lint and build. End-to-end does not
-  run in CI yet. The backend tests need the development fixtures, not just the schema, so
+  run in CI yet. The backend tests need the demo dataset, not just the schema, so
   the job starts the backend once so Flyway builds the schema, then runs
-  `load-dev-fixtures.sh`. A test that only passes on the dev database's own loans and
-  students fails there.
+  `reset-dev-db.sh`. A test that only passes on hand-made data in the dev database fails
+  there. `DemoDatasetTest` calls the database scripts, so the backend suite needs the
+  `docker` CLI, and in CI `BOOKSNAP_CONTAINER` on the step that runs it.
 
 ## API testing
 

@@ -80,15 +80,17 @@ directory. The API listens on <http://localhost:8080>.
 On the first start, Flyway creates the database schema and loads the Dewey reference
 data.
 
-### 5. (Optional) Load development data
+### 5. (Optional) Load the demo dataset
 
-Once the backend has started at least once, you can load sample books, copies and covers:
+Once the backend has started at least once, you can load the demo dataset — libraries,
+books with their covers, students, staff, and a year of loans and holds dated around
+today:
 
 ```bash
-server/scripts/load-dev-fixtures.sh
+server/scripts/reset-dev-db.sh
 ```
 
-To start again from a clean dataset later, use `server/scripts/reset-dev-db.sh`.
+Run it again whenever you want to start over from a clean dataset.
 
 ### 6. Start the frontend
 

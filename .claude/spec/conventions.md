@@ -45,7 +45,7 @@ the agent instructions; this section says which level proves what.
 
 - **End-to-end setup**: the database container only (`docker compose up -d db`). The
   harness builds its own throwaway database `booksnap_e2e` (schema by Flyway, then the
-  development fixtures, one account per role), starts its own backend and frontend, and
+  end-to-end fixtures `seed.sql`, one account per role — not the demo dataset), starts its own backend and frontend, and
   stops them at the end.
 - **Whole end-to-end suite**: runs once per feature, at `/pr`. A story runs the
   back tests whole (`./mvnw -q test`) and, at end-to-end, only the files its test
@@ -69,10 +69,11 @@ the agent instructions; this section says which level proves what.
   it; an outcome the app cannot show is proved by a scenario's test, not by
   the walkthrough. To check that something lasted, reload, sign in again or
   open it from another screen.
-- **Setup**: the development fixtures give the libraries `Preschool` (id 1) and
-  `Primary`, students and books. Staff accounts come from the admin bootstrap
-  described in `server/README.md`, or by promoting a fixture student
-  (`users.role`) in the database shell —
+- **Setup**: `server/scripts/reset-dev-db.sh --yes` loads the demo dataset: the
+  libraries `Preschool` (id 1) and `Primary`, students, books, loans and holds around
+  the loading day, and the accounts `admin@example.com` / `booksnap-admin` and
+  `librarian@example.com` / `booksnap-librarian`. Other state is prepared in the
+  database shell —
   `docker exec booksnap-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`.
   The shell and the Bruno collection (`server/API/<Controller>/*.bru`) prepare
   state only; they never observe a walkthrough step's outcome.

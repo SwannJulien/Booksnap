@@ -7,7 +7,7 @@ import { E2E_DATABASE, SCRIPTS_DIR } from './harness.js';
 export default function globalSetup() {
   execFileSync(
     'bash',
-    [`${SCRIPTS_DIR}load-dev-fixtures.sh`, '--database', E2E_DATABASE, '--yes'],
+    [`${SCRIPTS_DIR}load-e2e-fixtures.sh`, '--database', E2E_DATABASE, '--yes'],
     { stdio: 'inherit' },
   );
   execFileSync('bash', [`${SCRIPTS_DIR}load-e2e-accounts.sh`, '--database', E2E_DATABASE], {

@@ -69,8 +69,8 @@ environment variables.
 - **Nothing configured and no administrator in the database**: startup succeeds and logs
   a warning. Nobody can administer the application until the variables are filled in.
 
-This is not `seed.sql`. Development fixtures are loaded separately with
-`scripts/load-dev-fixtures.sh`; this bootstrap is meant to run in production, against a
+This is not the demo dataset. Development data is loaded separately with
+`scripts/reset-dev-db.sh`; this bootstrap is meant to run in production, against a
 database holding real people.
 
 ## Emergency switch: `SECURITY_LOCKDOWN_ENABLED`
