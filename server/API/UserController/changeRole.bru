@@ -27,6 +27,7 @@ docs {
   everything else stay as they are.
   200 returns the account. 400 for a missing or unknown role, or a missing key stage when one is required.
   403 when the account is the caller's own ("You cannot change your own role."). 404 when the id is unknown.
+  423 "Demo accounts cannot be changed." in demo mode, on a demo account.
   The same role as the current one answers 200 and closes nothing; a real change closes every session of the account.
 }
 

@@ -27,6 +27,7 @@ import net.booksnap.exception.library.LibraryNotFoundException;
 import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.AccountHasLoansInProgressException;
 import net.booksnap.exception.user.AccountUsedException;
+import net.booksnap.exception.user.DemoAccountChangeRefusedException;
 import net.booksnap.exception.user.EmailTakenException;
 import net.booksnap.exception.user.OwnAccountActionRefusedException;
 import net.booksnap.exception.user.UserNotFoundException;
@@ -307,6 +308,19 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    // Neither 403, which the front end replaces with a generic refusal everywhere, nor 409,
+    // which the account modals already read as "email taken" or "a loan was recorded since".
+    @ExceptionHandler(DemoAccountChangeRefusedException.class)
+    public ResponseEntity<ApiError> handleDemoAccountChangeRefused(DemoAccountChangeRefusedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.LOCKED.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.LOCKED);
     }
 
     @ExceptionHandler(AccountUsedException.class)

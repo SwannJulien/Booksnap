@@ -1,6 +1,10 @@
 import { LitElement, html, nothing } from 'lit';
 import { deactivateModalBksStyles } from './deactivate-modal-bks-styles.js';
-import { deactivateUser, getDeactivationPreview } from '../../../api/user.js';
+import {
+  DEMO_ACCOUNT_LOCKED,
+  deactivateUser,
+  getDeactivationPreview,
+} from '../../../api/user.js';
 import { formatDate } from '../../../utils/dateFormatter.js';
 import { accountName } from '../account-name.js';
 import '../../../components/modal-bks/modal-bks.js';
@@ -188,8 +192,10 @@ export class DeactivateModalBks extends LitElement {
       if (this._attempt === attempt) this._handleClose();
     } catch (err) {
       if (this._attempt !== attempt) return;
-      // A loan recorded at the counter since the preview: show it instead of a bare failure.
-      if (err.status === 409) {
+      if (err.status === DEMO_ACCOUNT_LOCKED) {
+        this._error = err.message;
+      } else if (err.status === 409) {
+        // A loan recorded at the counter since the preview: show it instead of a bare failure.
         await this._loadPreview();
         if (this._attempt === attempt && !this._loans.length) {
           this._error = DEACTIVATE_ERROR;

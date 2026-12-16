@@ -47,3 +47,19 @@
 - **Outre le helper `signIn`, cinq specs de bout en bout cliquent « Sign in » dans leurs propres aides, sans `exact`** — sans effet sur l'instance habituelle (`:5180`), erreur de mode strict sur l'instance en mode démo (`:5181`), où « Sign in as … » correspond aussi
   `web/test/e2e/change-role.spec.js` (`attemptSignIn`), `create-account.spec.js:137`, `deactivate-account.spec.js:148`, `delete-account.spec.js:182`, `edit-account.spec.js:94`.
   Found: review US-02, 2026-12-16. Affects: une spec du mode démo (US-03) qui reprend ces aides pour tenter une connexion.
+
+- **Quatre tests standalone construisent les contrôleurs de comptes à la main** — toute dépendance ajoutée au constructeur de `UserController` ou d'`AuthController` les empêche de compiler
+  `server/src/test/java/net/booksnap/domain/user/api/UserControllerUpdateTest.java`, `UserControllerRoleTest.java`, `UserControllerDeactivationTest.java` (`new UserController(...)` dans `setUp`), `domain/auth/api/AuthControllerChangePasswordTest.java` (`new AuthController(...)`).
+  Found: plan US-03, 2026-12-16. Affects: toute story qui fait passer une nouvelle règle par ces contrôleurs.
+
+- **`booksnap_e2e_demo` est partagée par toutes les specs du mode démo, et chaque « Sign in as Librarian » pose `last_login` sur Demo Librarian : « Delete » n'est alors plus proposé sur sa ligne, et l'API refuse sa suppression en 409** — un test qui a besoin d'un compte de démo « jamais connecté » remet `last_login` à `NULL` lui-même
+  `web/test/e2e/demo-sign-in.spec.js` (connexions par bouton), `UserRepository.findUsedIds` (`u.last_login IS NOT NULL`).
+  Found: plan US-03, 2026-12-16. Affects: toute spec de bout en bout du mode démo qui touche à la suppression ou à l'état des comptes de démo.
+
+- **`with(user(...))` (spring-security-test) laisse un `TestSecurityContextRepository` autour du `SecurityContextRepository` de la chaîne de filtres du contexte Spring où il a tourné : toute classe de test suivante qui partage ce contexte voit ensuite une session créée sur ses requêtes** — un test qui affirme « pas de session » échoue selon l'ordre d'exécution
+  `server/src/test/java/net/booksnap/domain/demo/api/DemoModeControllerTest.java` (`opensNoSessionAndNeedsNoCsrfToken`, désormais `@DirtiesContext(BEFORE_CLASS)`) ; reproduit par `-Dtest='LoanTest,DemoModeControllerTest'`.
+  Found: build US-03, 2026-12-16. Affects: tout test qui affirme l'absence de session ou de cookie `JSESSIONID` dans le contexte par défaut.
+
+- **`GET /api/v1/auth/me` renvoie le principal de la session, figé à la connexion : le nom affiché dans la navigation ne suit pas un changement de nom en base tant que l'utilisateur ne s'est pas reconnecté** (un changement de nom ne ferme pas les sessions ; seul un changement d'email le fait)
+  `server/src/main/java/net/booksnap/domain/auth/api/AuthController.java` (`me` → `toResponse(authenticatedUser)`), `domain/auth/service/AuthenticatedUser.java` (champs `final`), `UserController.updateUser` (`invalidateAllOf` seulement si `emailChanged()`).
+  Found: review US-03, 2026-12-16. Affects: tout test qui veut prouver qu'un nom n'a pas changé, ou qu'il a changé : le lire en base ou dans la liste Users, pas dans `nav span.user-name`.

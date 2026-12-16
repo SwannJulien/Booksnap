@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Mode démo |
-| **Statut** | draft |
+| **Statut** | approved 16/12/2026 |
 | **Nature** | feature |
 | **Dépend de** | [US-02](../US-02-comptes-demo-connexion/US-02-comptes-demo-connexion-spec.md) (le mode démo et la désignation des comptes de démo) |
 | **Bloque** | — |
@@ -211,13 +211,13 @@ And le message d'erreur de la réponse est « Demo accounts cannot be changed. �
 
 ## Critères d'acceptation
 
-- [ ] Le refus n'est pas un 403 ni un 401 : ces statuts sont remplacés par l'annonce générale du front (`announceRefusal`) et le message ne serait jamais lu ; le statut retenu est le même pour les cinq refus
-- [ ] Le corps du refus est un `ApiError` ordinaire de `GlobalExceptionHandler`, dont `message` est « Demo accounts cannot be changed. »
-- [ ] Le refus est décidé avant toute écriture : aucune colonne d'audit, aucune session fermée, aucune ligne de journal pour un refus
-- [ ] Les quatre modales (Edit, Change role, Deactivate, Delete) affichent le message du serveur pour ce refus, et gardent leurs messages actuels pour les autres échecs ; la modale de désactivation ne recharge pas la liste des emprunts pour ce refus
-- [ ] La page Account affiche le message tel quel, sans le suffixe « Change it where your account is managed. »
-- [ ] Les fichiers `.bru` des cinq endpoints n'ont pas à changer (le contrat d'une réussite ne change pas) ; si un exemple de refus y est documenté, il cite le nouveau statut
-- [ ] Les critères permanents de `.claude/spec/conventions.md` sont remplis
+- [x] Le refus n'est pas un 403 ni un 401 : ces statuts sont remplacés par l'annonce générale du front (`announceRefusal`) et le message ne serait jamais lu ; le statut retenu est le même pour les cinq refus
+- [x] Le corps du refus est un `ApiError` ordinaire de `GlobalExceptionHandler`, dont `message` est « Demo accounts cannot be changed. »
+- [x] Le refus est décidé avant toute écriture : aucune colonne d'audit, aucune session fermée, aucune ligne de journal pour un refus
+- [x] Les quatre modales (Edit, Change role, Deactivate, Delete) affichent le message du serveur pour ce refus, et gardent leurs messages actuels pour les autres échecs ; la modale de désactivation ne recharge pas la liste des emprunts pour ce refus
+- [x] La page Account affiche le message tel quel, sans le suffixe « Change it where your account is managed. »
+- [x] Les fichiers `.bru` des cinq endpoints n'ont pas à changer (le contrat d'une réussite ne change pas) ; si un exemple de refus y est documenté, il cite le nouveau statut
+- [x] Les critères permanents de `.claude/spec/conventions.md` sont remplis
 
 ---
 

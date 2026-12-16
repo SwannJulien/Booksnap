@@ -3,6 +3,7 @@ package net.booksnap.domain.auth.api;
 import net.booksnap.domain.auth.service.AuthenticatedUser;
 import net.booksnap.domain.auth.service.PasswordService;
 import net.booksnap.domain.auth.service.SessionInvalidator;
+import net.booksnap.domain.demo.service.DemoAccountGuard;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.User;
 import net.booksnap.domain.user.repository.UserRepository;
@@ -10,6 +11,7 @@ import net.booksnap.exception.GlobalExceptionHandler;
 import net.booksnap.exception.auth.InvalidCurrentPasswordException;
 import net.booksnap.exception.auth.NoLocalIdentityException;
 import net.booksnap.exception.auth.PasswordRejectedException;
+import net.booksnap.exception.user.DemoAccountChangeRefusedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -58,10 +60,12 @@ class AuthControllerChangePasswordTest {
 
     private PasswordService passwordService;
     private SessionInvalidator sessionInvalidator;
+    private DemoAccountGuard demoAccountGuard;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
+        demoAccountGuard = mock(DemoAccountGuard.class);
         passwordService = mock(PasswordService.class);
         sessionInvalidator = mock(SessionInvalidator.class);
 
@@ -71,7 +75,8 @@ class AuthControllerChangePasswordTest {
                 mock(SessionAuthenticationStrategy.class),
                 mock(UserRepository.class),
                 passwordService,
-                sessionInvalidator);
+                sessionInvalidator,
+                demoAccountGuard);
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -215,6 +220,22 @@ class AuthControllerChangePasswordTest {
                 .andExpect(status().isBadRequest());
 
         verify(passwordService, never()).changePassword(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("a demo account is refused with 423 before the service and before any session is closed")
+    void refusesADemoAccountBeforeAnyWrite() throws Exception {
+        doThrow(new DemoAccountChangeRefusedException()).when(demoAccountGuard).refuseChangesTo(SESSION_USER_ID);
+
+        mockMvc.perform(post(URL)
+                        .session(new MockHttpSession())
+                        .contentType("application/json")
+                        .content("{\"currentPassword\":\"current-one\",\"newPassword\":\"a-brand-new-password\"}"))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.message").value("Demo accounts cannot be changed."));
+
+        verify(passwordService, never()).changePassword(anyLong(), anyString(), anyString());
+        verify(sessionInvalidator, never()).invalidateAllExcept(any(), any());
     }
 
     private AuthenticatedUser principal(Long userId) {

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -17,9 +18,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * <p><strong>Needs the development database up</strong> ({@code docker compose up -d db}).
  * Reads only.
+ *
+ * <p>A fresh context: a test that sends {@code with(user(...))} leaves a test wrapper around the
+ * filter chain's {@code SecurityContextRepository} of the context it ran in, and a later request
+ * through that chain is then given a session.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class DemoModeControllerTest {
 
     @Autowired

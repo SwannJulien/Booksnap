@@ -32,6 +32,7 @@ docs {
   an optional field left out is cleared. A role sent is ignored, and the student fields sent for a librarian or an admin are
   ignored and left as they are.
   200 returns the account. 404 when the id is unknown. 409 when another account uses the email, whatever the case.
+  423 "Demo accounts cannot be changed." in demo mode, on a demo account.
   Changing the email, even only its case, closes every session of the account, the caller's own included.
 }
 

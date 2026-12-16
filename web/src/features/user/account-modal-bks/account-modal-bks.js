@@ -1,6 +1,11 @@
 import { LitElement, html, nothing } from 'lit';
 import { accountModalBksStyles } from './account-modal-bks-styles.js';
-import { createUser, getHouses, updateUser } from '../../../api/user.js';
+import {
+  createUser,
+  DEMO_ACCOUNT_LOCKED,
+  getHouses,
+  updateUser,
+} from '../../../api/user.js';
 import { KEY_STAGES, ROLES } from '../account-options.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
@@ -418,7 +423,9 @@ export class AccountModalBks extends LitElement {
       }
     } catch (error) {
       if (this._attempt !== attempt) return;
-      if (error.status === 409) {
+      if (error.status === DEMO_ACCOUNT_LOCKED) {
+        this._formError = error.message;
+      } else if (error.status === 409) {
         this._errors = { email: EMAIL_TAKEN };
       } else {
         this._formError = this._isEditing ? SAVE_ERROR : CREATE_ERROR;

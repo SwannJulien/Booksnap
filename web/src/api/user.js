@@ -61,6 +61,9 @@ export async function createUser(account) {
   return response.json();
 }
 
+// The status of a refused change to a demo account: its message is meant to be shown.
+export const DEMO_ACCOUNT_LOCKED = 423;
+
 // Resolves to the updated account. A 409 means the email is taken. Changing the email closes
 // the account's sessions, the caller's own included.
 export async function updateUser(id, account) {

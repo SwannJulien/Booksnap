@@ -11,6 +11,7 @@ import net.booksnap.domain.auth.api.dto.LoginRequest;
 import net.booksnap.domain.auth.service.AuthenticatedUser;
 import net.booksnap.domain.auth.service.PasswordService;
 import net.booksnap.domain.auth.service.SessionInvalidator;
+import net.booksnap.domain.demo.service.DemoAccountGuard;
 import net.booksnap.domain.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -43,19 +44,22 @@ public class AuthController {
     private final UserRepository userRepository;
     private final PasswordService passwordService;
     private final SessionInvalidator sessionInvalidator;
+    private final DemoAccountGuard demoAccountGuard;
 
     public AuthController(AuthenticationManager authenticationManager,
                           SecurityContextRepository securityContextRepository,
                           SessionAuthenticationStrategy sessionAuthenticationStrategy,
                           UserRepository userRepository,
                           PasswordService passwordService,
-                          SessionInvalidator sessionInvalidator) {
+                          SessionInvalidator sessionInvalidator,
+                          DemoAccountGuard demoAccountGuard) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
         this.userRepository = userRepository;
         this.passwordService = passwordService;
         this.sessionInvalidator = sessionInvalidator;
+        this.demoAccountGuard = demoAccountGuard;
     }
 
     @PostMapping("/login")
@@ -130,6 +134,7 @@ public class AuthController {
     public void changePassword(@RequestBody @Valid ChangePasswordRequest changePasswordRequest,
                                @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
                                HttpServletRequest request) {
+        demoAccountGuard.refuseChangesTo(authenticatedUser.getId());
         passwordService.changePassword(
                 authenticatedUser.getId(),
                 changePasswordRequest.currentPassword(),
