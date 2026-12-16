@@ -3,6 +3,7 @@ import { markLostModalBksStyles } from './mark-lost-modal-bks-styles.js';
 import { getLostPreview, markBorrowingLost } from '../../../api/borrowing.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class MarkLostModalBks extends LitElement {
   static styles = [markLostModalBksStyles];
@@ -108,7 +109,12 @@ export class MarkLostModalBks extends LitElement {
               may cancel some of them.
             </p>`
           : ''}
-        ${this._error ? html`<p class="error">${this._error}</p>` : ''}
+        ${this._error
+          ? html`<error-message-bks
+              class="error"
+              .message=${this._error}
+            ></error-message-bks>`
+          : ''}
         <div class="button-container">
           <button-bks
             label="Mark as lost"

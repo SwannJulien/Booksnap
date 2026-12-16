@@ -31,8 +31,7 @@ export const createBookBksStyles = css`
   }
 
   .cover-warning {
-    color: var(--clr-warning);
-    font-size: var(--step--1);
+    margin: 1em 0;
   }
 
   .button-container {

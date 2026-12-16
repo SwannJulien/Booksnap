@@ -141,7 +141,9 @@ test('feat-08: the modal flags a copy that became available', async ({ page }) =
   await chooseStudent(page, alice);
   await confirmHold(page);
 
-  await expect(page.locator('p.error')).toHaveText(COPY_AVAILABLE);
+  await expect(page.locator('error-message-bks.error').getByRole('alert')).toHaveText(
+    COPY_AVAILABLE,
+  );
 });
 
 test("feat-08: the position counts the library's queue only", async ({ page }) => {
@@ -172,7 +174,7 @@ test('feat-08: a student does not hold the same book twice, even elsewhere', asy
   const response = await confirmHold(page);
 
   expect(response.status()).toBe(409);
-  await expect(page.locator('p.error')).toHaveText(ALREADY_HELD);
+  await expect(page.locator('error-message-bks.error').getByRole('alert')).toHaveText(ALREADY_HELD);
 });
 
 test('feat-10: the menu no longer offers to hold where no copy is left', async ({ page }) => {
@@ -211,7 +213,7 @@ test('feat-10: the modal flags that the last copy was lost in the meantime', asy
   const response = await confirmHold(page);
 
   expect(response.status()).toBe(409);
-  await expect(page.locator('p.error')).toHaveText(NO_COPY_LEFT);
+  await expect(page.locator('error-message-bks.error').getByRole('alert')).toHaveText(NO_COPY_LEFT);
   expect(holdLibrary(daniel)).toBe('');
 });
 

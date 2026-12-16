@@ -9,6 +9,7 @@ import {
 import { KEY_STAGES, ROLES } from '../account-options.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 const REQUIRED = 'This field is required.';
 const INVALID_EMAIL = 'Enter a valid email address.';
@@ -140,7 +141,10 @@ export class AccountModalBks extends LitElement {
         ${this._textField('email', 'Email', 'email', 'email')}
         ${this._isStudent ? this._studentFieldsTpl : nothing}
         ${this._formError
-          ? html`<p class="form-error" role="alert">${this._formError}</p>`
+          ? html`<error-message-bks
+              class="form-error"
+              .message=${this._formError}
+            ></error-message-bks>`
           : nothing}
 
         <div class="button-container">

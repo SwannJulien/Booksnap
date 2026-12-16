@@ -45,11 +45,5 @@ export const coverUploadStyles = css`
 
   .cover-refusal {
     margin: 0.75rem 0 0;
-    padding: 0.75rem;
-    color: var(--clr-warning);
-    font-size: var(--step--1);
-    font-weight: 700;
-    background-color: rgba(239, 68, 68, 0.15);
-    border-radius: var(--border-radius-default);
   }
 `;

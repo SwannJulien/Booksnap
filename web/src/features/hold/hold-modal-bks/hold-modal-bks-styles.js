@@ -65,7 +65,7 @@ export const holdModalBksStyles = css`
   }
 
   .error {
-    color: var(--clr-warning);
+    margin: 1em 0;
   }
 
   .hold-detail {

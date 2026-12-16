@@ -18,6 +18,10 @@ import {
 const FAILURE_UNREACHABLE = 'Open Library could not be reached. Try again in a moment.';
 const COVER_WARNING = 'The book was created, but its cover could not be saved.';
 
+function lookupFailureModal(page) {
+  return page.locator('lookup-failure-modal-bks');
+}
+
 function coverArea(page) {
   return page.locator('book-form-bks cover-upload-bks');
 }
@@ -87,7 +91,7 @@ test.describe('ISBN lookup through the server', () => {
     await fillCopyDetails(page);
     await submitBook(page);
 
-    await expect(page.locator('create-book-bks p.cover-warning')).toHaveCount(0);
+    await expect(page.locator('create-book-bks error-message-bks.cover-warning')).toHaveCount(0);
     await expectStoredCover(page, isbn, openLibraryCover('a'));
 
     await searchCatalogFor(page, title);
@@ -100,8 +104,44 @@ test.describe('ISBN lookup through the server', () => {
 
     await lookUp(page, uniqueIsbn13());
 
-    await expect(page.getByRole('alert')).toContainText(FAILURE_UNREACHABLE);
-    await expect(page.getByRole('button', { name: 'Fill in the details manually' })).toBeVisible();
+    const modal = lookupFailureModal(page);
+    await expect(modal.getByRole('dialog')).toBeVisible();
+    await expect(modal.getByRole('alert')).toHaveText(FAILURE_UNREACHABLE);
+    await expect(modal.getByRole('button', { name: 'Fill in the details manually' })).toBeVisible();
+    await expect(modal.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  test('feat-12: trying the ISBN lookup again once Open Library is back fills in the form', async ({
+    page,
+  }) => {
+    const isbn = uniqueIsbn13();
+    const title = uniqueTitle('Fantastic Mr. Fox');
+    await openLibraryUnreachable();
+    await signIn(page, ACCOUNTS.librarian);
+    await lookUp(page, isbn);
+    const modal = lookupFailureModal(page);
+    await expect(modal.getByRole('alert')).toHaveText(FAILURE_UNREACHABLE);
+
+    await resetOpenLibrary();
+    await openLibraryKnows(isbn, { title, authors: ['Roald Dahl'], numberOfPages: 96 });
+    await modal.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(bookForm(page).locator('#title')).toHaveValue(title);
+    await expect(modal.getByRole('dialog')).toBeHidden();
+  });
+
+  test('feat-12: closing the lookup failure keeps the ISBN to correct it', async ({ page }) => {
+    const isbn = uniqueIsbn13();
+    await openLibraryUnreachable();
+    await signIn(page, ACCOUNTS.librarian);
+    await lookUp(page, isbn);
+    const modal = lookupFailureModal(page);
+    await expect(modal.getByRole('dialog')).toBeVisible();
+
+    await modal.getByRole('button', { name: 'Close modal' }).click();
+
+    await expect(modal.getByRole('dialog')).toBeHidden();
+    await expect(page.getByPlaceholder('Enter ISBN here')).toHaveValue(isbn);
   });
 
   test('feat-12: a book Open Library knows without a cover is saved without a cover', async ({
@@ -125,7 +165,7 @@ test.describe('ISBN lookup through the server', () => {
     await fillCopyDetails(page);
     await submitBook(page);
 
-    await expect(page.locator('create-book-bks p.cover-warning')).toHaveCount(0);
+    await expect(page.locator('create-book-bks error-message-bks.cover-warning')).toHaveCount(0);
     expect(await storedCover(page, isbn)).toBeNull();
   });
 
@@ -246,7 +286,9 @@ test.describe('ISBN lookup through the server', () => {
     await fillCopyDetails(page);
     await submitBook(page);
 
-    await expect(page.locator('create-book-bks p.cover-warning')).toHaveText(COVER_WARNING);
+    await expect(
+      page.locator('create-book-bks error-message-bks.cover-warning').getByRole('alert'),
+    ).toHaveText(COVER_WARNING);
     expect(await storedCover(page, isbn)).toBeNull();
   });
 });

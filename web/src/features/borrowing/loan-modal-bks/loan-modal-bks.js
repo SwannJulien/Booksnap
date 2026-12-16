@@ -5,6 +5,7 @@ import { createBorrowing } from '../../../api/borrowing.js';
 import { formatDate } from '../../../utils/dateFormatter.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 const MIN_QUERY_LENGTH = 3;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -144,7 +145,12 @@ export class LoanModalBks extends LitElement {
             </p>`
           : ''}
         <h2>Hand it over now?</h2>
-        ${this._error ? html`<p class="error">${this._error}</p>` : ''}
+        ${this._error
+          ? html`<error-message-bks
+              class="error"
+              .message=${this._error}
+            ></error-message-bks>`
+          : ''}
         <div class="button-container">
           <button-bks
             label="Yes"
@@ -221,7 +227,12 @@ export class LoanModalBks extends LitElement {
           <span class="book-title-highlight">${this.bookTitle}</span>
           to ${student?.firstName} ${student?.lastName}?
         </h2>
-        ${this._error ? html`<p class="error">${this._error}</p>` : ''}
+        ${this._error
+          ? html`<error-message-bks
+              class="error"
+              .message=${this._error}
+            ></error-message-bks>`
+          : ''}
         <div class="button-container">
           <button-bks
             label="Yes"

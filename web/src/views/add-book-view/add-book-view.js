@@ -3,6 +3,7 @@ import '../../components/button-bks/button-bks.js';
 import '../../features/book/book-form-bks/book-form-bks.js';
 import '../../components/spinner-bks/spinner-bks.js';
 import '../../features/book/create-book-bks/create-book-bks.js';
+import '../../features/book/lookup-failure-modal-bks/lookup-failure-modal-bks.js';
 import { addBookView } from './add-book-view-styles.js';
 import { sharedStyles } from '../../shared-styles.js';
 import { BookService } from '../../api/bookService.js';
@@ -65,6 +66,14 @@ export class AddBookView extends LitElement {
         @book-created=${this._handleBookCreated}
         @modal-close=${this._handleModalClose}
       ></create-book-bks>
+      <lookup-failure-modal-bks
+        ?open=${Boolean(this._lookupFailure)}
+        .isbn=${this._lookupFailure?.isbn ?? ''}
+        ?notFound=${this._lookupFailure?.notFound}
+        @fill-in-manually=${this._fillInManually}
+        @retry-lookup=${this._retryLookup}
+        @modal-close=${this._dismissLookupFailure}
+      ></lookup-failure-modal-bks>
     `;
   }
 
@@ -113,7 +122,6 @@ export class AddBookView extends LitElement {
       ${this.isFetching
         ? html`<spinner-bks></spinner-bks>`
         : this._renderScanner()}
-      ${this._lookupFailureTpl}
       ${this.showBookForm
         ? html`<book-form-bks
             .book=${this.book}
@@ -171,7 +179,6 @@ export class AddBookView extends LitElement {
               ></button-bks>
             </form>
           `}
-      ${this._lookupFailureTpl}
       ${this.showBookForm
         ? html`<book-form-bks
             .book=${this.book}
@@ -182,35 +189,20 @@ export class AddBookView extends LitElement {
     `;
   }
 
-  get _lookupFailureTpl() {
-    if (!this._lookupFailure || this.showBookForm) {
-      return '';
-    }
-
-    const { isbn, notFound } = this._lookupFailure;
-    return html`
-      <div class="lookup-failure" role="alert">
-        <p>
-          ${notFound
-            ? html`No book with ISBN <strong>${isbn}</strong> was found on Open
-                Library.`
-            : 'Open Library could not be reached. Try again in a moment.'}
-        </p>
-        <button-bks
-          variant="secondary"
-          label="Fill in the details manually"
-          @button-click=${this._fillInManually}
-        ></button-bks>
-      </div>
-    `;
-  }
-
   _fillInManually() {
     const { isbn } = this._lookupFailure;
     const isbnKey = isbn.length === 13 ? 'isbn_13' : 'isbn_10';
     this.book = { identifiers: { [isbnKey]: [isbn] } };
     this._lookupFailure = null;
     this.showBookForm = true;
+  }
+
+  _retryLookup() {
+    this._fetchBookByIsbn(this._lookupFailure.isbn);
+  }
+
+  _dismissLookupFailure() {
+    this._lookupFailure = null;
   }
 
   _renderFormTab() {

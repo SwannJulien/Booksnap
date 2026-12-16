@@ -60,7 +60,7 @@ export const loanModalBksStyles = css`
   }
 
   .error {
-    color: var(--clr-warning);
+    margin: 1em 0;
   }
 
   .unavailable-detail,

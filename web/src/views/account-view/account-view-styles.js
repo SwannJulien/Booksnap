@@ -55,9 +55,8 @@ export const accountView = [
       font-size: var(--step--1);
     }
 
-    .message.error {
-      background-color: var(--clr-warning-badge);
-      color: var(--clr-warning);
+    .error {
+      margin: 1.25rem 0 0;
     }
 
     .message.success {

@@ -4,6 +4,7 @@ import { BookService } from '../../../api/bookService.js';
 import { createCopy } from '../../../api/copy.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class CreateBookBks extends LitElement {
   static styles = [createBookBksStyles];
@@ -101,9 +102,10 @@ export class CreateBookBks extends LitElement {
         <p>${this._bookTitle}</p>
         <p>${this._modalData?.identificationCode}</p>
         ${this._coverError
-          ? html`<p class="cover-warning">
-              The book was created, but its cover could not be saved.
-            </p>`
+          ? html`<error-message-bks
+              class="cover-warning"
+              message="The book was created, but its cover could not be saved."
+            ></error-message-bks>`
           : ''}
         <button-bks
           class="print-btn"

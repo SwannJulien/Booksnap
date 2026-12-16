@@ -3,6 +3,7 @@ import { copySectionModalBksStyles } from './copy-section-modal-bks-styles.js';
 import { updateCopy } from '../../../api/copy.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class CopySectionModalBks extends LitElement {
   static styles = [copySectionModalBksStyles];
@@ -42,7 +43,10 @@ export class CopySectionModalBks extends LitElement {
       <div class="update-section-modal-content">
         <h2>Enter the new section for this copy</h2>
         ${this._error
-          ? html`<p class="update-section-error">${this._error}</p>`
+          ? html`<error-message-bks
+              class="update-section-error"
+              .message=${this._error}
+            ></error-message-bks>`
           : ''}
         <form @submit=${this._handleSubmit}>
           <div class="update-section-form-group">

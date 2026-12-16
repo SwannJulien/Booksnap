@@ -3,6 +3,7 @@ import { coverUploadStyles } from './cover-upload-bks-styles.js';
 import { getDemoMode } from '../../../api/demo.js';
 import '../../../components/button-bks/button-bks.js';
 import '../../../components/spinner-bks/spinner-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class CoverUploadBks extends LitElement {
   static styles = [coverUploadStyles];
@@ -63,9 +64,10 @@ export class CoverUploadBks extends LitElement {
         @click=${this._handleUploadClick}
       ></button-bks>
       ${this._refusalShown
-        ? html`<p class="cover-refusal">
-            Covers cannot be changed in demo mode.
-          </p>`
+        ? html`<error-message-bks
+            class="cover-refusal"
+            message="Covers cannot be changed in demo mode."
+          ></error-message-bks>`
         : ''}
       ${this._demoMode === false
         ? html`<input

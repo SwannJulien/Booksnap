@@ -9,6 +9,7 @@ import {
   takeRememberedDestination,
   takeSessionExpired,
 } from '../../auth-state.js';
+import '../../components/error-message-bks/error-message-bks.js';
 
 // Where a sign-in lands when nothing else was asked for — someone who came to /login on
 // their own rather than being sent there by the route guard.
@@ -201,7 +202,10 @@ export class LoginView extends LitElement {
       return '';
     }
 
-    return html`<p class="message error" role="alert">${this.errorMessage}</p>`;
+    return html`<error-message-bks
+      class="error"
+      .message=${this.errorMessage}
+    ></error-message-bks>`;
   }
 
   /**

@@ -189,7 +189,7 @@ test.describe('covers in demo mode', () => {
     await fillCopyDetails(page);
     await submitBook(page);
 
-    await expect(page.locator('create-book-bks p.cover-warning')).toHaveCount(0);
+    await expect(page.locator('create-book-bks error-message-bks.cover-warning')).toHaveCount(0);
     await expectStoredCover(page, isbn, openLibraryCover('a'));
     await searchCatalogFor(page, title);
     await expect(bookRow(page, title).getByRole('img', { name: 'Book cover' })).toBeVisible();

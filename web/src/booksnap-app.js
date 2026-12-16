@@ -16,6 +16,7 @@ import { logout } from './api/auth.js';
 import { ACCESS_DENIED_EVENT, SESSION_EXPIRED_EVENT } from './api/http.js';
 import './components/spinner-bks/spinner-bks.js';
 import './views/home-view/home-view.js';
+import './components/error-message-bks/error-message-bks.js';
 
 // The one route that is shown without the navigation around it, and the one that does not
 // require a session (US-011, US-012).
@@ -390,16 +391,12 @@ class BooksnapApp extends LitElement {
     }
 
     return html`
-      <p class="access-denied" role="alert">
-        <span>${this._accessDeniedMessage}</span>
-        <button
-          class="dismiss"
-          aria-label="Dismiss"
-          @click=${this._dismissAccessDenied}
-        >
-          ×
-        </button>
-      </p>
+      <error-message-bks
+        class="access-denied"
+        .message=${this._accessDeniedMessage}
+        dismissible
+        @message-dismiss=${this._dismissAccessDenied}
+      ></error-message-bks>
     `;
   }
 

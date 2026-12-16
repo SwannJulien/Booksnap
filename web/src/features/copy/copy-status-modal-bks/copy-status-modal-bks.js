@@ -6,6 +6,7 @@ import { formatDate } from '../../../utils/dateFormatter.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
 import '../../book/deletion-blockers-bks/deletion-blockers-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class CopyStatusModalBks extends LitElement {
   static styles = [copyStatusModalBksStyles];
@@ -97,7 +98,10 @@ export class CopyStatusModalBks extends LitElement {
       this._activeBorrowings.length > 0 || this._activeHolds.length > 0;
 
     return html`
-      <p class="status-error" role="alert">${this._error}</p>
+      <error-message-bks
+        class="status-error"
+        .message=${this._error}
+      ></error-message-bks>
       ${hasBlockers
         ? html`<deletion-blockers-bks
             .activeBorrowings=${this._activeBorrowings}

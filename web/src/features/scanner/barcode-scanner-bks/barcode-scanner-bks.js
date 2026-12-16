@@ -3,6 +3,7 @@ import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { LitElement, html, nothing } from 'lit';
 import { barcodeScannerBksStyles } from './barcode-scanner-bks-styles.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 // Telling ZXing which symbologies to expect stops it running every reader
 // (1D, QR, Micro QR, Data Matrix, Aztec, PDF417, MaxiCode) on every frame.
@@ -183,7 +184,10 @@ export class BarcodeScannerBks extends LitElement {
     if (!this._error) return nothing;
 
     return html`
-      <p class="error" role="alert">${this._error}</p>
+      <error-message-bks
+        class="error"
+        .message=${this._error}
+      ></error-message-bks>
       ${this.autoStart
         ? html`<button-bks label="Try Again" @click=${this.startScanner}>
           </button-bks>`

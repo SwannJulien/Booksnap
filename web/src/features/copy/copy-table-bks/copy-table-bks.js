@@ -5,6 +5,7 @@ import { isAdmin, isStaff } from '../../../auth-state.js';
 import '../../../components/spinner-bks/spinner-bks.js';
 import '../../../components/dropdown-bks/dropdown-bks.js';
 import '../new-copy-modal-bks/new-copy-modal-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 function getStatusClass(status) {
   const s = status?.toLowerCase();
@@ -77,7 +78,10 @@ export class CopyTableBks extends LitElement {
     }
 
     if (this.error) {
-      return html`<div class="error-message">Error: ${this.error}</div>`;
+      return html`<error-message-bks
+        class="table-error"
+        .message=${`Error: ${this.error}`}
+      ></error-message-bks>`;
     }
 
     return html`

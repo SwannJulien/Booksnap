@@ -43,7 +43,7 @@ const accountRows = (page, email) =>
 const statusCell = row => row.locator('td').nth(3);
 const menuItem = (page, name) => page.getByRole('menuitem', { name, exact: true });
 const modalButton = (modal, name) => modal.getByRole('button', { name, exact: true });
-const modalError = modal => modal.locator('p.form-error[role=alert]');
+const modalError = modal => modal.locator('error-message-bks.form-error').getByRole('alert');
 
 const accountModal = page => page.locator('account-modal-bks');
 const roleModal = page => page.locator('role-modal-bks');
@@ -103,7 +103,9 @@ test.describe('demo mode', () => {
     await page.locator('#confirmPassword').fill(replacement);
     await page.getByRole('button', { name: 'Change password', exact: true }).click();
 
-    await expect(page.locator('account-view p.message.error[role=alert]')).toHaveText(REFUSAL);
+    await expect(
+      page.locator('account-view error-message-bks.error').getByRole('alert'),
+    ).toHaveText(REFUSAL);
 
     await signOut(page);
     await expectSignedInAsDemoLibrarian(page);

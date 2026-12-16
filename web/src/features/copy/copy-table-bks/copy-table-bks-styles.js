@@ -119,15 +119,14 @@ export const copyTableBksStyles = css`
     color: var(--clr-text-muted);
   }
 
-  .loading-message,
-  .error-message {
+  .loading-message {
     padding: 1rem;
     text-align: center;
     color: var(--clr-text-muted);
   }
 
-  .error-message {
-    color: var(--clr-warning);
+  .table-error {
+    margin: 1rem;
   }
 
   .action-btn {

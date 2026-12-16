@@ -2,6 +2,7 @@ import { LitElement, html } from 'lit';
 import { accountView } from './account-view-styles.js';
 import '../../components/button-bks/button-bks.js';
 import { changePassword } from '../../api/auth.js';
+import '../../components/error-message-bks/error-message-bks.js';
 
 // Mirrors PasswordPolicy.MINIMUM_LENGTH on the server. The server is the authority — this
 // copy exists so the form can say the rule before it is broken, and the response is still
@@ -83,9 +84,10 @@ export class AccountView extends LitElement {
 
   _renderFeedback() {
     if (this.errorMessage) {
-      return html`<p class="message error" role="alert">
-        ${this.errorMessage}
-      </p>`;
+      return html`<error-message-bks
+        class="error"
+        .message=${this.errorMessage}
+      ></error-message-bks>`;
     }
 
     if (this.successMessage) {

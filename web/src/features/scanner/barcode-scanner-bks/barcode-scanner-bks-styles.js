@@ -44,7 +44,6 @@ export const barcodeScannerBksStyles = [
 
     .error {
       margin: 0;
-      color: var(--clr-warning);
       text-align: center;
     }
   `,
