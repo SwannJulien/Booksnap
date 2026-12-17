@@ -1,0 +1,82 @@
+# Public demo on the Lightsail instance: docs/deploiement.md.
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Only Caddy publishes ports; the database and the backend stay on the internal network.
+
+name: booksnap
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  db:
+    # The reset scripts reach the database through this container name.
+    container_name: booksnap-postgres
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+
+  backend:
+    container_name: booksnap-backend
+    image: ghcr.io/swannjulien/booksnap-backend:${IMAGE_TAG:-latest}
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      SPRING_PROFILES_ACTIVE: prod
+      BOOKSNAP_DEMO_ENABLED: 'true'
+      JAVA_TOOL_OPTIONS: -Xmx512m
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  frontend:
+    container_name: booksnap-frontend
+    image: ghcr.io/swannjulien/booksnap-frontend:${IMAGE_TAG:-latest}
+    # VITE_API_BASE_URL stays empty: the front end calls /api on its own origin.
+    build: ./web
+    restart: unless-stopped
+    logging: *logging
+
+  caddy:
+    container_name: booksnap-caddy
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      BOOKSNAP_DOMAIN: ${BOOKSNAP_DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates: losing them means asking Let's Encrypt again, which rate-limits.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+      - frontend
+    logging: *logging
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
