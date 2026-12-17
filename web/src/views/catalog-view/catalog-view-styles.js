@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { arrowDownIcon, searchIcon } from '../../icon-urls.js';
 import { sharedStyles } from '../../shared-styles.js';
 
 export const catalogView = [
@@ -63,7 +64,7 @@ export const catalogView = [
     }
 
     .searchbar-container input {
-      background-image: url('../../../assets/search.svg');
+      background-image: ${searchIcon};
       background-repeat: no-repeat;
       background-position: left 10px center;
       background-size: 26px;
@@ -74,7 +75,7 @@ export const catalogView = [
       appearance: none;
       -webkit-appearance: none;
       -moz-appearance: none;
-      background-image: url('../../../assets/arrow_down.svg');
+      background-image: ${arrowDownIcon};
       background-repeat: no-repeat;
       background-position: right 6px center;
       background-size: 26px;

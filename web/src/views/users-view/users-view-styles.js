@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { searchIcon } from '../../icon-urls.js';
 
 export const usersView = css`
   :host {
@@ -37,7 +38,7 @@ export const usersView = css`
   }
 
   input[name='search'] {
-    background-image: url('../../../assets/search.svg');
+    background-image: ${searchIcon};
     background-repeat: no-repeat;
     background-position: left 10px center;
     background-size: 26px;
