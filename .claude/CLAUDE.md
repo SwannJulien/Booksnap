@@ -101,6 +101,17 @@ One thing follows from Flyway being the only authority: on a fresh volume the da
 starts empty; the backend's first start builds the schema. The demo dataset is
 then loaded with `server/scripts/reset-dev-db.sh` (see below).
 
+**The development database's schema is written by Flyway only** — never by hand in psql
+or pgadmin, never by Hibernate. `booksnap_db` is the one database that is not rebuilt on
+every run (the test databases are), so a hand-made `ALTER` survives there and nowhere
+else: local tests and walkthroughs then run on a schema CI never sees. It happened —
+`author.name` and `genre.name` were found back to `varchar(255)` with `V4` recorded as
+applied, beside leftover pre-Flyway enum types; the database was rebuilt on 2026-12-17.
+Data, on the other hand, may be written freely (`damaged` copies, test fixtures): the
+rule is about the schema. If you suspect drift, compare
+`pg_dump -s --no-owner --no-privileges` of `booksnap_db` with `booksnap_e2e`; to rebuild,
+drop and recreate `booksnap_db`, start the backend once, then run `reset-dev-db.sh --yes`.
+
 `V1` was generated from the **live** database, not from `schema.sql`, because the two had
 already drifted. Check the real type before relying on it:
 
