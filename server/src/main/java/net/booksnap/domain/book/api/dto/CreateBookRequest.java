@@ -6,9 +6,17 @@ import net.booksnap.domain.book.KeyStage;
 
 import java.util.Set;
 
+import static net.booksnap.domain.book.api.dto.BookFieldRules.AUTHOR_NAME_TOO_LONG;
+import static net.booksnap.domain.book.api.dto.BookFieldRules.GENRE_NAME_TOO_LONG;
+import static net.booksnap.domain.book.api.dto.BookFieldRules.MAX_LENGTH;
+import static net.booksnap.domain.book.api.dto.BookFieldRules.PUBLISHER_TOO_LONG;
+import static net.booksnap.domain.book.api.dto.BookFieldRules.SECTION_NAME_TOO_LONG;
+import static net.booksnap.domain.book.api.dto.BookFieldRules.TITLE_TOO_LONG;
+
 public record CreateBookRequest (
 
     @NotNull(message = "The book title is required")
+    @Size(max = MAX_LENGTH, message = TITLE_TOO_LONG)
     String title,
 
     @Size(min = 10, max = 10, message = "Isbn10 must be 10 characters long")
@@ -19,6 +27,7 @@ public record CreateBookRequest (
 
     String publishingYear,
 
+    @Size(max = MAX_LENGTH, message = PUBLISHER_TOO_LONG)
     String publisher,
 
     Integer numberOfPages,
@@ -30,13 +39,14 @@ public record CreateBookRequest (
 
     String codeDewey,
 
-    Set<String> genres,
+    Set<@Size(max = MAX_LENGTH, message = GENRE_NAME_TOO_LONG) String> genres,
 
-    Set<String> authors,
+    Set<@Size(max = MAX_LENGTH, message = AUTHOR_NAME_TOO_LONG) String> authors,
 
     @NotNull(message = "Library ID is required")
     Long libraryId,
 
     @NotNull(message = "Section name is required")
+    @Size(max = MAX_LENGTH, message = SECTION_NAME_TOO_LONG)
     String sectionName
 ) {}

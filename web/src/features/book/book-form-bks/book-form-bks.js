@@ -135,6 +135,7 @@ export class BookFormBks extends LitElement {
           .defaultValue="${this.book?.title || ''}"
           placeholder="Book title"
           pattern=${TEXT_FIELD_PATTERN}
+          maxlength="255"
           required
           @input=${() => {
             this.requestUpdate();
@@ -176,6 +177,10 @@ export class BookFormBks extends LitElement {
           .defaultValue="${this._getPublisher()}"
           placeholder="e.g.: Penguin books"
           pattern=${TEXT_FIELD_PATTERN}
+          maxlength="255"
+          @input=${() => {
+            this.requestUpdate();
+          }}
         />
 
         <label for="isbn" class="required">ISBN</label>
@@ -262,6 +267,7 @@ export class BookFormBks extends LitElement {
                 .defaultValue="${this.book?.sectionName || ''}"
                 placeholder="e.g.: 19's century litterature, Foreign languages"
                 pattern="^[A-Za-z0-9\\u00C0-\\u017F\\s,.' \\-]{1,500}$"
+                maxlength="255"
                 required
                 @input=${() => {
                   this.requestUpdate();
@@ -278,6 +284,9 @@ export class BookFormBks extends LitElement {
           .defaultValue="${this.book?.genres?.join(', ') || ''}"
           placeholder="Comma separated genres"
           pattern="^[A-Za-z0-9\\u00C0-\\u017F\\s,.' \\-]{1,500}$"
+          @input=${() => {
+            this.requestUpdate();
+          }}
         />
 
         <p class="required-note"><span>*</span> Required fields</p>

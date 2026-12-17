@@ -70,4 +70,22 @@ test.describe('edit a book', () => {
     expect(saved.isbn10).toBe(book.isbn10);
     expect(saved.isbn13).toBe(book.isbn13);
   });
+
+  test('feat-12: when editing a book, a validation refusal shows the server message', async ({
+    page,
+  }) => {
+    await signIn(page, ACCOUNTS.librarian);
+    const book = await createBookWithBothIsbns(page);
+
+    const dialog = await openUpdateForm(page, book.title);
+    await dialog.locator('#genres').fill('abcdefghij'.repeat(30));
+    const save = dialog.getByRole('button', { name: 'Update Book' });
+    await expect(save).toBeEnabled();
+    await save.click();
+
+    await expect(dialog.locator('error-message-bks.update-error').getByRole('alert')).toHaveText(
+      'Genre names must be at most 255 characters.',
+    );
+    await expect(dialog).toBeVisible();
+  });
 });

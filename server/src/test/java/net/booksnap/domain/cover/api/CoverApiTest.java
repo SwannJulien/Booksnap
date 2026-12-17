@@ -65,6 +65,28 @@ class CoverApiTest {
     }
 
     @Test
+    @DisplayName("feat-12: the ISBN of an uploaded cover has 10 or 13 characters")
+    void refusesACoverWhoseIsbnHasFourteenCharacters() throws Exception {
+        long coversBefore = jdbcTemplate.queryForObject("SELECT count(*) FROM cover", Long.class);
+
+        MvcResult result = mockMvc.perform(post("/api/v1/covers")
+                        .param("isbn", "97801403287210")
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .content(OpenLibraryStub.jpeg())
+                        .with(csrf())
+                        .with(user(LIBRARIAN).roles("LIBRARIAN")))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+
+        JsonNode error = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(error.get("status").asInt()).isEqualTo(400);
+        assertThat(error.get("message").asText()).isEqualTo("ISBN must be 10 or 13 characters long.");
+        assertThat(error.get("path").asText()).isEqualTo("/api/v1/covers");
+        entityManager.flush();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM cover", Long.class)).isEqualTo(coversBefore);
+    }
+
+    @Test
     @DisplayName("feat-12: deleting a cover through the API no longer exists (outside demo mode)")
     void deletingACoverIsNotAllowed() throws Exception {
         byte[] stored = {1, 2, 3};

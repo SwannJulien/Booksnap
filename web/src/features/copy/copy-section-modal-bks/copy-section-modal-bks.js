@@ -54,6 +54,7 @@ export class CopySectionModalBks extends LitElement {
             <input
               id="new-section-name"
               type="text"
+              maxlength="255"
               .value=${this._sectionName}
               @input=${e => {
                 this._sectionName = e.target.value;

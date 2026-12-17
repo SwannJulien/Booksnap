@@ -99,6 +99,7 @@ export class NewCopyModalBks extends LitElement {
               <input
                 id="new-copy-section"
                 type="text"
+                maxlength="255"
                 required
                 .value=${this._sectionName}
                 @input=${e => {

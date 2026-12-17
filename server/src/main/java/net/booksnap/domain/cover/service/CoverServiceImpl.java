@@ -4,6 +4,7 @@ import net.booksnap.domain.cover.Cover;
 import net.booksnap.domain.cover.repository.CoverRepository;
 import net.booksnap.exception.common.BadRequestException;
 import net.booksnap.exception.cover.CoverNotFoundException;
+import net.booksnap.exception.cover.InvalidCoverIsbnException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,6 +34,9 @@ public class CoverServiceImpl implements CoverService {
     public void uploadCoverImage(byte[] imageData, String contentType, String isbn) {
         if (isbn == null || isbn.isBlank()) {
             throw new BadRequestException("ISBN is required to upload a cover");
+        }
+        if (isbn.length() != 10 && isbn.length() != 13) {
+            throw new InvalidCoverIsbnException();
         }
         if (imageData == null || imageData.length == 0) {
             throw new BadRequestException("Cover image is empty");

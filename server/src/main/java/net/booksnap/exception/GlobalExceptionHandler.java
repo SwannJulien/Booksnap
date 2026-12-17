@@ -17,6 +17,7 @@ import net.booksnap.exception.copy.CopyNotFoundException;
 import net.booksnap.exception.copy.CopyStatusChangeRefusedException;
 import net.booksnap.exception.cover.CoverChangeRefusedException;
 import net.booksnap.exception.cover.CoverNotFoundException;
+import net.booksnap.exception.cover.InvalidCoverIsbnException;
 import net.booksnap.exception.dewey.DeweyCodeNotFoundException;
 import net.booksnap.exception.dewey.FictionBookHasDeweyCodeException;
 import net.booksnap.exception.hold.BookHasAvailableCopyException;
@@ -245,6 +246,17 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(InvalidCoverIsbnException.class)
+    public ResponseEntity<ApiError> handleInvalidCoverIsbn(InvalidCoverIsbnException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(IsbnNotFoundOnOpenLibraryException.class)

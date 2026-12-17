@@ -115,3 +115,27 @@
 - **Contre le vrai Open Library, `covers.openlibrary.org` expire parfois sur la requête du serveur : l'ISBN lookup renvoie alors le livre sans aperçu de couverture** (`IsbnLookupService.coverPreview`, WARN « Cover preview … could not be fetched ») — relancer suffit
   `server/src/main/java/net/booksnap/domain/openlibrary/service/IsbnLookupService.java` (`coverPreview`), `OpenLibraryClient.fetchCover`.
   Found: build US-04, 2026-12-16. Affects: toute vérification manuelle d'un ISBN lookup contre le vrai Open Library.
+
+- **`author.name` et `genre.name` sont `citext` sans limite de longueur sur toute base construite par Flyway (CI, `booksnap_e2e`, volume neuf), mais `varchar(255)` sur la base de développement `booksnap_db`, qui a dérivé alors que `V4` y est enregistrée** — un nom de 256 caractères y donne un 500 en local et un 201 ailleurs ; et sur `booksnap_db` la recherche de ces noms est sensible à la casse
+  `server/src/main/resources/db/migration/V4__users_email_citext.sql` (`ALTER TABLE author ALTER COLUMN name TYPE public.citext`) ; `information_schema.columns` comparé entre `booksnap_db` et `booksnap_e2e`.
+  Found: plan US-05, 2026-12-17. Affects: tout test ou toute vérification qui dépend du type ou de la longueur de ces colonnes — le résultat local diffère de la CI tant que `booksnap_db` n'est pas réparée.
+
+- **Dans `book-form-bks`, seuls `#title`, `#authors`, `#isbn`, `#sectionName` (`@input`), `#libraryId` et `#type` (`@change`) provoquent un nouveau rendu : une saisie dans `#publisher`, `#genres`, `#publishingYear` ou `#numberOfPages` seule laisse « Update Book » désactivé** (le bouton lit la validité au rendu) — précise l'entrée du build US-06 sur ce bouton
+  `web/src/features/book/book-form-bks/book-form-bks.js` (`?disabled=${!this._isFormValid()}`, gestionnaires `@input` / `@change`).
+  Found: plan US-05, 2026-12-17. Affects: tout test ou toute vérification qui modifie un livre en ne changeant que l'un de ces champs.
+
+- **Playwright respecte `maxlength` : `locator.fill()` comme `page.keyboard.insertText()` d'un texte plus long laissent la valeur coupée à la limite** — un test de `maxlength` peut remplir le champ avec `fill`
+  Vérifié par un script jetable contre Chromium (`<input maxlength=255>`, 300 caractères → 255), 2026-12-17.
+  Found: plan US-05, 2026-12-17. Affects: tout test de bout en bout d'un champ borné par `maxlength`.
+
+- **`handleValidationExceptions` joint les messages de tous les `FieldError` par `"; "`, dans un ordre non garanti et sans dédoublonner : une contrainte sur les éléments d'une collection (`Set<@Size(...) String>`) produit un `FieldError` par élément fautif, donc le même message répété**
+  `server/src/main/java/net/booksnap/exception/GlobalExceptionHandler.java` (`handleValidationExceptions`, `Collectors.joining("; ")`).
+  Found: plan US-05, 2026-12-17. Affects: tout test qui compare `$.message` exactement — n'y mettre qu'une valeur fautive par requête.
+
+- **Deux règles d'ISBN coexistent : un livre (`CreateBookRequest`, `UpdateBookRequest` : `@Size` 10 / 13) et, après US-05, l'envoi d'une couverture ne comptent que des caractères ; l'ISBN lookup et l'import Open Library exigent 10 ou 13 chiffres (`X` final permis), avec un autre message** — un livre enregistré avec un ISBN à tirets ou lettres ne peut pas importer sa couverture d'Open Library
+  `server/src/main/java/net/booksnap/domain/openlibrary/Isbn.java` (`requireWellFormed`, « ISBN must be 10 or 13 digits »), `domain/cover/service/CoverServiceImpl.java` (`uploadCoverImage`).
+  Found: plan US-05, 2026-12-17. Affects: toute story qui unifie la validation des ISBN ou réutilise l'un de ces messages.
+
+- **`BadRequestException` préfixe tout message de « Bad request: » (dans son constructeur) : un refus qui doit afficher un message exact ne passe pas par elle** — d'où `InvalidCoverIsbnException` et son handler pour l'ISBN de couverture
+  `server/src/main/java/net/booksnap/exception/common/BadRequestException.java` (`super("Bad request: " + message)`).
+  Found: build US-05, 2026-12-17. Affects: toute story qui fixe le texte exact d'un 400 levé dans un service (US-07 : refus d'une recherche ou d'un paramètre trop long).

@@ -82,24 +82,25 @@ export async function deleteBook(bookId) {
 }
 
 export async function updateBook(bookId, payload) {
-  try {
-    const response = await apiFetch(
-      `${API_BASE_URL}${API_ROUTES.BOOKS}/${bookId}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.BOOKS}/${bookId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const error = new Error(
+      errorData.message || `Failed to update book: ${response.status}`,
     );
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return response.status;
-  } catch (error) {
-    throw new Error(`Failed to update book: ${error}`);
+    error.status = response.status;
+    throw error;
   }
+
+  return response.status;
 }

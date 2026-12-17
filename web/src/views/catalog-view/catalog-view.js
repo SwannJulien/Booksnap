@@ -396,7 +396,10 @@ export class CatalogView extends LitElement {
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('Failed to update book:', err);
-      this.updateError = 'The book could not be saved. Please try again.';
+      this.updateError =
+        err.status === 400
+          ? err.message
+          : 'The book could not be saved. Please try again.';
       return;
     }
 
