@@ -71,7 +71,8 @@ garde son numéro mais se place avant US-04, qui en dépend.
 | [US-03](US-03-comptes-demo-proteges/US-03-comptes-demo-proteges-spec.md) | Les comptes de démo ne se modifient pas | feature | back + front | US-02 |
 | [US-06](US-06-open-library-par-le-serveur/US-06-open-library-par-le-serveur-spec.md) | Le serveur interroge Open Library à la place du navigateur | enabler | back + front | — |
 | [US-04](US-04-couverture-fichier-demo/US-04-couverture-fichier-demo-spec.md) | En démo, une couverture ne vient que d'Open Library | feature | back + front | US-02, US-06 |
-| [US-05](US-05-longueur-champs-livre/US-05-longueur-champs-livre-spec.md) | Les textes d'un livre et d'une copie sont limités à 255 caractères | feature | back + front | — |
+| [US-05](US-05-longueur-champs-livre/US-05-longueur-champs-livre-spec.md) | Les textes d'un livre et d'une copie ne dépassent pas leur limite | feature | back + front | — |
+| [US-07](US-07-longueur-comptes-recherches/US-07-longueur-comptes-recherches-spec.md) | Les textes d'un compte, d'un mot de passe et d'une recherche ne dépassent pas leur limite | feature | back + front | — |
 
 ---
 
