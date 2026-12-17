@@ -63,6 +63,35 @@ the agent instructions; this section says which level proves what.
   "un administrateur se connecte et se voit nommé" becomes
   `feat-02: an administrator signs in and sees their name`)
 
+## Mutation testing
+
+Review runs it once per story, on the files the story changed, and reports the
+mutants that survive on the story's lines. Only the pipeline uses it, so its
+command lives here, not in the agent instructions.
+
+- **Tool**: PIT (`pitest-maven`, with `pitest-junit5-plugin`), configured in
+  `server/pom.xml`
+- **Run on chosen files**: from `server/`,
+  `./mvnw -q test-compile org.pitest:pitest-maven:mutationCoverage -DtargetClasses=<classes> -DtargetTests=<tests>`
+  — both comma-separated fully qualified names, wildcards allowed
+  (`net.booksnap.domain.book.service.BookServiceImpl`,
+  `net.booksnap.domain.book.*`). `targetClasses`: the production classes the
+  story changed. `targetTests`: the test classes in the same packages plus
+  every test class the story added or changed; widen to `net.booksnap.*` when
+  the classes are exercised from other packages' tests — slower, since every
+  back test then runs for coverage
+- **Report**: `server/target/pit-reports/mutations.xml` (an HTML report beside
+  it). One `<mutation>` per mutant; `status="SURVIVED"` is a survivor, with
+  `sourceFile`, `mutatedClass`, `lineNumber` and `description` (the change made).
+  `NO_COVERAGE` means no selected test reached the line: widen `targetTests`
+  before reading it as a gap
+- **Reaches**: `back` only. `front` has no tests below end-to-end, and `db`
+  migrations and triggers are SQL, which PIT does not mutate
+- **Needs**: the database container (`docker compose up -d db`), as for the
+  back tests — it runs them against the dev database, with the same
+  `lifecycle_event` hazard. A package takes a few minutes (`domain.book`, 7
+  tests: about 3 min)
+
 ## End-to-end walkthrough
 
 - **Interface**: the web app (`npm run dev` in `web/`), signed in as the
