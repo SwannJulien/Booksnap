@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.SEARCH_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+
 @RestController
 @RequestMapping("api/v1/genres")
 public class GenreController {
@@ -21,6 +24,7 @@ public class GenreController {
     public List<String> searchGenres(
             @RequestParam String q,
             @RequestParam(defaultValue = "10") int limit) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return genreRepository.findByNameContainingIgnoreCase(q).stream()
                 .map(Genre::getName)
                 .limit(limit)

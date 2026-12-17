@@ -19,7 +19,9 @@ TRUNCATE TABLE
     users,
     dewey_category,
     dewey_division,
-    dewey_class
+    dewey_class,
+    library,
+    cover
 RESTART IDENTITY CASCADE;
 
 -- Re-enable triggers

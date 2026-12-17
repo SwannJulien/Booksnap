@@ -135,6 +135,7 @@ export class BookFormBks extends LitElement {
           .defaultValue="${this.book?.title || ''}"
           placeholder="Book title"
           pattern=${TEXT_FIELD_PATTERN}
+          maxlength="255"
           required
           @input=${() => {
             this.requestUpdate();
@@ -176,6 +177,10 @@ export class BookFormBks extends LitElement {
           .defaultValue="${this._getPublisher()}"
           placeholder="e.g.: Penguin books"
           pattern=${TEXT_FIELD_PATTERN}
+          maxlength="255"
+          @input=${() => {
+            this.requestUpdate();
+          }}
         />
 
         <label for="isbn" class="required">ISBN</label>
@@ -262,6 +267,7 @@ export class BookFormBks extends LitElement {
                 .defaultValue="${this.book?.sectionName || ''}"
                 placeholder="e.g.: 19's century litterature, Foreign languages"
                 pattern="^[A-Za-z0-9\\u00C0-\\u017F\\s,.' \\-]{1,500}$"
+                maxlength="255"
                 required
                 @input=${() => {
                   this.requestUpdate();
@@ -278,6 +284,9 @@ export class BookFormBks extends LitElement {
           .defaultValue="${this.book?.genres?.join(', ') || ''}"
           placeholder="Comma separated genres"
           pattern="^[A-Za-z0-9\\u00C0-\\u017F\\s,.' \\-]{1,500}$"
+          @input=${() => {
+            this.requestUpdate();
+          }}
         />
 
         <p class="required-note"><span>*</span> Required fields</p>
@@ -436,15 +445,13 @@ export class BookFormBks extends LitElement {
     const formData = new FormData(e.target);
     const bookData = Object.fromEntries(formData.entries());
 
-    // If book came from OpenLibrary with both ISBNs, preserve both
-    // The form might only show one, but we want to send both to the backend
-    if (this.book?.identifiers) {
-      if (this.book.identifiers.isbn_10 && !bookData.isbn10) {
-        [bookData.isbn10] = this.book.identifiers.isbn_10;
-      }
-      if (this.book.identifiers.isbn_13 && !bookData.isbn13) {
-        [bookData.isbn13] = this.book.identifiers.isbn_13;
-      }
+    // The form shows one ISBN; the book's other one is sent along only while the shown
+    // one is unchanged, since a corrected ISBN names another edition
+    const isbn10 = this.book?.identifiers?.isbn_10?.[0];
+    const isbn13 = this.book?.identifiers?.isbn_13?.[0];
+    if (bookData.isbn && [isbn10, isbn13].includes(bookData.isbn)) {
+      if (isbn10) bookData.isbn10 = isbn10;
+      if (isbn13) bookData.isbn13 = isbn13;
     }
 
     // Include book ID for updates
@@ -454,12 +461,21 @@ export class BookFormBks extends LitElement {
 
     // Get cover from cover-upload component
     const coverUpload = this.shadowRoot.getElementById('cover-upload');
-    const cover = coverUpload ? coverUpload.getCover() : null;
     const coverChanged = coverUpload ? coverUpload.hasNewCover() : false;
+    // Only a picked file: what is shown otherwise is a preview, never sent back
+    const cover = coverChanged ? coverUpload.getCover() : null;
+    const coverFromOpenLibrary =
+      Boolean(this.book?.fromIsbnLookup) && !coverChanged;
 
     this.dispatchEvent(
       new CustomEvent('book-submit', {
-        detail: { bookData, cover, coverChanged, mode: this.mode },
+        detail: {
+          bookData,
+          cover,
+          coverChanged,
+          coverFromOpenLibrary,
+          mode: this.mode,
+        },
       }),
     );
   }

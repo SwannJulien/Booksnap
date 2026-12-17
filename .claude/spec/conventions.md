@@ -45,8 +45,9 @@ the agent instructions; this section says which level proves what.
 
 - **End-to-end setup**: the database container only (`docker compose up -d db`). The
   harness builds its own throwaway database `booksnap_e2e` (schema by Flyway, then the
-  development fixtures, one account per role), starts its own backend and frontend, and
-  stops them at the end.
+  end-to-end fixtures `seed.sql`, one account per role — not the demo dataset), starts its own backend and frontend, and
+  stops them at the end. A second instance runs in demo mode (`:8181`/`:5181`, database
+  `booksnap_e2e_demo` loaded with the demo dataset), for the demo-mode specs only.
 - **Whole end-to-end suite**: runs once per feature, at `/pr`. A story runs the
   back tests whole (`./mvnw -q test`) and, at end-to-end, only the files its test
   map names (`npm run test:e2e -- test/e2e/<file>.spec.js …` in `web/`)
@@ -62,6 +63,35 @@ the agent instructions; this section says which level proves what.
   "un administrateur se connecte et se voit nommé" becomes
   `feat-02: an administrator signs in and sees their name`)
 
+## Mutation testing
+
+Review runs it once per story, on the files the story changed, and reports the
+mutants that survive on the story's lines. Only the pipeline uses it, so its
+command lives here, not in the agent instructions.
+
+- **Tool**: PIT (`pitest-maven`, with `pitest-junit5-plugin`), configured in
+  `server/pom.xml`
+- **Run on chosen files**: from `server/`,
+  `./mvnw -q test-compile org.pitest:pitest-maven:mutationCoverage -DtargetClasses=<classes> -DtargetTests=<tests>`
+  — both comma-separated fully qualified names, wildcards allowed
+  (`net.booksnap.domain.book.service.BookServiceImpl`,
+  `net.booksnap.domain.book.*`). `targetClasses`: the production classes the
+  story changed. `targetTests`: the test classes in the same packages plus
+  every test class the story added or changed; widen to `net.booksnap.*` when
+  the classes are exercised from other packages' tests — slower, since every
+  back test then runs for coverage
+- **Report**: `server/target/pit-reports/mutations.xml` (an HTML report beside
+  it). One `<mutation>` per mutant; `status="SURVIVED"` is a survivor, with
+  `sourceFile`, `mutatedClass`, `lineNumber` and `description` (the change made).
+  `NO_COVERAGE` means no selected test reached the line: widen `targetTests`
+  before reading it as a gap
+- **Reaches**: `back` only. `front` has no tests below end-to-end, and `db`
+  migrations and triggers are SQL, which PIT does not mutate
+- **Needs**: the database container (`docker compose up -d db`), as for the
+  back tests — it runs them against the dev database, with the same
+  `lifecycle_event` hazard. A package takes a few minutes (`domain.book`, 7
+  tests: about 3 min)
+
 ## End-to-end walkthrough
 
 - **Interface**: the web app (`npm run dev` in `web/`), signed in as the
@@ -69,10 +99,11 @@ the agent instructions; this section says which level proves what.
   it; an outcome the app cannot show is proved by a scenario's test, not by
   the walkthrough. To check that something lasted, reload, sign in again or
   open it from another screen.
-- **Setup**: the development fixtures give the libraries `Preschool` (id 1) and
-  `Primary`, students and books. Staff accounts come from the admin bootstrap
-  described in `server/README.md`, or by promoting a fixture student
-  (`users.role`) in the database shell —
+- **Setup**: `server/scripts/reset-dev-db.sh --yes` loads the demo dataset: the
+  libraries `Preschool` (id 1) and `Primary`, students, books, loans and holds around
+  the loading day, and the accounts `admin@example.com` / `booksnap-admin` and
+  `librarian@example.com` / `booksnap-librarian`. Other state is prepared in the
+  database shell —
   `docker exec booksnap-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`.
   The shell and the Bruno collection (`server/API/<Controller>/*.bru`) prepare
   state only; they never observe a walkthrough step's outcome.

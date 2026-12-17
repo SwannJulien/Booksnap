@@ -24,6 +24,7 @@ import '../../features/hold/hold-modal-bks/hold-modal-bks.js';
 import '../../components/info-modal-bks/info-modal-bks.js';
 import '../../features/book/deletion-blockers-bks/deletion-blockers-bks.js';
 import '../../features/lifecycle/history-modal-bks/history-modal-bks.js';
+import '../../components/error-message-bks/error-message-bks.js';
 
 export class CatalogView extends LitElement {
   static styles = [catalogView, sharedStyles];
@@ -170,7 +171,10 @@ export class CatalogView extends LitElement {
           </button>
           <h2 id="update-modal-title">Update Book</h2>
           ${this.updateError
-            ? html`<p class="update-error">${this.updateError}</p>`
+            ? html`<error-message-bks
+                class="update-error"
+                .message=${this.updateError}
+              ></error-message-bks>`
             : ''}
           <book-form-bks
             mode="update"
@@ -371,7 +375,7 @@ export class CatalogView extends LitElement {
     const { bookData, cover } = e.detail;
     await this.shadowRoot
       .querySelector('create-book-bks')
-      .submitBook(bookData, cover);
+      .submitBook(bookData, { coverFile: cover });
   }
 
   _handleBookCreated() {
@@ -392,7 +396,10 @@ export class CatalogView extends LitElement {
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('Failed to update book:', err);
-      this.updateError = 'The book could not be saved. Please try again.';
+      this.updateError =
+        err.status === 400
+          ? err.message
+          : 'The book could not be saved. Please try again.';
       return;
     }
 

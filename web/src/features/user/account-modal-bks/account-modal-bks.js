@@ -1,9 +1,15 @@
 import { LitElement, html, nothing } from 'lit';
 import { accountModalBksStyles } from './account-modal-bks-styles.js';
-import { createUser, getHouses, updateUser } from '../../../api/user.js';
+import {
+  createUser,
+  DEMO_ACCOUNT_LOCKED,
+  getHouses,
+  updateUser,
+} from '../../../api/user.js';
 import { KEY_STAGES, ROLES } from '../account-options.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 const REQUIRED = 'This field is required.';
 const INVALID_EMAIL = 'Enter a valid email address.';
@@ -12,6 +18,8 @@ const CREATE_ERROR = 'The account could not be created.';
 const SAVE_ERROR = 'The account could not be saved.';
 
 const NAME_MAX_LENGTH = 255;
+const EMAIL_MAX_LENGTH = 254;
+const HOUSE_MAX_LENGTH = 255;
 
 // The intersection of the `email` domain of the database and the server's @Email: dots
 // only between non-empty parts of the local part, which the domain alone would let through.
@@ -132,10 +140,13 @@ export class AccountModalBks extends LitElement {
           'text',
           NAME_MAX_LENGTH,
         )}
-        ${this._textField('email', 'Email', 'email', 'email')}
+        ${this._textField('email', 'Email', 'email', 'email', EMAIL_MAX_LENGTH)}
         ${this._isStudent ? this._studentFieldsTpl : nothing}
         ${this._formError
-          ? html`<p class="form-error" role="alert">${this._formError}</p>`
+          ? html`<error-message-bks
+              class="form-error"
+              .message=${this._formError}
+            ></error-message-bks>`
           : nothing}
 
         <div class="button-container">
@@ -189,7 +200,13 @@ export class AccountModalBks extends LitElement {
       </select>
       ${AccountModalBks._errorTpl('account-key-stage', this._errors.keyStage)}
       ${this._houseTpl()}
-      ${this._textField('parentEmail', 'Parent email', 'parent-email', 'email')}
+      ${this._textField(
+        'parentEmail',
+        'Parent email',
+        'parent-email',
+        'email',
+        EMAIL_MAX_LENGTH,
+      )}
 
       <label for="account-sex">Sex</label>
       <select
@@ -249,6 +266,7 @@ export class AccountModalBks extends LitElement {
           aria-expanded=${expanded ? 'true' : 'false'}
           aria-autocomplete="list"
           autocomplete="off"
+          maxlength=${HOUSE_MAX_LENGTH}
           .value=${this._form.house}
           @input=${this._handleHouseInput}
         />
@@ -418,7 +436,9 @@ export class AccountModalBks extends LitElement {
       }
     } catch (error) {
       if (this._attempt !== attempt) return;
-      if (error.status === 409) {
+      if (error.status === DEMO_ACCOUNT_LOCKED) {
+        this._formError = error.message;
+      } else if (error.status === 409) {
         this._errors = { email: EMAIL_TAKEN };
       } else {
         this._formError = this._isEditing ? SAVE_ERROR : CREATE_ERROR;

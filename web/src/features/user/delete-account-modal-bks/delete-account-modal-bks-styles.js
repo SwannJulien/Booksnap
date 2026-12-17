@@ -24,14 +24,6 @@ export const deleteAccountModalBksStyles = [
       margin: 0;
     }
 
-    .form-error {
-      padding: 0.75rem;
-      color: var(--clr-warning);
-      font-size: var(--step--1);
-      background-color: rgba(239, 68, 68, 0.15);
-      border-radius: var(--border-radius-default);
-    }
-
     .button-container {
       display: flex;
       gap: 1rem;

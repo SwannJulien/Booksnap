@@ -59,7 +59,7 @@ class ApiAuthorizationMatrixTest {
     private MockMvc mockMvc;
 
     /**
-     * The 53 business endpoints of the project, in controller order. The count is part of
+     * The 54 business endpoints of the project, in controller order. The count is part of
      * the story: a missing line here is an endpoint nobody checked.
      */
     private static Stream<Arguments> permissionMatrix() {
@@ -99,7 +99,10 @@ class ApiAuthorizationMatrixTest {
                 // CoverController
                 Arguments.of(HttpMethod.GET, "/api/v1/covers/" + ABSENT_ISBN, EVERYONE),
                 Arguments.of(HttpMethod.POST, "/api/v1/covers", STAFF),
-                Arguments.of(HttpMethod.DELETE, "/api/v1/covers/" + ABSENT_ISBN, STAFF),
+                Arguments.of(HttpMethod.POST, "/api/v1/covers/open-library", STAFF),
+
+                // ISBN lookup (Open Library)
+                Arguments.of(HttpMethod.GET, "/api/v1/isbn-lookup/" + ABSENT_ISBN, STAFF),
 
                 // DeweyController
                 Arguments.of(HttpMethod.GET, "/api/v1/dewey/classes", EVERYONE),
@@ -180,6 +183,9 @@ class ApiAuthorizationMatrixTest {
         // Rejected on its empty body, which is the point: authorization let it through.
         mockMvc.perform(call(HttpMethod.POST, "/api/v1/auth/login"))
                 .andExpect(status().isBadRequest());
+
+        mockMvc.perform(call(HttpMethod.GET, "/api/v1/demo-mode"))
+                .andExpect(status().isOk());
     }
 
     @Test

@@ -8,6 +8,7 @@ import {
   expandBook,
   searchCatalogFor,
 } from './support/lifecycle-fixtures.js';
+import { resetOpenLibrary } from './support/open-library.js';
 
 const UNKNOWN_ISBN = '9781111111111';
 
@@ -39,18 +40,24 @@ test.describe('catalog copies', () => {
 });
 
 test.describe('add a book by ISBN', () => {
-  test('an ISBN unknown to Open Library offers to fill in the form by hand', async ({ page }) => {
-    await page.route('https://openlibrary.org/api/books*', route => route.fulfill({ json: {} }));
+  test('feat-12: an ISBN unknown to Open Library offers to fill in the form by hand', async ({
+    page,
+  }) => {
+    await resetOpenLibrary();
     await signIn(page, ACCOUNTS.librarian);
     await page.goto('/add');
     await page.getByRole('button', { name: 'Enter ISBN' }).click();
     await page.getByPlaceholder('Enter ISBN here').fill(UNKNOWN_ISBN);
     await page.getByRole('button', { name: 'Submit ISBN' }).click();
 
-    await expect(page.getByRole('alert')).toContainText(
+    const modal = page.locator('lookup-failure-modal-bks');
+    await expect(modal.getByRole('alert')).toHaveText(
       `No book with ISBN ${UNKNOWN_ISBN} was found on Open Library.`,
     );
-    await page.getByRole('button', { name: 'Fill in the details manually' }).click();
+    await expect(modal.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await modal.getByRole('button', { name: 'Fill in the details manually' }).click();
+
+    await expect(modal.getByRole('dialog')).toBeHidden();
 
     await expect(page.locator('book-form-bks #isbn')).toHaveValue(UNKNOWN_ISBN);
     await expect(

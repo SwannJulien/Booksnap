@@ -141,6 +141,9 @@ public class SecurityConfig {
                 // --- No session required -------------------------------------------------
                 // Sign-in itself, and the token a sign-in needs before it can be sent.
                 .requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
+                // Whether this instance is a demo, and its accounts: the sign-in screen asks
+                // before anyone has signed in.
+                .requestMatchers(HttpMethod.GET, "/api/v1/demo-mode").permitAll()
                 // The container's health probe, which runs before anyone can sign in.
                 // Ordered before the /actuator/** rule below, which would otherwise take it.
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
@@ -161,6 +164,10 @@ public class SecurityConfig {
                 // Admin only: a book is shared across libraries, and deletion is logical so
                 // no foreign key protects its history any more (docs/adr/0001).
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/books/*").hasRole(ADMIN)
+
+                // --- ISBN lookup ---------------------------------------------------------
+                // Outside /books/ on purpose: GET /api/v1/books/* above is open to students.
+                .requestMatchers(HttpMethod.GET, "/api/v1/isbn-lookup/*").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Copies --------------------------------------------------------------
                 .requestMatchers(HttpMethod.GET, "/api/v1/copies/statuses").authenticated()
@@ -196,7 +203,7 @@ public class SecurityConfig {
                 // in the catalogue, and closing it blanks every cover in the app.
                 .requestMatchers(HttpMethod.GET, "/api/v1/covers/*").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/covers").hasAnyRole(LIBRARIAN, ADMIN)
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/covers/*").hasAnyRole(LIBRARIAN, ADMIN)
+                .requestMatchers(HttpMethod.POST, "/api/v1/covers/open-library").hasAnyRole(LIBRARIAN, ADMIN)
 
                 // --- Reference data ------------------------------------------------------
                 .requestMatchers(HttpMethod.GET, "/api/v1/dewey/**").authenticated()

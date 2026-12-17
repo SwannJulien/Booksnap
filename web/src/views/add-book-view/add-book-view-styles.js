@@ -60,23 +60,6 @@ export const addBookView = [
       }
     }
 
-    .lookup-failure {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1rem;
-      margin-top: 1.5rem;
-      padding: 1rem;
-      border: 1px solid var(--clr-warning);
-      border-radius: var(--border-radius-default);
-      background-color: var(--clr-warning-badge);
-      text-align: center;
-    }
-
-    .lookup-failure p {
-      margin: 0;
-    }
-
     .find-by-isbn-form:not([hidden]) {
       display: flex;
       flex-direction: column;

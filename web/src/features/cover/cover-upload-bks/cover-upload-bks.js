@@ -1,16 +1,20 @@
 import { LitElement, html } from 'lit';
 import { coverUploadStyles } from './cover-upload-bks-styles.js';
+import { getDemoMode } from '../../../api/demo.js';
 import '../../../components/button-bks/button-bks.js';
 import '../../../components/spinner-bks/spinner-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class CoverUploadBks extends LitElement {
   static styles = [coverUploadStyles];
 
   static properties = {
-    coverUrl: { type: String }, // OpenLibrary or external cover URL
+    coverUrl: { type: String }, // Object URL of a stored cover, or data URL of a lookup preview
     isLoading: { type: Boolean },
     _previewUrl: { type: String, state: true }, // Local preview URL
     _file: { type: Object, state: true }, // Uploaded file
+    _demoMode: { state: true }, // null until the server has answered
+    _refusalShown: { state: true },
   };
 
   constructor() {
@@ -19,6 +23,25 @@ export class CoverUploadBks extends LitElement {
     this.isLoading = false;
     this._previewUrl = null;
     this._file = null;
+    this._demoMode = null;
+    this._refusalShown = false;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._loadDemoMode();
+  }
+
+  // Read on every connection, never cached: the form is rebuilt each time it opens, and
+  // must follow a server restarted in or out of demo mode.
+  async _loadDemoMode() {
+    try {
+      const { enabled } = await getDemoMode();
+      this._demoMode = enabled;
+    } catch {
+      // Without an answer the form is what it is outside demo mode; the server still refuses.
+      this._demoMode = false;
+    }
   }
 
   disconnectedCallback() {
@@ -40,13 +63,21 @@ export class CoverUploadBks extends LitElement {
         label="Change Cover"
         @click=${this._handleUploadClick}
       ></button-bks>
-      <input
-        id="cover-upload"
-        class="cover-input"
-        type="file"
-        accept="image/jpeg,image/jpg,.jpg,.jpeg"
-        @change=${this._handleCoverChange}
-      />
+      ${this._refusalShown
+        ? html`<error-message-bks
+            class="cover-refusal"
+            message="Covers cannot be changed in demo mode."
+          ></error-message-bks>`
+        : ''}
+      ${this._demoMode === false
+        ? html`<input
+            id="cover-upload"
+            class="cover-input"
+            type="file"
+            accept="image/jpeg,image/jpg,.jpg,.jpeg"
+            @change=${this._handleCoverChange}
+          />`
+        : ''}
     `;
   }
 
@@ -92,7 +123,11 @@ export class CoverUploadBks extends LitElement {
   }
 
   _handleUploadClick() {
-    this.shadowRoot.getElementById('cover-upload').click();
+    if (this._demoMode === true) {
+      this._refusalShown = true;
+    } else if (this._demoMode === false) {
+      this.shadowRoot.getElementById('cover-upload').click();
+    }
   }
 
   _handleCoverChange(e) {

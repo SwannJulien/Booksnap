@@ -301,3 +301,28 @@ Voir la [phase 4](implementation/authentication-system/phase-4-gestion-utilisate
   `replaceState` ; ce que fait un clic sur « Borrowings » dans le menu quand la
   page est déjà ouverte — Vaadin Router réutilise alors l'élément et n'appelle
   pas `onBeforeEnter` sur lui (NOTES de FEAT11).
+
+---
+
+## Les sessions survivent au redémarrage du backend en développement
+
+- **Constat** (vérification de bout en bout de feat-12 US-02, 2026-12-16) : un
+  navigateur connecté le reste après l'arrêt et la relance du backend par
+  `./mvnw spring-boot:run`. Il a fallu se déconnecter à la main pour revoir
+  l'écran de connexion de la nouvelle instance.
+- **Cause** : `spring-boot-devtools` est une dépendance `runtime` de
+  `server/pom.xml`. Sous `spring-boot:run`, devtools active
+  `server.servlet.session.persistent=true` : Tomcat sérialise les sessions à
+  l'arrêt dans un `SESSIONS.ser` (`/tmp/<hash>/servlet-sessions/`) et les
+  recharge au démarrage. Dans un jar empaqueté, devtools est absent et les
+  sessions sont bien perdues.
+- **Ce qui est faux aujourd'hui** : le commentaire « Session Configuration » de
+  `application.properties` dit que les sessions « are lost on every restart ».
+- **Pourquoi bientôt** : le développement ne se comporte pas comme la
+  production sur un point de sécurité. Une vérification qui compte sur un
+  redémarrage pour fermer les sessions est trompée, comme celle du mode démo,
+  où l'on bascule le même backend avec et sans `booksnap.demo.enabled`. Et des
+  sessions authentifiées restent écrites en clair dans `/tmp`.
+- **À trancher** : corriger seulement le commentaire, ou poser
+  `server.servlet.session.persistent=false` pour que le développement se
+  comporte comme la production. Faut-il garder devtools, et pour quoi ?

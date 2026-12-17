@@ -18,6 +18,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.SEARCH_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+
 @Slf4j
 @RestController
 @Validated
@@ -56,6 +59,7 @@ public class BorrowingController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Status status,
             @PageableDefault(size = 10, sort = "endDate") Pageable pageable) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return borrowingService.getActiveBorrowings(q, status, pageable);
     }
 

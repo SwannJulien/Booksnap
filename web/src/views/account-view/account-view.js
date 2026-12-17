@@ -2,11 +2,15 @@ import { LitElement, html } from 'lit';
 import { accountView } from './account-view-styles.js';
 import '../../components/button-bks/button-bks.js';
 import { changePassword } from '../../api/auth.js';
+import '../../components/error-message-bks/error-message-bks.js';
 
 // Mirrors PasswordPolicy.MINIMUM_LENGTH on the server. The server is the authority — this
 // copy exists so the form can say the rule before it is broken, and the response is still
 // what decides.
 const MINIMUM_PASSWORD_LENGTH = 12;
+const MAXIMUM_PASSWORD_LENGTH = 64;
+// An existing password may be longer than a new one: up to what the hash keeps.
+const CURRENT_PASSWORD_MAX_LENGTH = 72;
 
 export class AccountView extends LitElement {
   static styles = [accountView];
@@ -46,6 +50,7 @@ export class AccountView extends LitElement {
             type="password"
             name="currentPassword"
             autocomplete="current-password"
+            maxlength="${CURRENT_PASSWORD_MAX_LENGTH}"
             required
           />
 
@@ -56,6 +61,7 @@ export class AccountView extends LitElement {
             name="newPassword"
             autocomplete="new-password"
             minlength="${MINIMUM_PASSWORD_LENGTH}"
+            maxlength="${MAXIMUM_PASSWORD_LENGTH}"
             required
           />
 
@@ -66,6 +72,7 @@ export class AccountView extends LitElement {
             name="confirmPassword"
             autocomplete="new-password"
             minlength="${MINIMUM_PASSWORD_LENGTH}"
+            maxlength="${MAXIMUM_PASSWORD_LENGTH}"
             required
           />
 
@@ -83,9 +90,10 @@ export class AccountView extends LitElement {
 
   _renderFeedback() {
     if (this.errorMessage) {
-      return html`<p class="message error" role="alert">
-        ${this.errorMessage}
-      </p>`;
+      return html`<error-message-bks
+        class="error"
+        .message=${this.errorMessage}
+      ></error-message-bks>`;
     }
 
     if (this.successMessage) {

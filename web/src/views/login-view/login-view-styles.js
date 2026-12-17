@@ -51,9 +51,12 @@ export const loginView = [
       gap: 0.5rem;
     }
 
+    /* In rem, like the book form: the shared 0.6em shrinks with the smaller mobile font
+       and leaves the field thin. */
     .login-form input {
       box-sizing: border-box;
       width: 100%;
+      padding: 1rem;
       background-color: var(--clr-main-dark);
       color: var(--clr-text-light);
     }
@@ -104,9 +107,8 @@ export const loginView = [
       font-size: var(--step--1);
     }
 
-    .message.error {
-      background-color: var(--clr-warning-badge);
-      color: var(--clr-warning);
+    .error {
+      margin: 1.25rem 0 0;
     }
 
     /* Not the error colours: an expired session is a fact to state, not a mistake to
@@ -118,13 +120,74 @@ export const loginView = [
       color: var(--clr-accent);
     }
 
+    .cards {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 1.5rem;
+      width: 100%;
+    }
+
+    .demo-card {
+      order: 1;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 20rem;
+      margin: 0;
+    }
+
+    .demo-card .card-title {
+      font-family: var(--font-title), sans-serif;
+      font-weight: 600;
+      font-size: var(--step-1);
+      margin-bottom: 0.5rem;
+    }
+
+    .demo-card ul {
+      display: grid;
+      gap: 1.75rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .demo-card li {
+      display: grid;
+      gap: 0.5rem;
+      justify-items: start;
+    }
+
+    .demo-role {
+      font-weight: 600;
+    }
+
+    /* button-bks carries a top margin of its own, meant for forms; the grid gap spaces
+       the role and its button here. */
+    .demo-card button-bks {
+      margin-top: 0;
+    }
+
     @media (max-width: 56.25rem) {
       :host {
         padding: 1.5rem 1rem;
       }
 
-      .login-card {
+      .cards {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .demo-card {
+        order: 0;
+      }
+
+      .login-card,
+      .demo-card {
         max-width: none;
+      }
+
+      .demo-card button-bks {
+        justify-self: stretch;
       }
 
       .login-form button-bks {

@@ -26,11 +26,13 @@ export const SESSION_EXPIRED_EVENT = 'booksnap-session-expired';
  */
 export const ACCESS_DENIED_EVENT = 'booksnap-access-denied';
 
-// The three calls whose refusals belong to their own caller, and which must therefore not
+// The calls whose refusals belong to their own caller, and which must therefore not
 // be turned into a session expiry: /auth/me answering 401 is how a visitor who was never
 // signed in is recognised at startup (US-012), a refused sign-in is the message the login
 // form itself shows (US-011), and signing out of a session the server has already dropped
-// is, from the user's side, a sign-out that worked.
+// is, from the user's side, a sign-out that worked. The demo mode is read by the sign-in
+// screen itself, where the only possible 401 — a session marked expired — has already
+// brought the user.
 //
 // Announcing an expiry for any of them would loop: the redirect leads to the sign-in
 // screen, which reads /auth/me again.
@@ -41,7 +43,12 @@ export const ACCESS_DENIED_EVENT = 'booksnap-access-denied';
 // precisely the call whose 401 must not send the visitor to the sign-in screen that reads
 // /auth/me.
 const SELF_REPORTING_PATHS = new Set(
-  [API_ROUTES.ME, API_ROUTES.LOGIN, API_ROUTES.LOGOUT].map(
+  [
+    API_ROUTES.ME,
+    API_ROUTES.LOGIN,
+    API_ROUTES.LOGOUT,
+    API_ROUTES.DEMO_MODE,
+  ].map(
     route =>
       new URL(`${API_BASE_URL}${route}`, window.location.origin).pathname,
   ),

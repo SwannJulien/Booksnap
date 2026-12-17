@@ -1,4 +1,24 @@
 /**
+ * Maps an ISBN lookup result to the format book-form-bks reads. `fromIsbnLookup` is what
+ * gets the book Open Library's cover once it is saved.
+ */
+export function fromIsbnLookup(result) {
+  return {
+    title: result.title || '',
+    authors: (result.authors || []).map(name => ({ name })),
+    publish_date: result.publishDate || '',
+    publishers: result.publisher ? [result.publisher] : [],
+    identifiers: {
+      isbn_10: result.isbn10 ? [result.isbn10] : [],
+      isbn_13: result.isbn13 ? [result.isbn13] : [],
+    },
+    number_of_pages: result.numberOfPages || null,
+    cover: result.coverPreview ? { medium: result.coverPreview } : null,
+    fromIsbnLookup: true,
+  };
+}
+
+/**
  * Maps stored book format (from API/database) to OpenLibrary format (for book-form-bks)
  */
 export function toFormFormat(storedBook) {

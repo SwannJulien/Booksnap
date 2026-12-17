@@ -1,0 +1,19 @@
+meta {
+  name: DemoModeController
+  seq: 13
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  GET /demo-mode   no session
+
+  Outside demo mode (booksnap.demo.enabled=false, the default):
+    { "enabled": false, "accounts": [] }
+
+  In demo mode, the configured demo accounts, passwords included — they are only
+  ever returned when the instance is a demo:
+    { "enabled": true, "accounts": [ { "role": "admin", "email": "...", "password": "..." }, ... ] }
+}

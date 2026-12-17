@@ -3,6 +3,7 @@ package net.booksnap.domain.user.api;
 import net.booksnap.domain.auth.service.AuthenticatedUser;
 import net.booksnap.domain.auth.service.SessionInvalidator;
 import net.booksnap.domain.book.KeyStage;
+import net.booksnap.domain.demo.service.DemoAccountGuard;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.User;
 import net.booksnap.domain.user.api.dto.ChangeRoleRequest;
@@ -12,6 +13,7 @@ import net.booksnap.domain.user.service.RoleChange;
 import net.booksnap.domain.user.service.UserService;
 import net.booksnap.exception.GlobalExceptionHandler;
 import net.booksnap.exception.user.UserNotFoundException;
+import net.booksnap.exception.user.DemoAccountChangeRefusedException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +30,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -49,13 +52,16 @@ class UserControllerRoleTest {
 
     private UserService userService;
     private SessionInvalidator sessionInvalidator;
+    private DemoAccountGuard demoAccountGuard;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
+        demoAccountGuard = mock(DemoAccountGuard.class);
         userService = mock(UserService.class);
         sessionInvalidator = mock(SessionInvalidator.class);
-        UserController controller = new UserController(mock(UserRepository.class), userService, sessionInvalidator);
+        UserController controller = new UserController(mock(UserRepository.class), userService, sessionInvalidator,
+                demoAccountGuard);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
@@ -106,6 +112,19 @@ class UserControllerRoleTest {
         mockMvc.perform(put(URL).contentType("application/json").content(BODY))
                 .andExpect(status().isNotFound());
 
+        verify(sessionInvalidator, never()).invalidateAllOf(any());
+    }
+
+    @Test
+    @DisplayName("a demo account is refused with 423 before the service and before any session is closed")
+    void refusesADemoAccountBeforeAnyWrite() throws Exception {
+        doThrow(new DemoAccountChangeRefusedException()).when(demoAccountGuard).refuseChangesTo(ID);
+
+        mockMvc.perform(put(URL).contentType("application/json").content(BODY))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.message").value("Demo accounts cannot be changed."));
+
+        verify(userService, never()).changeRole(any(), any());
         verify(sessionInvalidator, never()).invalidateAllOf(any());
     }
 

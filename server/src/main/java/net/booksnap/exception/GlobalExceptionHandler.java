@@ -11,11 +11,14 @@ import net.booksnap.exception.book.BookNotFoundException;
 import net.booksnap.exception.borrowing.BorrowingClosedException;
 import net.booksnap.exception.borrowing.BorrowingNotFoundException;
 import net.booksnap.exception.common.BadRequestException;
+import net.booksnap.exception.common.QueryParameterTooLongException;
 import net.booksnap.exception.copy.CopyHasActiveLoanOrHoldException;
 import net.booksnap.exception.copy.CopyNotAvailableException;
 import net.booksnap.exception.copy.CopyNotFoundException;
 import net.booksnap.exception.copy.CopyStatusChangeRefusedException;
+import net.booksnap.exception.cover.CoverChangeRefusedException;
 import net.booksnap.exception.cover.CoverNotFoundException;
+import net.booksnap.exception.cover.InvalidCoverIsbnException;
 import net.booksnap.exception.dewey.DeweyCodeNotFoundException;
 import net.booksnap.exception.dewey.FictionBookHasDeweyCodeException;
 import net.booksnap.exception.hold.BookHasAvailableCopyException;
@@ -24,17 +27,22 @@ import net.booksnap.exception.hold.HoldAlreadyExistsException;
 import net.booksnap.exception.hold.NoCopyLeftException;
 import net.booksnap.exception.library.LibraryNameTakenException;
 import net.booksnap.exception.library.LibraryNotFoundException;
+import net.booksnap.exception.openlibrary.IsbnNotFoundOnOpenLibraryException;
+import net.booksnap.exception.openlibrary.OpenLibraryUnavailableException;
 import net.booksnap.exception.user.AccountDeactivatedException;
 import net.booksnap.exception.user.AccountHasLoansInProgressException;
 import net.booksnap.exception.user.AccountUsedException;
+import net.booksnap.exception.user.DemoAccountChangeRefusedException;
 import net.booksnap.exception.user.EmailTakenException;
 import net.booksnap.exception.user.OwnAccountActionRefusedException;
 import net.booksnap.exception.user.UserNotFoundException;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -98,6 +106,21 @@ public class GlobalExceptionHandler {
                 "Malformed request body",
                 request.getRequestURI());
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        log.info("Method {} not supported on {}", ex.getMethod(), request.getRequestURI());
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.METHOD_NOT_ALLOWED.value(),
+                "Method not allowed",
+                request.getRequestURI());
+        HttpHeaders headers = new HttpHeaders();
+        if (ex.getSupportedHttpMethods() != null) {
+            headers.setAllow(ex.getSupportedHttpMethods());
+        }
+        return new ResponseEntity<>(error, headers, HttpStatus.METHOD_NOT_ALLOWED);
     }
 
     /**
@@ -226,6 +249,51 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
 
+    @ExceptionHandler(InvalidCoverIsbnException.class)
+    public ResponseEntity<ApiError> handleInvalidCoverIsbn(InvalidCoverIsbnException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(QueryParameterTooLongException.class)
+    public ResponseEntity<ApiError> handleQueryParameterTooLong(QueryParameterTooLongException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(IsbnNotFoundOnOpenLibraryException.class)
+    public ResponseEntity<ApiError> handleIsbnNotFoundOnOpenLibrary(IsbnNotFoundOnOpenLibraryException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.NOT_FOUND.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(OpenLibraryUnavailableException.class)
+    public ResponseEntity<ApiError> handleOpenLibraryUnavailable(OpenLibraryUnavailableException ex, HttpServletRequest request) {
+        log.warn("Open Library could not be reached on {}", request.getRequestURI(), ex.getCause());
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_GATEWAY.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_GATEWAY);
+    }
+
     @ExceptionHandler(CopyNotAvailableException.class)
     public ResponseEntity<ApiError> handleCopyNotAvailable(CopyNotAvailableException ex, HttpServletRequest request) {
         ApiError error = new ApiError(
@@ -307,6 +375,31 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    // Neither 403, which the front end replaces with a generic refusal everywhere, nor 409,
+    // which the account modals already read as "email taken" or "a loan was recorded since".
+    @ExceptionHandler(DemoAccountChangeRefusedException.class)
+    public ResponseEntity<ApiError> handleDemoAccountChangeRefused(DemoAccountChangeRefusedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.LOCKED.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.LOCKED);
+    }
+
+    // Same status as the demo account refusal, for the same reasons.
+    @ExceptionHandler(CoverChangeRefusedException.class)
+    public ResponseEntity<ApiError> handleCoverChangeRefused(CoverChangeRefusedException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.LOCKED.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.LOCKED);
     }
 
     @ExceptionHandler(AccountUsedException.class)

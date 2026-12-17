@@ -5,7 +5,7 @@ function docker(...args) {
   return execFileSync('docker', args, { encoding: 'utf8' });
 }
 
-export function queryE2eDb(sql) {
+export function queryE2eDb(sql, database = E2E_DATABASE) {
   const user = docker('exec', POSTGRES_CONTAINER, 'printenv', 'POSTGRES_USER').trim();
   return docker(
     'exec',
@@ -14,7 +14,7 @@ export function queryE2eDb(sql) {
     '-U',
     user,
     '-d',
-    E2E_DATABASE,
+    database,
     '-At',
     '-c',
     sql,

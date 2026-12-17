@@ -40,9 +40,6 @@ export const accountModalBksStyles = [
     .form-error {
       grid-column: 1 / -1;
       margin: 0;
-      padding: 0.75rem;
-      background-color: rgba(239, 68, 68, 0.15);
-      border-radius: var(--border-radius-default);
     }
 
     .house-autocomplete {

@@ -1,7 +1,8 @@
-import { fetchBookByIsbn } from './openLibrary.js';
+import { lookUpIsbn } from './isbnLookup.js';
 import { postBook, updateBook as putBook } from './book.js';
-import { uploadCover } from './cover.js';
+import { importOpenLibraryCover, uploadCover } from './cover.js';
 import { mapBookFormData } from '../utils/formDataMapper.js';
+import { fromIsbnLookup } from '../utils/bookMapper.js';
 
 /**
  * Gets the primary ISBN to use for cover operations
@@ -18,29 +19,29 @@ function getPrimaryIsbn(bookData) {
  */
 export class BookService {
   /**
-   * Fetches book data by ISBN from OpenLibrary
+   * Looks a book up by ISBN, through the server, in the format book-form-bks reads
    * @param {string} isbn - The ISBN to search for
    * @returns {Promise<Object>} The book data
-   * @throws {Error} If book not found or fetch fails
+   * @throws {Error} With `notFound` if Open Library does not know the ISBN
    */
   static async fetchByIsbn(isbn) {
-    const book = await fetchBookByIsbn(isbn);
-    const [firstBook] = Object.values(book);
-    if (!firstBook) {
-      const error = new Error(`No book found for ISBN ${isbn}`);
-      error.notFound = true;
-      throw error;
-    }
-    return firstBook;
+    return fromIsbnLookup(await lookUpIsbn(isbn));
   }
 
   /**
-   * Creates a new book in the system with optional cover upload
+   * Creates a new book, then gives it either the cover file the user picked or, for a
+   * book filled in by an ISBN lookup, Open Library's cover for the ISBN it is saved under
    * @param {Object} formData - The book form data
-   * @param {File|string|null} cover - Cover file or URL (optional)
+   * @param {Object} [options]
+   * @param {File|null} [options.coverFile] - Cover file the user picked
+   * @param {boolean} [options.coverFromOpenLibrary] - Whether to have the server store
+   * Open Library's cover
    * @returns {Promise<Object>} Response with status and body
    */
-  static async createBook(formData, cover = null) {
+  static async createBook(
+    formData,
+    { coverFile = null, coverFromOpenLibrary = false } = {},
+  ) {
     // Get the primary ISBN BEFORE mapping (while isbn field still exists)
     const primaryIsbn = getPrimaryIsbn(formData);
 
@@ -52,19 +53,27 @@ export class BookService {
 
     // Upload cover if book was successfully created
     // Use the same ISBN that will be stored/used for the book
-    if (response.status === 201 && cover) {
+    if (response.status === 201 && coverFile) {
       if (!primaryIsbn) {
         // Covers are keyed by ISBN, so a book without one cannot hold a cover
         response.coverError = 'A book needs an ISBN before it can have a cover';
       } else {
         try {
-          await uploadCover(cover, primaryIsbn);
+          await uploadCover(coverFile, primaryIsbn);
         } catch (err) {
           // A failed upload doesn't undo the book, but it must not pass unnoticed either
           // eslint-disable-next-line no-console
           console.error('Failed to upload cover:', err);
           response.coverError = err.message;
         }
+      }
+    } else if (response.status === 201 && coverFromOpenLibrary && primaryIsbn) {
+      try {
+        await importOpenLibraryCover(primaryIsbn);
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.error('Failed to import the Open Library cover:', err);
+        response.coverError = err.message;
       }
     }
 
@@ -77,7 +86,7 @@ export class BookService {
    * saved with — editing the ISBN and the cover together lands both on the new key.
    * @param {Object} formData - The book form data
    * @param {Object} [options]
-   * @param {File|string|null} [options.cover] - Cover file or URL currently shown
+   * @param {File|null} [options.cover] - Cover file the user picked
    * @param {boolean} [options.coverChanged] - Whether the user picked a new image
    * @returns {Promise<{status: number, isbn: string|null, coverUpdated: boolean, coverError?: string}>}
    */

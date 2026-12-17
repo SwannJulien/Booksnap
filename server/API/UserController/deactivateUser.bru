@@ -19,6 +19,7 @@ docs {
   closed, and its "pending" and "active" holds expire (a copy set aside goes to the next in the queue).
   200 returns the account. 403 when the account is the caller's own ("You cannot deactivate your own account.").
   404 when the id is unknown. 409 "This account has loans in progress." while a loan is "borrowed" or "overdue".
+  423 "Demo accounts cannot be changed." in demo mode, on a demo account.
   An account already deactivated answers 200 and changes nothing.
 }
 

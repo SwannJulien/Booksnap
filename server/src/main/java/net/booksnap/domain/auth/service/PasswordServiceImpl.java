@@ -55,7 +55,7 @@ public class PasswordServiceImpl implements PasswordService {
             throw new NoLocalIdentityException();
         }
 
-        if (!passwordEncoder.matches(currentPassword, currentHash)) {
+        if (!PasswordPolicy.fitsTheHash(currentPassword) || !passwordEncoder.matches(currentPassword, currentHash)) {
             log.info("Password change refused for account {}: current password does not match", userId);
             throw new InvalidCurrentPasswordException();
         }

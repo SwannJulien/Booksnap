@@ -1,0 +1,33 @@
+meta {
+  name: importOpenLibraryCover
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{vipa}}/api/v1/covers/open-library?isbn=9780140328721
+  body: none
+  auth: inherit
+}
+
+headers {
+  X-XSRF-TOKEN: {{csrfToken}}
+}
+
+params:query {
+  isbn: 9780140328721
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  The server fetches Open Library's cover for the ISBN and stores it, replacing any cover
+  already stored for that ISBN.
+
+  201 when a cover was stored; 204 when Open Library does not know the ISBN or has no
+  cover for it; 400 for a malformed or missing ISBN, or an image over
+  `booksnap.cover.max-size-bytes`; 502 when Open Library is unreachable.
+}

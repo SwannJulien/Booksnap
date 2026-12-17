@@ -499,3 +499,19 @@ test('feat-09: closing the modal while the account is being created discards the
   await expect(page.getByText('Account created.')).toBeHidden();
   await expect(page.getByText(temporaryPassword)).toHaveCount(0);
 });
+
+test('feat-12: the account form cuts the house at 255 characters and the emails at 254', async ({
+  page,
+}) => {
+  const longText = 'abcdefghij'.repeat(30);
+  await openNewAccountModal(page);
+  await roleSelect(page).selectOption({ label: 'Student' });
+
+  await field(page, 'House').fill(longText);
+  await field(page, 'Email').fill(longText);
+  await field(page, 'Parent email').fill(longText);
+
+  await expect(field(page, 'House')).toHaveValue(longText.slice(0, 255));
+  await expect(field(page, 'Email')).toHaveValue(longText.slice(0, 254));
+  await expect(field(page, 'Parent email')).toHaveValue(longText.slice(0, 254));
+});

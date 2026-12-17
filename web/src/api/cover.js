@@ -33,28 +33,14 @@ export async function getCover(isbn) {
 }
 
 /**
- * Uploads a cover for an ISBN, from either a File/Blob or an external image URL.
- * @param {Blob|string} coverSource
+ * Uploads a cover the user picked. An Open Library cover never goes through here: the
+ * server fetches it itself (`importOpenLibraryCover`).
+ * @param {Blob} imageBlob
  * @param {string} isbn
  * @returns {Promise<{status: number}>}
  */
-export async function uploadCover(coverSource, isbn) {
-  let imageBlob;
-
-  if (coverSource instanceof Blob) {
-    imageBlob = coverSource;
-  } else if (typeof coverSource === 'string') {
-    // It's an external URL (OpenLibrary), fetch the bytes before uploading them
-    const imageResponse = await fetch(coverSource);
-    if (!imageResponse.ok) {
-      const error = new Error(
-        `Failed to fetch cover image: ${imageResponse.statusText}`,
-      );
-      error.status = imageResponse.status;
-      throw error;
-    }
-    imageBlob = await imageResponse.blob();
-  } else {
+export async function uploadCover(imageBlob, isbn) {
+  if (!(imageBlob instanceof Blob)) {
     throw new Error('Invalid cover source type');
   }
 
@@ -71,6 +57,29 @@ export async function uploadCover(coverSource, isbn) {
 
   if (!response.ok) {
     const error = new Error(`Failed to upload cover: ${response.statusText}`);
+    error.status = response.status;
+    throw error;
+  }
+
+  return { status: response.status };
+}
+
+/**
+ * Has the server store Open Library's cover for an ISBN. Open Library having no cover
+ * for it is not an error (204).
+ * @param {string} isbn
+ * @returns {Promise<{status: number}>}
+ */
+export async function importOpenLibraryCover(isbn) {
+  const response = await apiFetch(
+    `${API_BASE_URL}${API_ROUTES.COVERS}/open-library?isbn=${encodeURIComponent(isbn)}`,
+    { method: 'POST' },
+  );
+
+  if (!response.ok) {
+    const error = new Error(
+      `Failed to import the Open Library cover: ${response.statusText}`,
+    );
     error.status = response.status;
     throw error;
   }

@@ -21,6 +21,21 @@ book itself belongs to none.
 _Avoid_: item, exemplar, "the library's book" (when one copy is meant)
 _In code_: `copy`
 
+### Catalogue
+
+**Cover**:
+The image shown for a book. A cover belongs to an ISBN, not to a book record:
+books that share an ISBN show the same cover.
+_Avoid_: thumbnail, picture, jacket
+_In code_: `cover` (keyed by `isbn`)
+
+**ISBN lookup**:
+Fetching a book's details and its cover from Open Library by its ISBN, to fill
+in the add-book form.
+_Avoid_: search (that is the catalogue search), scan (that is how the ISBN is
+read from the barcode)
+_In code_: `fetchByIsbn`
+
 ### Lending
 
 **Loan**:
@@ -160,3 +175,28 @@ The year of schooling that starts on 1 September and runs to the next
 1 September.
 _Avoid_: academic year, année scolaire (in English text), year (alone)
 
+
+### Demo
+
+**Demo mode**:
+The way a BookSnap instance runs when it is the public demonstration, shared by
+visitors who do not know one another, rather than a school's library.
+_Avoid_: demo profile, sandbox, showcase mode
+_In code_: `booksnap.demo.enabled`
+
+**Demo account**:
+One of the two staff accounts, an administrator and a librarian, whose
+credentials the sign-in screen shows in demo mode. An account a visitor creates
+is not one.
+_Avoid_: test account (the end-to-end accounts are those), guest account, public account
+
+**Demo dataset**:
+The fixtures a development or demo database is filled with, written relative to
+the day they are loaded on, so that they show the same situations whatever that
+day is. The end-to-end fixtures are a different set.
+_Avoid_: seed (that is the end-to-end set), sample data, dev fixtures
+
+**Reset**:
+Emptying a database's business data and loading the demo dataset again, keeping
+the schema and its migration history.
+_Avoid_: reseed, wipe, refresh

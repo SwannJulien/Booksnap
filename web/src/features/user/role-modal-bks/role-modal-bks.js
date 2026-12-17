@@ -1,10 +1,11 @@
 import { LitElement, html, nothing } from 'lit';
 import { roleModalBksStyles } from './role-modal-bks-styles.js';
-import { changeUserRole } from '../../../api/user.js';
+import { changeUserRole, DEMO_ACCOUNT_LOCKED } from '../../../api/user.js';
 import { KEY_STAGES, ROLES } from '../account-options.js';
 import { accountName } from '../account-name.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 const CHANGE_ERROR = 'The role could not be changed.';
 
@@ -112,7 +113,10 @@ export class RoleModalBks extends LitElement {
             </p>`
           : nothing}
         ${this._error
-          ? html`<p class="form-error" role="alert">${this._error}</p>`
+          ? html`<error-message-bks
+              class="form-error"
+              .message=${this._error}
+            ></error-message-bks>`
           : nothing}
 
         <div class="button-container">
@@ -186,8 +190,11 @@ export class RoleModalBks extends LitElement {
         new CustomEvent('role-changed', { bubbles: true, composed: true }),
       );
       if (this._attempt === attempt) this._handleClose();
-    } catch {
-      if (this._attempt === attempt) this._error = CHANGE_ERROR;
+    } catch (error) {
+      if (this._attempt === attempt) {
+        this._error =
+          error.status === DEMO_ACCOUNT_LOCKED ? error.message : CHANGE_ERROR;
+      }
     } finally {
       if (this._attempt === attempt) this._submitting = false;
     }

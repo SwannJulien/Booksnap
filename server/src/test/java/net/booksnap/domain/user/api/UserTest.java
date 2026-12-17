@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,6 +63,9 @@ class UserTest {
     private static final String STAFF_EMAIL = "us03.staff@booksnap.test";
     private static final String ROLE_EMAIL = "us04.account@booksnap.test";
     private static final String OWN_ROLE_MESSAGE = "You cannot change your own role.";
+    private static final String HOUSE_TOO_LONG = "House must be at most 255 characters.";
+    private static final String EMAIL_TOO_LONG = "Email must be at most 254 characters.";
+    private static final String PARENT_EMAIL_TOO_LONG = "Parent email must be at most 254 characters.";
     private static final String STUDENT_RECORD =
             "Clara|Dupont|%s|ks_1|Picasso|us03.parent.original@booksnap.test|female";
 
@@ -596,6 +600,131 @@ class UserTest {
         for (String body : List.of(bodyWith, bodyWithout)) {
             assertThat(body).doesNotContain("passwordHash").doesNotContain(hash).doesNotContain("$2");
         }
+    }
+
+    @Test
+    @DisplayName("feat-12: a house over 255 characters is refused with its message (creation)")
+    void houseOver255IsRefusedOnCreation() throws Exception {
+        String email = validEmail(40);
+
+        create(admin(), """
+                {"role": "user", "firstName": "Clara", "lastName": "Dupont", "email": "%s", "keyStage": "ks_1",
+                 "house": "%s"}
+                """.formatted(email, letters(256)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(HOUSE_TOO_LONG));
+
+        assertThat(countAccounts(email)).isZero();
+    }
+
+    @Test
+    @DisplayName("feat-12: a house over 255 characters is refused with its message (update)")
+    void houseOver255IsRefusedOnUpdate() throws Exception {
+        String id = insertStudent(EDITED_EMAIL);
+        String before = accountRecord(id);
+
+        update(admin(), id, """
+                {"firstName": "Clara", "lastName": "Dupond", "email": "%s", "keyStage": "ks_2", "house": "%s"}
+                """.formatted(EDITED_EMAIL, letters(256)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(HOUSE_TOO_LONG));
+
+        assertThat(accountRecord(id)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("feat-12: an email over 254 characters is refused with its message (creation)")
+    void emailOver254IsRefusedOnCreation() throws Exception {
+        String email = validEmail(255);
+
+        create(admin(), staffBody("librarian", email))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(EMAIL_TOO_LONG));
+
+        assertThat(countAccounts(email)).isZero();
+    }
+
+    @Test
+    @DisplayName("feat-12: an email over 254 characters is refused with its message (update)")
+    void emailOver254IsRefusedOnUpdate() throws Exception {
+        String id = insertStudent(EDITED_EMAIL);
+        String before = accountRecord(id);
+
+        update(admin(), id, studentBody(validEmail(255)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(EMAIL_TOO_LONG));
+
+        assertThat(accountRecord(id)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("feat-12: an email of 254 characters is accepted")
+    void emailOf254IsAccepted() throws Exception {
+        String email = validEmail(254);
+
+        String created = create(admin(), staffBody("librarian", email))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(email))
+                .andReturn().getResponse().getContentAsString();
+        Long id = Long.valueOf(JsonPath.read(created, "$.id").toString());
+
+        assertThat(jdbcTemplate.queryForObject("SELECT email::text FROM users WHERE id = ?", String.class, id))
+                .isEqualTo(email);
+    }
+
+    @Test
+    @DisplayName("feat-12: the length of an account email is counted before its spaces are removed")
+    void emailLengthIsCountedBeforeTrimming() throws Exception {
+        String email = validEmail(254);
+
+        create(admin(), staffBody("librarian", " " + email))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(EMAIL_TOO_LONG));
+
+        assertThat(countAccounts(email)).isZero();
+    }
+
+    @Test
+    @DisplayName("feat-12: a parent email over 254 characters is refused with its message (creation)")
+    void parentEmailOver254IsRefusedOnCreation() throws Exception {
+        String email = validEmail(40);
+
+        create(admin(), """
+                {"role": "user", "firstName": "Clara", "lastName": "Dupont", "email": "%s", "keyStage": "ks_1",
+                 "parentEmail": "%s"}
+                """.formatted(email, validEmail(255)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(PARENT_EMAIL_TOO_LONG));
+    }
+
+    @Test
+    @DisplayName("feat-12: a parent email over 254 characters is refused with its message (update)")
+    void parentEmailOver254IsRefusedOnUpdate() throws Exception {
+        String id = insertStudent(EDITED_EMAIL);
+
+        update(admin(), id, """
+                {"firstName": "Clara", "lastName": "Dupond", "email": "%s", "keyStage": "ks_2", "parentEmail": "%s"}
+                """.formatted(EDITED_EMAIL, validEmail(255)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(PARENT_EMAIL_TOO_LONG));
+    }
+
+    // @Email and the domain pattern refuse a local part over 64 characters and a label over 63.
+    private static String validEmail(int length) {
+        if (length < 66) {
+            return letters(length - "@booksnap.test".length()) + "@booksnap.test";
+        }
+        return letters(64) + "@" + letters(63) + "." + letters(63) + "." + letters(length - 193);
+    }
+
+    private static String letters(int length) {
+        StringBuilder text = new StringBuilder();
+        while (text.length() < length) {
+            for (char c : UUID.randomUUID().toString().replace("-", "").toCharArray()) {
+                text.append(Character.isDigit(c) ? (char) ('g' + (c - '0')) : c);
+            }
+        }
+        return text.substring(0, length);
     }
 
     private ResultActions changeRole(RequestPostProcessor principal, String id, String json) throws Exception {

@@ -29,8 +29,15 @@ settings {
 
 docs {
   Stores the request body as the cover for the given ISBN, in the `cover` table.
+  Only for a file the user picked: an Open Library cover is stored by
+  importOpenLibraryCover, which fetches the image itself.
   Re-posting the same ISBN replaces the stored image.
 
-  Returns 400 if the body is empty, larger than `booksnap.cover.max-size-bytes`
-  (2 MB by default), or sent with a non-image Content-Type.
+  Returns 400 if the ISBN does not have 10 or 13 characters ("ISBN must be 10 or
+  13 characters long."), if the body is empty, larger than
+  `booksnap.cover.max-size-bytes` (2 MB by default), or sent with a non-image
+  Content-Type.
+
+  Returns 423 in demo mode (`booksnap.demo.enabled`), before anything is stored:
+  a demo's covers come from Open Library only.
 }

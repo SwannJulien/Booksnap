@@ -1,9 +1,10 @@
 import { LitElement, html, nothing } from 'lit';
 import { deleteAccountModalBksStyles } from './delete-account-modal-bks-styles.js';
-import { deleteUser } from '../../../api/user.js';
+import { DEMO_ACCOUNT_LOCKED, deleteUser } from '../../../api/user.js';
 import { accountName } from '../account-name.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 const DELETE_ERROR = 'The account could not be deleted.';
 
@@ -51,7 +52,10 @@ export class DeleteAccountModalBks extends LitElement {
           removed for good.
         </p>
         ${this._error
-          ? html`<p class="form-error" role="alert">${this._error}</p>`
+          ? html`<error-message-bks
+              class="form-error"
+              .message=${this._error}
+            ></error-message-bks>`
           : nothing}
         <div class="button-container">
           <button-bks
@@ -92,8 +96,11 @@ export class DeleteAccountModalBks extends LitElement {
         }),
       );
       if (this._attempt === attempt) this._handleClose();
-    } catch {
-      if (this._attempt === attempt) this._error = DELETE_ERROR;
+    } catch (error) {
+      if (this._attempt === attempt) {
+        this._error =
+          error.status === DEMO_ACCOUNT_LOCKED ? error.message : DELETE_ERROR;
+      }
     } finally {
       if (this._attempt === attempt) this._submitting = false;
     }

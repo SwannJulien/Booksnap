@@ -42,4 +42,8 @@ export const coverUploadStyles = css`
     height: 0.1px;
     position: absolute;
   }
+
+  .cover-refusal {
+    margin: 0.75rem 0 0;
+  }
 `;

@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import net.booksnap.domain.auth.service.SessionInvalidator;
 import net.booksnap.domain.auth.service.AuthenticatedUser;
 import net.booksnap.domain.common.dto.PagedResponse;
+import net.booksnap.domain.demo.service.DemoAccountGuard;
 import net.booksnap.domain.user.Role;
 import net.booksnap.domain.user.UserStatusFilter;
 import net.booksnap.domain.user.api.dto.ChangeRoleRequest;
@@ -35,6 +36,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.SEARCH_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+
 @RestController
 @RequestMapping("api/v1/users")
 public class UserController {
@@ -42,12 +46,14 @@ public class UserController {
     private final UserRepository userRepository;
     private final UserService userService;
     private final SessionInvalidator sessionInvalidator;
+    private final DemoAccountGuard demoAccountGuard;
 
     public UserController(UserRepository userRepository, UserService userService,
-                          SessionInvalidator sessionInvalidator) {
+                          SessionInvalidator sessionInvalidator, DemoAccountGuard demoAccountGuard) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.sessionInvalidator = sessionInvalidator;
+        this.demoAccountGuard = demoAccountGuard;
     }
 
     @GetMapping
@@ -56,6 +62,7 @@ public class UserController {
             @RequestParam(required = false) Role role,
             @RequestParam(defaultValue = "active") UserStatusFilter status,
             @PageableDefault(size = 10) Pageable pageable) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return userService.getUsers(q, role, status, pageable);
     }
 
@@ -67,6 +74,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     public UserResponse updateUser(@PathVariable Long id, @RequestBody @Valid UpdateUserRequest request) {
+        demoAccountGuard.refuseChangesTo(id);
         AccountUpdate update = userService.updateUser(id, request);
         // Closed once the service has committed, so a rollback signs nobody out. The caller's own
         // session is not spared: an administrator who changes their own email signs in again.
@@ -79,6 +87,7 @@ public class UserController {
     @PutMapping("/{id}/role")
     public UserResponse changeRole(@PathVariable Long id, @RequestBody @Valid ChangeRoleRequest request,
                                    @AuthenticationPrincipal AuthenticatedUser caller) {
+        demoAccountGuard.refuseChangesTo(id);
         if (caller != null && caller.getId().equals(id)) {
             throw new OwnAccountActionRefusedException("You cannot change your own role.");
         }
@@ -92,6 +101,7 @@ public class UserController {
 
     @PostMapping("/{id}/deactivate")
     public UserResponse deactivate(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser caller) {
+        demoAccountGuard.refuseChangesTo(id);
         if (caller != null && caller.getId().equals(id)) {
             throw new OwnAccountActionRefusedException("You cannot deactivate your own account.");
         }
@@ -110,6 +120,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser caller) {
+        demoAccountGuard.refuseChangesTo(id);
         if (caller != null && caller.getId().equals(id)) {
             throw new OwnAccountActionRefusedException("You cannot delete your own account.");
         }
@@ -135,6 +146,7 @@ public class UserController {
     public List<UserSearchResponse> searchUsers(
             @RequestParam String q,
             @RequestParam(defaultValue = "10") int limit) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return userRepository.searchActiveUsers(q).stream()
                 .map(user -> new UserSearchResponse(
                         user.getId(),

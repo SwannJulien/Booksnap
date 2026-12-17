@@ -5,6 +5,7 @@ import { createCopy } from '../../../api/copy.js';
 import { getLibraries } from '../../../api/library.js';
 import '../../../components/modal-bks/modal-bks.js';
 import '../../../components/button-bks/button-bks.js';
+import '../../../components/error-message-bks/error-message-bks.js';
 
 export class NewCopyModalBks extends LitElement {
   static styles = [sharedStyles, newCopyModalBksStyles];
@@ -62,7 +63,10 @@ export class NewCopyModalBks extends LitElement {
         <div class="new-copy-modal-content">
           <h2>Add a copy</h2>
           ${this._error
-            ? html`<p class="new-copy-error" role="alert">${this._error}</p>`
+            ? html`<error-message-bks
+                class="new-copy-error"
+                .message=${this._error}
+              ></error-message-bks>`
             : ''}
           <form @submit=${this._handleSubmit}>
             <div class="new-copy-form-group">
@@ -95,6 +99,7 @@ export class NewCopyModalBks extends LitElement {
               <input
                 id="new-copy-section"
                 type="text"
+                maxlength="255"
                 required
                 .value=${this._sectionName}
                 @input=${e => {

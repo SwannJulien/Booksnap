@@ -114,6 +114,7 @@ export class UsersView extends LitElement {
         <input
           name="search"
           type="search"
+          maxlength="255"
           aria-label="Search by name or email"
           placeholder="Search by name or email"
           .value=${this._query}

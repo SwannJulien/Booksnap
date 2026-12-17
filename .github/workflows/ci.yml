@@ -55,8 +55,8 @@ jobs:
       - name: Build
         run: ./mvnw -B -q -DskipTests package
 
-      # The tests run against the development fixtures, and the fixtures can only be
-      # loaded into a schema that Flyway builds when the backend starts.
+      # The tests run against the demo dataset, which can only be loaded into a schema
+      # that Flyway builds when the backend starts.
       - name: Build the schema
         run: |
           java -jar target/booksnap-backend-*.jar > backend.log 2>&1 &
@@ -69,12 +69,15 @@ jobs:
           kill "$pid"
           wait "$pid" || true
 
-      - name: Load the development fixtures
+      - name: Load the demo dataset
         env:
           BOOKSNAP_CONTAINER: ${{ job.services.postgres.id }}
-        run: bash scripts/load-dev-fixtures.sh --yes
+        run: bash scripts/reset-dev-db.sh --yes
 
+      # DemoDatasetTest runs the database scripts, which reach the container by its id.
       - name: Test
+        env:
+          BOOKSNAP_CONTAINER: ${{ job.services.postgres.id }}
         run: ./mvnw -B -q test
 
       - name: Upload test reports

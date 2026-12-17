@@ -116,6 +116,31 @@
 					</excludes>
 				</configuration>
 			</plugin>
+			<!-- Mutation testing, run on chosen classes: see .claude/spec/conventions.md.
+			     It runs the back tests, so it needs the database up like they do. -->
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>1.31.0</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>1.2.3</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<!-- MapStruct-generated code: mutants there test the generator, not this project -->
+					<excludedClasses>
+						<param>*MapperImpl</param>
+					</excludedClasses>
+					<timestampedReports>false</timestampedReports>
+					<outputFormats>
+						<param>XML</param>
+						<param>HTML</param>
+					</outputFormats>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
