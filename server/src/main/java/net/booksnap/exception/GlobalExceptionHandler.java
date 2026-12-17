@@ -11,6 +11,7 @@ import net.booksnap.exception.book.BookNotFoundException;
 import net.booksnap.exception.borrowing.BorrowingClosedException;
 import net.booksnap.exception.borrowing.BorrowingNotFoundException;
 import net.booksnap.exception.common.BadRequestException;
+import net.booksnap.exception.common.QueryParameterTooLongException;
 import net.booksnap.exception.copy.CopyHasActiveLoanOrHoldException;
 import net.booksnap.exception.copy.CopyNotAvailableException;
 import net.booksnap.exception.copy.CopyNotFoundException;
@@ -250,6 +251,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCoverIsbnException.class)
     public ResponseEntity<ApiError> handleInvalidCoverIsbn(InvalidCoverIsbnException ex, HttpServletRequest request) {
+        ApiError error = new ApiError(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(QueryParameterTooLongException.class)
+    public ResponseEntity<ApiError> handleQueryParameterTooLong(QueryParameterTooLongException ex, HttpServletRequest request) {
         ApiError error = new ApiError(
                 LocalDateTime.now(),
                 HttpStatus.BAD_REQUEST.value(),

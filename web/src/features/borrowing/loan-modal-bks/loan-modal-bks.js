@@ -173,6 +173,7 @@ export class LoanModalBks extends LitElement {
         <input
           name="student-search"
           type="search"
+          maxlength="255"
           placeholder="Search a student..."
           .value=${this._query}
           @input=${this._handleSearchInput}

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Feature** | Mode démo |
-| **Statut** | draft |
+| **Statut** | approved 17/12/2026 |
 | **Nature** | feature |
 | **Dépend de** | — |
 | **Bloque** | — |
@@ -136,7 +136,15 @@ Un mot de passe actuel faux répond déjà `Current password is incorrect`
   characters. », « Fields must be at most 255 characters. » Les messages du mot
   de passe suivent ceux de `PasswordPolicy` (sans point final), les autres ceux
   d'`AccountFieldRules`.
-- **La longueur se compte sur la valeur reçue**, avant tout `trim()`.
+- **La longueur se compte sur la valeur reçue**, avant tout `trim()` — pour
+  toutes les entrées de cette story, la maison et les emails d'un compte compris,
+  comme les textes d'un livre en US-05. Décision de l'utilisateur, maintenue au
+  plan : `CreateUserRequest` et `UpdateUserRequest` nettoient `email`, `house` et
+  `parentEmail` dans leur constructeur, donc avant leur validation, et la limite
+  doit pourtant juger ce qui a été envoyé. Une valeur de 254 caractères entourée
+  d'espaces est refusée, ce qui ne gêne personne. Rejeté : compter après le
+  `trim()`, comme le prénom et le nom aujourd'hui — ces deux-là ne changent pas
+  dans cette story.
 - **Les formulaires empêchent de dépasser** par `maxlength` : 255 sur la maison
   et les champs de recherche, 254 sur les emails (compte et connexion), 64 sur le
   nouveau mot de passe et sa confirmation, 72 sur le mot de passe de connexion et
@@ -179,6 +187,15 @@ And aucun compte n'est créé ni modifié
 Given un administrateur connecté
 When il crée un compte par l'API avec un email valide de 254 caractères
 Then l'API répond 201 et le compte porte cet email entier
+```
+
+### Scénario : la longueur d'un email de compte se compte avant que ses espaces soient retirés
+
+```gherkin
+Given un administrateur connecté
+When il crée un compte par l'API avec un email valide de 254 caractères précédé d'une espace
+Then l'API répond 400 avec le message « Email must be at most 254 characters. »
+And aucun compte n'est créé
 ```
 
 ### Scénario : un email de parent de plus de 254 caractères est refusé avec son message
@@ -251,7 +268,7 @@ Then la connexion réussit
 ### Scénario : une recherche de plus de 255 caractères est refusée avec son message
 
 ```gherkin
-Given un bibliothécaire connecté
+Given un membre du personnel connecté — l'administrateur pour la recherche des comptes
 When il cherche des livres, des emprunts, des réservations, des comptes ou des genres par l'API avec un texte de 256 caractères
 Then l'API répond 400 avec le message « Search must be at most 255 characters. »
 ```
@@ -310,7 +327,7 @@ And le mot de passe contient les 72 premiers caractères
 ### Scénario : les champs de recherche s'arrêtent à 255 caractères
 
 ```gherkin
-Given un bibliothécaire connecté
+Given un membre du personnel connecté — l'administrateur pour la recherche des comptes
 When il colle un texte de 300 caractères dans la recherche du catalogue, le filtre de genre, la recherche des comptes, celle des emprunts et la recherche d'élève des modales de prêt et de réservation
 Then chacun de ces champs contient les 255 premiers caractères
 ```
@@ -327,14 +344,14 @@ Then la page affiche « Password must be at most 72 bytes long; accented letters
 
 ## Critères d'acceptation
 
-- [ ] Les limites des corps JSON (`house`, `email`, `parentEmail`) sont des annotations de validation sur `CreateUserRequest` et `UpdateUserRequest`, répondues par le `handleValidationExceptions` existant
-- [ ] Le maximum du mot de passe est dans `PasswordPolicy`, et ses refus passent par `PasswordRejectedException`
-- [ ] Les refus de paramètres de requête (`q`, `genres`, `fields`) répondent 400 au format `ApiError` des autres erreurs
-- [ ] Aucune entrée de cette story ne peut plus produire un 500 par sa longueur ; aucune n'atteint `BCryptPasswordEncoder` au-delà de 72 octets
-- [ ] Aucune migration
-- [ ] `maxlength` posé sur chaque champ cité par les scénarios de formulaire
-- [ ] `server/API/AuthController/change-password.bru` cite le nouveau message si elle documente une erreur de validation ; les autres `.bru` n'ont pas à changer
-- [ ] Les critères permanents de `.claude/spec/conventions.md` sont remplis
+- [x] Les refus des corps JSON (`house`, `email`, `parentEmail`) répondent 400 au format des erreurs de validation existantes (`handleValidationExceptions`), message rattaché au champ, comme les autres champs de `CreateUserRequest` et `UpdateUserRequest`
+- [x] Le maximum du mot de passe est dans `PasswordPolicy`, et ses refus passent par `PasswordRejectedException`
+- [x] Les refus de paramètres de requête (`q`, `genres`, `fields`) répondent 400 au format `ApiError` des autres erreurs
+- [x] Aucune entrée de cette story ne peut plus produire un 500 par sa longueur ; aucune n'atteint `BCryptPasswordEncoder` au-delà de 72 octets
+- [x] Aucune migration
+- [x] `maxlength` posé sur chaque champ cité par les scénarios de formulaire
+- [x] `server/API/AuthController/change-password.bru` cite le nouveau message si elle documente une erreur de validation ; les autres `.bru` n'ont pas à changer
+- [x] Les critères permanents de `.claude/spec/conventions.md` sont remplis
 
 ---
 
@@ -373,6 +390,13 @@ leurs tests.
 ---
 
 ## Points de vigilance
+
+- **Une annotation de validation sur `CreateUserRequest` ou `UpdateUserRequest`
+  ne voit que la valeur nettoyée** — leur constructeur (`trim`, `blankToNull`
+  d'`AccountFieldRules`) s'exécute avant la validation. Un `@Size` posé tel quel
+  sur `email`, `house` ou `parentEmail` compterait après le `trim()` et
+  laisserait passer le scénario des espaces. Ne pas toucher au `trim()` du
+  prénom et du nom pour autant.
 
 - **bcrypt compte en octets, `maxlength` et `@Size` en caractères** — 64
   caractères ne garantissent pas 72 octets ; le contrôle des octets est

@@ -51,6 +51,7 @@ export class SearchBarBks extends LitElement {
           <input
             name="search"
             type="search"
+            maxlength="255"
             placeholder="Search by title, author, or ISBN..."
             .value=${this.query}
             @input=${this._handleInput}
@@ -61,6 +62,7 @@ export class SearchBarBks extends LitElement {
             <input
               name="genre"
               type="text"
+              maxlength="255"
               placeholder="Search genre..."
               .value=${this._genreQuery}
               @input=${this._handleGenreInput}

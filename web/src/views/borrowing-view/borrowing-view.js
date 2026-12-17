@@ -244,6 +244,7 @@ export class BorrowingView extends LitElement {
         <input
           name="search"
           type="search"
+          maxlength="255"
           placeholder="Search by name, email, or user ID..."
           .value=${this._query}
           @input=${this._handleSearchInput}

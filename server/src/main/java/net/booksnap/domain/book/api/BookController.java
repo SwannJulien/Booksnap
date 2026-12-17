@@ -25,6 +25,12 @@ import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.FIELDS_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.GENRE_FILTERS_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.SEARCH_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireEachAtMostMaxLength;
+
 @RestController
 @Validated
 @RequestMapping("api/v1/books")
@@ -52,6 +58,8 @@ public class BookController {
             @RequestParam(required = false) KeyStage keyStage,
             @PageableDefault(size = 10) Pageable pageable,
             Authentication authentication) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
+        requireEachAtMostMaxLength(genres, GENRE_FILTERS_TOO_LONG);
         BookSearchFilter filter = new BookSearchFilter(q, genres, copyStatus, keyStage);
         return bookService.searchBooks(filter, pageable, CatalogVisibility.of(authentication));
     }
@@ -60,6 +68,7 @@ public class BookController {
     public Object getBook(@PathVariable Long bookId,
                           @RequestParam(required = false) String fields,
                           Authentication authentication) {
+        requireAtMostMaxLength(fields, FIELDS_TOO_LONG);
         CatalogVisibility visibility = CatalogVisibility.of(authentication);
         if (fields == null || fields.trim().isEmpty()) {
             return bookService.findBookById(bookId, visibility);

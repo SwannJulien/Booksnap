@@ -98,7 +98,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public CreatedUserResponse createUser(CreateUserRequest request) {
-        if (userRepository.existsByEmail(request.email())) {
+        if (userRepository.existsByEmail(request.getEmail())) {
             throw new EmailTakenException();
         }
 
@@ -122,18 +122,18 @@ public class UserServiceImpl implements UserService {
         if (user.getRole() == Role.user && request.keyStage() == null) {
             throw new BadRequestException("Key stage is required for a student.");
         }
-        if (userRepository.existsByEmailAndIdNot(request.email(), id)) {
+        if (userRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
             throw new EmailTakenException();
         }
 
-        boolean emailChanged = !user.getEmail().equals(request.email());
+        boolean emailChanged = !user.getEmail().equals(request.getEmail());
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setEmail(request.email());
+        user.setEmail(request.getEmail());
         if (user.getRole() == Role.user) {
             user.setKeyStage(request.keyStage());
-            user.setHouse(request.house());
-            user.setParentEmail(request.parentEmail());
+            user.setHouse(request.getHouse());
+            user.setParentEmail(request.getParentEmail());
             user.setSex(request.sex() == null ? null : request.sex().name());
         }
         User saved = saveCatchingEmailTaken(user);
@@ -256,11 +256,11 @@ public class UserServiceImpl implements UserService {
         user.setRole(request.role());
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
-        user.setEmail(request.email());
+        user.setEmail(request.getEmail());
         if (request.role() == Role.user) {
             user.setKeyStage(request.keyStage());
-            user.setHouse(request.house());
-            user.setParentEmail(request.parentEmail());
+            user.setHouse(request.getHouse());
+            user.setParentEmail(request.getParentEmail());
             user.setSex(request.sex() == null ? null : request.sex().name());
         }
         return user;

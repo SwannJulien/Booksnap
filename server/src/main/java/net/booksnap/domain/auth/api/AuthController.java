@@ -9,12 +9,15 @@ import net.booksnap.domain.auth.api.dto.AuthenticatedUserResponse;
 import net.booksnap.domain.auth.api.dto.ChangePasswordRequest;
 import net.booksnap.domain.auth.api.dto.LoginRequest;
 import net.booksnap.domain.auth.service.AuthenticatedUser;
+import net.booksnap.domain.auth.service.PasswordPolicy;
 import net.booksnap.domain.auth.service.PasswordService;
 import net.booksnap.domain.auth.service.SessionInvalidator;
 import net.booksnap.domain.demo.service.DemoAccountGuard;
+import net.booksnap.domain.user.api.dto.AccountFieldRules;
 import net.booksnap.domain.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -66,6 +69,13 @@ public class AuthController {
     public AuthenticatedUserResponse login(@RequestBody @Valid LoginRequest loginRequest,
                                            HttpServletRequest request,
                                            HttpServletResponse response) {
+        // Checked before the encoder, which throws on a password over 72 bytes, and with the
+        // threshold of the hash rather than of a new password: an existing password may be longer.
+        if (loginRequest.email().length() > AccountFieldRules.EMAIL_MAX_LENGTH
+                || !PasswordPolicy.fitsTheHash(loginRequest.password())) {
+            throw new BadCredentialsException("Bad credentials");
+        }
+
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.password()));
 

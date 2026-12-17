@@ -99,6 +99,7 @@ export class LoginView extends LitElement {
               type="email"
               name="email"
               autocomplete="username"
+              maxlength="254"
               required
             />
 
@@ -109,6 +110,7 @@ export class LoginView extends LitElement {
                 type=${this._passwordVisible ? 'text' : 'password'}
                 name="password"
                 autocomplete="current-password"
+                maxlength="72"
                 required
               />
               <button

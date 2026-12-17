@@ -36,6 +36,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.SEARCH_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+
 @RestController
 @RequestMapping("api/v1/users")
 public class UserController {
@@ -59,6 +62,7 @@ public class UserController {
             @RequestParam(required = false) Role role,
             @RequestParam(defaultValue = "active") UserStatusFilter status,
             @PageableDefault(size = 10) Pageable pageable) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return userService.getUsers(q, role, status, pageable);
     }
 
@@ -142,6 +146,7 @@ public class UserController {
     public List<UserSearchResponse> searchUsers(
             @RequestParam String q,
             @RequestParam(defaultValue = "10") int limit) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return userRepository.searchActiveUsers(q).stream()
                 .map(user -> new UserSearchResponse(
                         user.getId(),

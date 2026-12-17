@@ -8,6 +8,9 @@ import '../../components/error-message-bks/error-message-bks.js';
 // copy exists so the form can say the rule before it is broken, and the response is still
 // what decides.
 const MINIMUM_PASSWORD_LENGTH = 12;
+const MAXIMUM_PASSWORD_LENGTH = 64;
+// An existing password may be longer than a new one: up to what the hash keeps.
+const CURRENT_PASSWORD_MAX_LENGTH = 72;
 
 export class AccountView extends LitElement {
   static styles = [accountView];
@@ -47,6 +50,7 @@ export class AccountView extends LitElement {
             type="password"
             name="currentPassword"
             autocomplete="current-password"
+            maxlength="${CURRENT_PASSWORD_MAX_LENGTH}"
             required
           />
 
@@ -57,6 +61,7 @@ export class AccountView extends LitElement {
             name="newPassword"
             autocomplete="new-password"
             minlength="${MINIMUM_PASSWORD_LENGTH}"
+            maxlength="${MAXIMUM_PASSWORD_LENGTH}"
             required
           />
 
@@ -67,6 +72,7 @@ export class AccountView extends LitElement {
             name="confirmPassword"
             autocomplete="new-password"
             minlength="${MINIMUM_PASSWORD_LENGTH}"
+            maxlength="${MAXIMUM_PASSWORD_LENGTH}"
             required
           />
 

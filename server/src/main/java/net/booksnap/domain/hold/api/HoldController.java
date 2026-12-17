@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.SEARCH_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+
 @Slf4j
 @RestController
 @Validated
@@ -44,6 +47,7 @@ public class HoldController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Status status,
             @PageableDefault(size = 10, sort = "createdDate") Pageable pageable) {
+        requireAtMostMaxLength(q, SEARCH_TOO_LONG);
         return holdService.getHolds(q, status, pageable);
     }
 }

@@ -18,6 +18,8 @@ const CREATE_ERROR = 'The account could not be created.';
 const SAVE_ERROR = 'The account could not be saved.';
 
 const NAME_MAX_LENGTH = 255;
+const EMAIL_MAX_LENGTH = 254;
+const HOUSE_MAX_LENGTH = 255;
 
 // The intersection of the `email` domain of the database and the server's @Email: dots
 // only between non-empty parts of the local part, which the domain alone would let through.
@@ -138,7 +140,7 @@ export class AccountModalBks extends LitElement {
           'text',
           NAME_MAX_LENGTH,
         )}
-        ${this._textField('email', 'Email', 'email', 'email')}
+        ${this._textField('email', 'Email', 'email', 'email', EMAIL_MAX_LENGTH)}
         ${this._isStudent ? this._studentFieldsTpl : nothing}
         ${this._formError
           ? html`<error-message-bks
@@ -198,7 +200,13 @@ export class AccountModalBks extends LitElement {
       </select>
       ${AccountModalBks._errorTpl('account-key-stage', this._errors.keyStage)}
       ${this._houseTpl()}
-      ${this._textField('parentEmail', 'Parent email', 'parent-email', 'email')}
+      ${this._textField(
+        'parentEmail',
+        'Parent email',
+        'parent-email',
+        'email',
+        EMAIL_MAX_LENGTH,
+      )}
 
       <label for="account-sex">Sex</label>
       <select
@@ -258,6 +266,7 @@ export class AccountModalBks extends LitElement {
           aria-expanded=${expanded ? 'true' : 'false'}
           aria-autocomplete="list"
           autocomplete="off"
+          maxlength=${HOUSE_MAX_LENGTH}
           .value=${this._form.house}
           @input=${this._handleHouseInput}
         />

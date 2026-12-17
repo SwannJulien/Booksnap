@@ -24,6 +24,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import static net.booksnap.domain.common.api.QueryParameterRules.FIELDS_TOO_LONG;
+import static net.booksnap.domain.common.api.QueryParameterRules.requireAtMostMaxLength;
+
 @Slf4j
 @RestController
 @Validated
@@ -47,6 +50,7 @@ public class CopyController {
     @GetMapping("/{copyId}")
     public Object getCopy(@PathVariable Long copyId, 
                          @RequestParam(required = false) String fields) {
+        requireAtMostMaxLength(fields, FIELDS_TOO_LONG);
         return copyService.findCopyById(copyId, fields);
     }
 

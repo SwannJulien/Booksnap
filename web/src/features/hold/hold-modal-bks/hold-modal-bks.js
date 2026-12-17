@@ -89,6 +89,7 @@ export class HoldModalBks extends LitElement {
         <input
           name="student-search"
           type="search"
+          maxlength="255"
           placeholder="Search a student by name, surname or email..."
           .value=${this._query}
           @input=${this._handleSearchInput}

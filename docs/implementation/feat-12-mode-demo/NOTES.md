@@ -139,3 +139,23 @@
 - **`BadRequestException` préfixe tout message de « Bad request: » (dans son constructeur) : un refus qui doit afficher un message exact ne passe pas par elle** — d'où `InvalidCoverIsbnException` et son handler pour l'ISBN de couverture
   `server/src/main/java/net/booksnap/exception/common/BadRequestException.java` (`super("Bad request: " + message)`).
   Found: build US-05, 2026-12-17. Affects: toute story qui fixe le texte exact d'un 400 levé dans un service (US-07 : refus d'une recherche ou d'un paramètre trop long).
+
+- **`CreateUserRequest` et `UpdateUserRequest` coupent `firstName`, `lastName`, `email`, `house` et `parentEmail` dans leur constructeur compact, que Jackson appelle avant la validation : une annotation de longueur sur ces champs juge la valeur après `trim`, jamais la valeur reçue**
+  `server/src/main/java/net/booksnap/domain/user/api/dto/CreateUserRequest.java`, `UpdateUserRequest.java` (constructeurs compacts, `AccountFieldRules.trim` / `blankToNull`).
+  Found: plan US-07, 2026-12-17. Affects: toute règle qui veut compter un texte de compte « tel que reçu ».
+
+- **Une `IllegalArgumentException` qui sort d'une bibliothèque arrive à `handleIllegalArgumentException` : 400 avec son message brut, pas 500** — ainsi bcrypt au-delà de 72 octets répondait « password cannot be more than 72 bytes », à la connexion (via `ProviderManager`, qui ne l'enveloppe pas) comme au changement de mot de passe
+  `server/src/main/java/net/booksnap/exception/GlobalExceptionHandler.java` (`handleIllegalArgumentException`, `ex.getMessage()`) ; essai direct de `BCryptPasswordEncoder.matches` / `encode` (spring-security-crypto 6.4.4) sur 73 octets.
+  Found: plan US-07, 2026-12-17. Affects: tout appel de bibliothèque qui valide ses arguments par `IllegalArgumentException` — son message part au client tel quel.
+
+- **`@Email` (Hibernate Validator) refuse une partie locale de plus de 64 caractères et une étiquette de domaine de plus de 63 (`EMAIL_DOMAIN_PATTERN` aussi)** — un email « valide » de 250 caractères et plus se construit `<64>@<63>.<63>.<…>`
+  `server/src/main/java/net/booksnap/domain/user/api/dto/AccountFieldRules.java` (`EMAIL_DOMAIN_PATTERN`), `CreateUserRequest` (`@Email`).
+  Found: plan US-07, 2026-12-17. Affects: tout test qui envoie un email long et compare `$.message` exactement — sinon « Enter a valid email address. » s'y joint.
+
+- **`GET /api/v1/users` et la page Users sont réservés à l'administrateur ; seul `GET /api/v1/users/search` (recherche d'élève des modales) est ouvert au bibliothécaire**
+  `server/src/main/java/net/booksnap/config/SecurityConfig.java` (`/api/v1/users/search` `hasAnyRole(LIBRARIAN, ADMIN)`, `/api/v1/users` `hasRole(ADMIN)`), `web/src/booksnap-app.js` (`/users`, `adminOnly: true`).
+  Found: plan US-07, 2026-12-17. Affects: tout scénario ou test « en bibliothécaire » qui passe par la liste des comptes.
+
+- **Hibernate Validator valide une méthode `getX()` d'un record comme la propriété `x` (même chemin que le composant `x`), mais jamais un accesseur de record `x()`, même redéfini** — c'est ce qui permet de juger un même champ sur deux valeurs : la valeur reçue par les contraintes du composant, une valeur dérivée par celles du getter ; Jackson désérialise toujours par le constructeur canonique
+  Essai jetable sur le classpath de `server/` (Hibernate Validator 8.0.2, Jackson de Spring Boot 3.4.4), 2026-12-17 ; appliqué par US-07 à `CreateUserRequest` / `UpdateUserRequest` (`getEmail`, `getParentEmail`).
+  Found: plan US-07, 2026-12-17. Affects: toute requête qui veut compter la longueur reçue d'un champ qu'elle nettoie, et tout lecteur de ces requêtes — `request.email()` y est la valeur brute, `getEmail()` la valeur à enregistrer.

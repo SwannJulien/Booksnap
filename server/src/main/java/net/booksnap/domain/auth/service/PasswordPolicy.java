@@ -3,6 +3,7 @@ package net.booksnap.domain.auth.service;
 import net.booksnap.exception.auth.PasswordRejectedException;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 /**
@@ -29,6 +30,15 @@ public class PasswordPolicy {
      */
     public static final int MINIMUM_LENGTH = 12;
 
+    public static final int MAXIMUM_LENGTH = 64;
+
+    // bcrypt ignores, or with Spring Security refuses, anything past 72 bytes.
+    public static final int MAXIMUM_BYTES = 72;
+
+    public static boolean fitsTheHash(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length <= MAXIMUM_BYTES;
+    }
+
     /**
      * Describes the rule this password fails, in terms usable as an error message.
      *
@@ -37,6 +47,13 @@ public class PasswordPolicy {
     public Optional<String> violation(String password) {
         if (password == null || password.length() < MINIMUM_LENGTH) {
             return Optional.of("Password must be at least " + MINIMUM_LENGTH + " characters long");
+        }
+        if (password.length() > MAXIMUM_LENGTH) {
+            return Optional.of("Password must be at most " + MAXIMUM_LENGTH + " characters long");
+        }
+        if (!fitsTheHash(password)) {
+            return Optional.of("Password must be at most " + MAXIMUM_BYTES
+                    + " bytes long; accented letters count as two");
         }
 
         return Optional.empty();
