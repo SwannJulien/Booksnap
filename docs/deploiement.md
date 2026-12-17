@@ -4,6 +4,8 @@ La démo tourne sur une instance Lightsail (Paris, Ubuntu 24.04, 2 Go de RAM + 2
 de swap, Docker), à l'adresse `https://booksnap.swannjn.fr`. Le sous-domaine est un
 enregistrement `A` vers l'IP statique, dans la zone DNS de `swannjn.fr` chez
 Scaleway. Le firewall Lightsail n'ouvre que 80, 443 et 22 (depuis une seule IP).
+L'instance est aussi dans le tailnet Tailscale (`tag:booksnap`) : c'est par là que
+passent le déploiement continu et, au besoin, le SSH.
 
 ## Ce qui tourne
 
@@ -49,19 +51,76 @@ Caddy demande le certificat à son premier démarrage. Si le DNS ne pointait pas
 encore vers l'instance, `docker compose logs caddy` le dit ; `docker compose restart
 caddy` relance la demande.
 
-## Réinitialiser la démo
+## Réinitialisation horaire
 
-Même commande que ci-dessus : `reset-dev-db.sh --yes` recharge le jeu de démo, daté
-du jour, et le redémarrage du backend ferme toutes les sessions (ADR 0014).
+`deploy/reset-demo.sh` recharge le jeu de démo, daté du jour, puis redémarre le
+backend, ce qui ferme toutes les sessions (ADR 0014). La démo est indisponible
+pendant le redémarrage, une trentaine de secondes. Il tourne chaque heure depuis la
+crontab de `ubuntu` (`crontab -e`) :
 
-## Mettre à jour à la main
-
-```bash
-cd ~/booksnap && git pull
-docker compose up -d --build
+```
+0 * * * * /home/ubuntu/booksnap/deploy/reset-demo.sh 2>&1 | logger -t booksnap-reset
 ```
 
-Les migrations Flyway s'appliquent au démarrage du backend.
+Ses passages se lisent avec `journalctl -t booksnap-reset`.
+
+## Déploiement continu
+
+`.github/workflows/deploy.yml` part quand la CI passe sur un push sur `main` (ou à la
+main, depuis l'onglet Actions, sur `main`) :
+
+1. Il construit les deux images et les pousse sur GHCR, étiquetées avec le SHA du
+   commit et `latest`.
+2. Il rejoint le tailnet avec une clé éphémère (`tag:ci`) et se connecte en SSH à
+   l'instance avec la clé de déploiement. Dans `~/.ssh/authorized_keys`, cette clé a
+   pour commande forcée `deploy/deploy.sh` : elle ne peut rien faire d'autre que
+   déployer un SHA.
+3. `deploy.sh` met le dépôt de l'instance sur ce commit, écrit le SHA dans
+   `IMAGE_TAG` (`.env`), tire les images et relance la pile en attendant que tout
+   soit `healthy`. Sinon il affiche les logs du backend et le workflow échoue.
+4. Le workflow vérifie enfin que le site et `/api/v1/demo-mode` répondent.
+
+`deploy.sh` et `reset-demo.sh` prennent le même verrou : ils ne se chevauchent pas.
+
+### Ce qu'il faut côté GitHub
+
+Environnement `demo` (Settings → Environments), limité à la branche `main` :
+
+| Nom | Type | Contenu |
+|---|---|---|
+| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | secrets | client OAuth Tailscale, scope *Auth Keys* en écriture, tag `tag:ci` |
+| `DEPLOY_SSH_KEY` | secret | clé privée de déploiement |
+| `DEPLOY_KNOWN_HOSTS` | secret | `ssh-keyscan` de l'IP Tailscale de l'instance |
+| `DEPLOY_HOST` | variable | IP Tailscale de l'instance (`100.x.y.z`) |
+
+Les paquets `booksnap-backend` et `booksnap-frontend` sont publics sur GHCR :
+l'instance les tire sans identifiants.
+
+### Politique Tailscale
+
+`tag:ci` n'atteint que le port 22 de l'instance, et l'instance n'atteint rien :
+
+```json
+"tagOwners": {
+  "tag:ci":       ["autogroup:admin"],
+  "tag:booksnap": ["autogroup:admin"]
+},
+"grants": [
+  { "src": ["autogroup:member"], "dst": ["*"],            "ip": ["*"] },
+  { "src": ["tag:ci"],           "dst": ["tag:booksnap"], "ip": ["tcp:22"] }
+]
+```
+
+## Revenir en arrière
+
+Relancer `deploy.sh` sur l'instance avec le SHA d'un commit précédent de `main` :
+
+```bash
+~/booksnap/deploy/deploy.sh <sha>
+```
+
+Les migrations Flyway ne se défont pas : revenir avant une migration demande une
+base reconstruite.
 
 ## Diagnostiquer
 
