@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { searchIcon } from '../../icon-urls.js';
 import { sharedStyles } from '../../shared-styles.js';
 
 export const borrowingView = [
@@ -129,7 +130,7 @@ export const borrowingView = [
     input[name='search'] {
       background-color: var(--clr-main-dark);
       color: var(--clr-text-light);
-      background-image: url('../../../assets/search.svg');
+      background-image: ${searchIcon};
       background-repeat: no-repeat;
       background-position: left 10px center;
       background-size: 26px;

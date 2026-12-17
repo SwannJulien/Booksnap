@@ -1,4 +1,5 @@
 import { css } from 'lit';
+import { arrowDownIcon } from './icon-urls.js';
 
 export const sharedStyles = css`
   h1,
@@ -45,7 +46,7 @@ export const sharedStyles = css`
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    background-image: url('../../../assets/arrow_down.svg');
+    background-image: ${arrowDownIcon};
     background-repeat: no-repeat;
     background-position: right 6px center;
     background-size: 26px;
