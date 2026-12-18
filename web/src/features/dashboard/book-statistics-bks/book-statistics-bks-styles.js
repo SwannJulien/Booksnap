@@ -4,9 +4,7 @@ import { sectionTitleStyles } from '../section-title-styles.js';
 export const bookStatisticsBksStyles = [
   css`
     :host {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-      gap: 1.5rem;
+      display: contents;
     }
 
     section {
@@ -17,11 +15,6 @@ export const bookStatisticsBksStyles = [
 
     p {
       margin: 0;
-    }
-
-    .not-borrowed {
-      margin-bottom: 1rem;
-      color: #fbbf24;
     }
 
     ol {
@@ -53,12 +46,6 @@ export const bookStatisticsBksStyles = [
     .book-title {
       display: block;
       font-weight: 600;
-    }
-
-    .last-borrowed {
-      display: block;
-      color: var(--clr-text-soft);
-      font-size: var(--step--1);
     }
 
     .bar {

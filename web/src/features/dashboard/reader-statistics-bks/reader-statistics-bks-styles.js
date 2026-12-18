@@ -4,9 +4,7 @@ import { sectionTitleStyles } from '../section-title-styles.js';
 export const readerStatisticsBksStyles = [
   css`
     :host {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
-      gap: 1.5rem;
+      display: contents;
     }
 
     section {

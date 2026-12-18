@@ -11,11 +11,6 @@ export const sectionTitleStyles = css`
     --tone-tint: rgba(52, 211, 153, 0.15);
   }
 
-  .tone-least {
-    --tone: var(--clr-ready);
-    --tone-tint: rgba(245, 158, 11, 0.15);
-  }
-
   .tone-readers {
     --tone: var(--clr-info);
     --tone-tint: rgba(125, 179, 250, 0.15);

@@ -126,7 +126,7 @@ class HomeView extends LitElement {
         })}
       </div>
       <div class="period-filter">
-        <h2>Most and least borrowed books</h2>
+        <h2>Statistics</h2>
         <div class="period-options" role="group" aria-label="Period">
           ${STATISTICS_PERIODS.map(
             period => html`
@@ -141,16 +141,16 @@ class HomeView extends LitElement {
           )}
         </div>
       </div>
-      ${this._bookStatisticsTask.render({
-        pending: () => html`<spinner-bks></spinner-bks>`,
-        complete: statistics =>
-          html`<book-statistics-bks
-            .statistics=${statistics}
-            .period=${this._period}
-          ></book-statistics-bks>`,
-        error: () => STATISTICS_LOAD_ERROR,
-      })}
-      <div class="reader-statistics">
+      <div class="statistics">
+        ${this._bookStatisticsTask.render({
+          pending: () => html`<spinner-bks></spinner-bks>`,
+          complete: statistics =>
+            html`<book-statistics-bks
+              .statistics=${statistics}
+              .period=${this._period}
+            ></book-statistics-bks>`,
+          error: () => STATISTICS_LOAD_ERROR,
+        })}
         ${this._readerStatisticsTask.render({
           pending: () => html`<spinner-bks></spinner-bks>`,
           complete: statistics =>

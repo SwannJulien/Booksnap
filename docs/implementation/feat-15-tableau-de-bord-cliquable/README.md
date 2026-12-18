@@ -27,6 +27,7 @@ téléphone.
 | # | Title | Kind | Scope | Depends on |
 |---|---|---|---|---|
 | [US-01](US-01-cartes-cliquables/US-01-cartes-cliquables-spec.md) | Chaque carte du tableau de bord ouvre la liste qu'elle compte | feature | front | — |
+| [US-02](US-02-sans-moins-empruntes/US-02-sans-moins-empruntes-spec.md) | Le tableau de bord ne montre plus les livres les moins empruntés | feature | back + front | — |
 
 ---
 
