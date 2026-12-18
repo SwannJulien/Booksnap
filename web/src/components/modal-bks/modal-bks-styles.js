@@ -26,7 +26,7 @@ export const modalBksStyles = css`
     display: flex;
     flex-direction: column;
     padding: 1.5rem;
-    min-width: 20rem;
+    min-width: min(20rem, calc(90vw - 3rem));
     max-width: 90vw;
     max-height: 90vh;
     border-radius: var(--border-radius-default);
