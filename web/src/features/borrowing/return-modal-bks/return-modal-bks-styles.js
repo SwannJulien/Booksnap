@@ -4,7 +4,7 @@ export const returnModalBksStyles = css`
   .return-modal-content {
     display: flex;
     flex-direction: column;
-    min-width: 24rem;
+    min-width: min(24rem, 100%);
     text-align: center;
   }
 

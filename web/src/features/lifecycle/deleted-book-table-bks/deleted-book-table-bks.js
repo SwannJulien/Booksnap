@@ -38,11 +38,15 @@ export class DeletedBookTableBks extends LitElement {
           ${this.rows.map(
             book => html`
               <tr>
-                <td>${book.title}</td>
-                <td>${formatDateTime(book.deletedAt)}</td>
-                <td>${book.deletedBy ?? ''}</td>
-                <td>${book.copiesDeletedWithBook}</td>
-                <td>
+                <td class="title">${book.title}</td>
+                <td data-label="Deleted on">
+                  ${formatDateTime(book.deletedAt)}
+                </td>
+                <td data-label="Deleted by">${book.deletedBy ?? ''}</td>
+                <td data-label="Copies deleted with it">
+                  ${book.copiesDeletedWithBook}
+                </td>
+                <td class="history">
                   <button-bks
                     label="History"
                     variant="secondary"

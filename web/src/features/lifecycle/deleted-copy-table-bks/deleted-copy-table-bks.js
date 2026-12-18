@@ -38,11 +38,13 @@ export class DeletedCopyTableBks extends LitElement {
           ${this.rows.map(
             copy => html`
               <tr>
-                <td>${copy.identificationCode}</td>
-                <td>${copy.bookTitle}</td>
-                <td>${formatDateTime(copy.deletedAt)}</td>
-                <td>${copy.deletedBy ?? ''}</td>
-                <td>
+                <td data-label="Code">${copy.identificationCode}</td>
+                <td class="title">${copy.bookTitle}</td>
+                <td data-label="Deleted on">
+                  ${formatDateTime(copy.deletedAt)}
+                </td>
+                <td data-label="Deleted by">${copy.deletedBy ?? ''}</td>
+                <td class="history">
                   <button-bks
                     label="History"
                     variant="secondary"

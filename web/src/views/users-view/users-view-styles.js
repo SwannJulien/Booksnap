@@ -172,4 +172,65 @@ export const usersView = css`
     margin: 2rem 0;
     color: var(--clr-text-muted);
   }
+
+  @media (max-width: 56.25rem) {
+    table,
+    tbody {
+      display: block;
+    }
+
+    table {
+      margin: 1.5rem 0;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'name name actions'
+        'email email email'
+        'role status .';
+      align-items: center;
+      gap: 0.4rem 0.75rem;
+      margin-bottom: 0.75rem;
+      padding: 1rem;
+      background-color: var(--clr-card-gray);
+      border-radius: var(--border-radius-default);
+    }
+
+    tbody tr td {
+      padding: 0;
+      border: none;
+      border-radius: 0;
+      background: none;
+    }
+
+    .name {
+      grid-area: name;
+      font-weight: 600;
+    }
+
+    .email {
+      grid-area: email;
+      color: var(--clr-text-muted);
+      font-size: var(--step--1);
+    }
+
+    .role {
+      grid-area: role;
+      font-size: var(--step--1);
+    }
+
+    .status {
+      grid-area: status;
+    }
+
+    .actions {
+      grid-area: actions;
+    }
+  }
 `;
