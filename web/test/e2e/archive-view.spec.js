@@ -35,7 +35,8 @@ const HISTORY_COLUMNS = ['Date', 'Event', 'Copy', 'By'];
 const HISTORY_FAILURE = 'Could not load the history.';
 
 const userName = page => page.locator('nav span.user-name');
-const archiveEntry = page => page.locator('nav li:has(> a[href="/borrowings"]) + li > a');
+const archiveEntry = page =>
+  page.locator('nav ul:has(a[href="/borrowings"]) + ul > li:first-child > a');
 const deletedBooks = page => page.getByRole('region', { name: 'Deleted books' });
 const deletedCopies = page => page.getByRole('region', { name: 'Deleted copies' });
 const historyDialog = page => page.getByRole('dialog');

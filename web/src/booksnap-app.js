@@ -33,6 +33,12 @@ const ACCESS_DENIED_MESSAGE =
 // failed, rather than at the top of the window.
 const ACCESS_DENIED_DISPLAY_MS = 8000;
 
+const initialsOf = user => {
+  const names = [user.firstName, user.lastName].filter(Boolean);
+  const letters = names.length ? names.map(name => name[0]) : [user.email[0]];
+  return letters.join('').toUpperCase();
+};
+
 class BooksnapApp extends LitElement {
   static styles = [booksnapApp];
 
@@ -48,6 +54,7 @@ class BooksnapApp extends LitElement {
       attribute: 'session-loading',
     },
     _currentUser: { type: Object, state: true },
+    _accountMenuOpen: { type: Boolean, state: true },
     _accessDeniedMessage: { type: String, state: true },
   };
 
@@ -58,6 +65,7 @@ class BooksnapApp extends LitElement {
     // nobody is behind any more.
     this._currentUser = null;
     this._accessDeniedMessage = '';
+    this._accountMenuOpen = false;
     // Read from the address bar rather than left false and corrected once the router has
     // resolved: the nav would otherwise be painted and removed again on a page opened
     // straight on /login.
@@ -223,7 +231,30 @@ class BooksnapApp extends LitElement {
         link.parentElement.classList.add('active');
       }
     });
+
+    // On a phone the secondary entries sit behind the account toggle, which stands for them.
+    const secondaryEntryActive = this.shadowRoot.querySelector(
+      'nav ul.secondary li.active',
+    );
+    this.shadowRoot
+      .querySelector('nav li.me')
+      ?.classList.toggle('active', Boolean(secondaryEntryActive));
   }
+
+  _toggleAccountMenu = () => {
+    this._accountMenuOpen = !this._accountMenuOpen;
+  };
+
+  _closeAccountMenu = () => {
+    this._accountMenuOpen = false;
+  };
+
+  _handleNavKeydown = event => {
+    if (event.key === 'Escape' && this._accountMenuOpen) {
+      this._closeAccountMenu();
+      this.shadowRoot.querySelector('.account-toggle')?.focus();
+    }
+  };
 
   _handleMobileChange = event => {
     if (event.matches) {
@@ -252,6 +283,7 @@ class BooksnapApp extends LitElement {
     // this the one place the name has to be refreshed, and saves an event the login view
     // would otherwise have to remember to fire.
     this._currentUser = getAuthenticatedUser();
+    this._accountMenuOpen = false;
     // The route action ran while _currentUser could still be null, and the Archive link
     // only exists once it is set: it has to be marked after that render.
     this.updateComplete.then(() =>
@@ -422,8 +454,14 @@ class BooksnapApp extends LitElement {
     return html`
       <li class="divider"></li>
       <li class="session">
-        <span class="user-name" title=${this._currentUser.email}>
-          ${fullName || this._currentUser.email}
+        <span class="who">
+          <span class="avatar" aria-hidden="true"
+            >${initialsOf(this._currentUser)}</span
+          >
+          <span class="user-name" title=${this._currentUser.email}>
+            ${fullName || this._currentUser.email}
+          </span>
+          <span class="user-email">${this._currentUser.email}</span>
         </span>
         <button
           class="sign-out"
@@ -436,6 +474,29 @@ class BooksnapApp extends LitElement {
               d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h287L585-622l55-58 200 200-200 200Z"
             />
           </svg>
+          <span class="sign-out-label">Sign out</span>
+        </button>
+      </li>
+    `;
+  }
+
+  _renderAccountToggle() {
+    if (!this._currentUser) {
+      return '';
+    }
+
+    return html`
+      <li class="me">
+        <button
+          class="account-toggle"
+          aria-label="Account menu"
+          aria-controls="account-menu"
+          aria-expanded=${this._accountMenuOpen ? 'true' : 'false'}
+          @click=${this._toggleAccountMenu}
+        >
+          <span class="avatar" aria-hidden="true"
+            >${initialsOf(this._currentUser)}</span
+          >
         </button>
       </li>
     `;
@@ -447,8 +508,19 @@ class BooksnapApp extends LitElement {
         ? html`<div class="session-loading"><spinner-bks></spinner-bks></div>`
         : ''}
       ${this._renderAccessDenied()}
-      <nav>
-        <ul>
+      <nav
+        ?account-open=${this._accountMenuOpen}
+        @keydown=${this._handleNavKeydown}
+      >
+        ${this._accountMenuOpen
+          ? html`<button
+              class="account-backdrop"
+              tabindex="-1"
+              aria-label="Close account menu"
+              @click=${this._closeAccountMenu}
+            ></button>`
+          : ''}
+        <ul class="primary">
           <li>
             <span class="logo">Booksnap</span>
             <button class="toggle-btn" @click=${this.toggleSidebar}>
@@ -515,6 +587,9 @@ class BooksnapApp extends LitElement {
               <span>Borrowings</span>
             </a>
           </li>
+          ${this._renderAccountToggle()}
+        </ul>
+        <ul class="secondary" id="account-menu">
           ${isStaff()
             ? html`<li>
                 <a href="/archive" @click=${this.toggleActive}>

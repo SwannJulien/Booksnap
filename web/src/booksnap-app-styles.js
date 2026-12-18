@@ -104,7 +104,7 @@ export const booksnapApp = [
       .logo {
         display: none;
       }
-      ul {
+      ul.primary {
         margin: 1rem 0 0;
       }
       .toggle-btn {
@@ -112,7 +112,7 @@ export const booksnapApp = [
       }
       /* Same as the entry labels next to it: the name goes with the collapsed sidebar,
          the way out stays. */
-      .user-name {
+      .who {
         display: none;
       }
       li.session {
@@ -126,11 +126,10 @@ export const booksnapApp = [
       padding: 0;
       display: flex;
       flex-direction: column;
-      height: 100%;
       margin: 0 1rem;
     }
 
-    nav ul > li:first-child {
+    nav ul.primary > li:first-child {
       display: flex;
       justify-content: flex-end;
       align-items: center;
@@ -161,9 +160,33 @@ export const booksnapApp = [
       font-size: var(--step--1);
     }
 
+    .who {
+      min-width: 0;
+      display: flex;
+    }
+
     .user-name {
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    /* Phone only: the account menu's toggle and the parts of the session entry it shows. */
+    nav li.me,
+    .account-backdrop,
+    .who .avatar,
+    .user-email,
+    .sign-out-label {
+      display: none;
+    }
+
+    .avatar {
+      border-radius: 50%;
+      background-color: var(--clr-accent);
+      color: var(--clr-nav-dark);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .sign-out {
@@ -270,77 +293,206 @@ export const booksnapApp = [
         display: flex;
         justify-content: center;
         z-index: 100;
+      }
 
-        /* Cells shrink below 60px rather than overflow: nav clips its content, so on
-           a phone the last entries (sign-out included) would be out of reach. */
-        > ul {
-          width: 100%;
-          margin: 0;
-          padding: 0;
-          display: grid;
-          grid-auto-columns: minmax(0, 60px);
-          grid-auto-flow: column;
-          justify-content: center;
-          align-items: center;
-          overflow-y: hidden;
-        }
+      /* Cells shrink below 60px rather than overflow: nav clips its content, so on a
+         phone the last entry (the account menu) would be out of reach. */
+      nav ul.primary {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-auto-columns: minmax(0, 60px);
+        grid-auto-flow: column;
+        justify-content: center;
+        align-items: center;
+        overflow-y: hidden;
 
-        ul li {
+        > li {
           height: 100%;
         }
 
-        ul li span,
-        ul li:first-child,
-        ul li.divider {
+        > li:first-child {
           display: none;
         }
 
-        /* One more 60px cell in the bar, holding the sign-out button alone: the name is a
-           <span> and goes with the other labels. The counter's tablet is shared too, so
-           this is the one entry that cannot be left to the wide layout. */
-        ul li.session {
-          justify-content: center;
-          padding: 0;
+        /* Hidden from sight only: they are the icons' accessible names. */
+        a span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
         }
 
-        .sign-out {
-          margin-left: 0;
-          width: 100%;
-          height: 60px;
-          justify-content: center;
-        }
-
-        ul li:nth-child(9) {
-          margin-bottom: 0;
-        }
-
-        ul a {
+        a,
+        .account-toggle {
+          box-sizing: border-box;
           width: 100%;
           height: 60px;
           padding: 0;
           border-radius: 0;
           justify-content: center;
+          border-bottom: 4px solid transparent;
+          transition: border-bottom 0.5s ease;
         }
 
-        a {
-          box-sizing: border-box;
-          padding: 1em;
-          width: auto;
-          justify-content: center;
+        li.active a,
+        li.active .account-toggle {
+          border-left: none;
+          border-bottom: 4px solid var(--clr-accent);
+          border-radius: var(--border-radius-default)
+            var(--border-radius-default) 0 0;
+          background-color: var(--clr-card-gray);
         }
       }
-      nav ul li a {
-        border-bottom: 4px solid transparent;
-        transition: border-bottom 0.5s ease;
-      }
-      nav svg {
+
+      nav ul.primary svg {
         width: min(30px, 70%);
       }
-      nav ul li.active a {
-        border-left: none;
-        border-bottom: 4px solid var(--clr-accent);
-        border-radius: var(--border-radius-default) var(--border-radius-default)
-          0 0;
+
+      nav li.me {
+        display: flex;
+      }
+
+      .account-toggle {
+        display: flex;
+        align-items: center;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
+
+      .account-toggle .avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 0.75rem;
+      }
+
+      nav[account-open] .account-toggle .avatar {
+        box-shadow: 0 0 0 2px var(--clr-text-light);
+      }
+
+      /* Over the bar too, as the sheet covers it: a tap anywhere outside closes the menu. */
+      nav[account-open] .account-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background-color: rgb(0 0 0 / 55%);
+        border: none;
+        padding: 0;
+        cursor: default;
+      }
+
+      nav ul.secondary {
+        display: none;
+      }
+
+      nav[account-open] ul.secondary {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        max-height: 85vh;
+        overflow-y: auto;
+        margin: 0;
+        padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+        gap: 0.25rem;
+        background-color: var(--clr-nav-dark);
+        border-top: 1px solid var(--clr-border);
+        border-radius: 18px 18px 0 0;
+        text-wrap: wrap;
+
+        a {
+          height: 52px;
+          box-sizing: border-box;
+          padding: 0 0.75rem;
+          gap: 1rem;
+          border: none;
+          border-radius: 10px;
+          color: var(--clr-text-light);
+        }
+
+        svg {
+          width: 24px;
+          height: 24px;
+          fill: currentColor;
+        }
+
+        li.active a {
+          border: none;
+          border-radius: 10px;
+          color: var(--clr-accent);
+          background-color: var(--clr-accent-badge);
+        }
+
+        li.divider {
+          margin: 0.5rem 0;
+          padding: 0;
+        }
+
+        /* A student's list starts with a divider, right under the header's own line. */
+        li.divider:first-child {
+          display: none;
+        }
+
+        /* The name goes to the top of the sheet and the way out to the bottom. */
+        li.session {
+          display: contents;
+        }
+      }
+
+      nav[account-open] .who {
+        order: -1;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        column-gap: 0.75rem;
+        align-items: center;
+        padding: 0 0.5rem 1rem;
+        margin-bottom: 0.25rem;
+        border-bottom: 1px solid var(--clr-card-gray);
+
+        .avatar {
+          display: flex;
+          grid-row: span 2;
+          width: 44px;
+          height: 44px;
+        }
+
+        .user-name {
+          color: var(--clr-text-light);
+          font-weight: 600;
+          font-size: var(--step-0);
+        }
+
+        .user-email {
+          display: block;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+
+      nav[account-open] .sign-out {
+        margin-left: 0;
+        height: 52px;
+        padding: 0 0.75rem;
+        gap: 1rem;
+        border-radius: 10px;
+        color: var(--clr-warning-text);
+        font: inherit;
+        font-size: var(--step-0);
+
+        svg {
+          fill: currentColor;
+        }
+
+        .sign-out-label {
+          display: inline;
+        }
       }
     }
 
