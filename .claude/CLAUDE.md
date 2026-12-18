@@ -73,6 +73,16 @@ self-explanatory methods, and do not leave section banners or "step 1, step 2" n
   - If every test times out waiting for `#email` on the login page, Vite is serving
     stale optimized deps (`504 Outdated Optimize Dep` in the browser console): delete
     `web/node_modules/.vite/deps` and rerun.
+  - `dashboard.spec.js` finds each home card with `getByRole('region', { name: <title> })`,
+    its number with `.counter-value`, and the overdue rows with `tbody tr` of the
+    "Overdue loans" region. When restyling `counter-cards-bks` or `overdue-loans-bks`, keep
+    the `section` with its `aria-labelledby`, the `.counter-value` class and the `<table>`;
+    for mobile, change the layout in CSS only.
+  - The four statistics cards of the home page (Most borrowed, Top readers, Houses, Key
+    stages) are cells of one grid, `.statistics` in `home-view`, fed by two components and
+    two requests: `book-statistics-bks` and `reader-statistics-bks` have
+    `:host { display: contents }`. Keep each `section` a direct child of its component's
+    shadow root; anything else put inside `.statistics`, a spinner included, takes a cell.
 - **Integration tests and the dev database**: the dev database holds the demo dataset
   (`server/sql/demo.sql`), whose loans and holds are dated relative to the day it was
   loaded: loans in progress, overdue and due around that day, returned loans over the
@@ -255,6 +265,8 @@ Read the ones that touch what you change; don't reopen one without saying so.
 - Run `npm run lint` in `web/` before finishing. It exits 0 on `main` (the `no-console`
   warnings don't fail it), and CI fails a pull request on any error or unformatted file:
   `npm run format` fixes the formatting.
+  It also lints `web/test/e2e/`, and an unused top-level helper is an error
+  (`no-unused-vars`), not a warning: deleting a test means deleting the helpers only it used.
 - Any 403 from the API shows the user "You do not have permission to do that"
   (`web/src/api/http.js`, `announceRefusal`). A staff-only request must never be sent
   from a page a student can open: create it only when `isStaff()`.

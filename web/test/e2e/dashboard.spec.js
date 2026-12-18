@@ -166,7 +166,9 @@ test('feat-11: the "Overdue" card turns red when there are overdue loans', async
   await expect(overdue).toHaveText('0');
   const onLoan = counter(page, 'On loan now');
   await expect(onLoan).toHaveText('0');
-  const regularColor = await onLoan.evaluate(element => getComputedStyle(element).color);
+  const regularColor = await counter(page, 'Copies').evaluate(
+    element => getComputedStyle(element).color,
+  );
   await expect(overdue).toHaveCSS('color', regularColor);
 });
 
@@ -271,7 +273,7 @@ test('feat-11: the figures cannot be loaded', async ({ page }) => {
   await expectNoCard(page);
 });
 
-const overdueLoans = page => page.getByRole('region', { name: /^Overdue loans \(\d+\)$/ });
+const overdueLoans = page => page.getByRole('region', { name: 'Overdue loans', exact: true });
 
 const overdueTitle = page => overdueLoans(page).getByRole('heading', { level: 2 });
 
@@ -326,7 +328,8 @@ test('feat-11: overdue loans are listed from the oldest to the most recent', asy
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (2)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('2');
   await expect(overdueLoans(page).getByRole('columnheader')).toHaveText([
     'Student',
     'Book',
@@ -363,7 +366,8 @@ test('feat-11: overdue loans with the same due date are sorted by borrower name'
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (2)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('2');
   await expect(overdueRows(page).locator('.borrower-name')).toHaveText([
     'Henry Anderson',
     'Clara Dupont',
@@ -381,7 +385,8 @@ test('feat-11: beyond 10 overdue loans, only the 10 oldest are shown', async ({ 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (12)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('12');
   await expect(overdueRows(page)).toHaveCount(10);
   await expect(overdueRows(page).filter({ hasText: codesByDaysLate.get(1) })).toHaveCount(0);
   await expect(overdueRows(page).filter({ hasText: codesByDaysLate.get(2) })).toHaveCount(0);
@@ -398,7 +403,8 @@ test('feat-11: a loan on time is not among the overdue loans', async ({ page }) 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (0)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('0');
   await expect(overdueLoans(page).getByText('Clara Dupont', { exact: true })).toHaveCount(0);
 });
 
@@ -415,7 +421,8 @@ test('feat-11: a returned or lost loan is not among the overdue loans', async ({
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (0)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('0');
   await expect(overdueLoans(page).getByText('Clara Dupont', { exact: true })).toHaveCount(0);
 });
 
@@ -459,7 +466,8 @@ test('feat-11: choosing a library filters the overdue loans', async ({ page }) =
   await openDashboardAsBob(page);
   await chooseLibrary(page, primary.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('1');
   await expect(overdueRows(page)).toHaveCount(1);
   await expect(overdueRows(page).locator('.borrower-name')).toHaveText('Daniel Smith');
 });
@@ -512,19 +520,6 @@ test('feat-11: the link to Borrowings ignores the chosen library', async ({ page
 
 const PERIODS = ['This week', 'This month', 'This quarter', 'School year'];
 
-const FIXTURE_TITLES = [
-  'Harry Potter',
-  'Astrophysics for People in a Hurry',
-  'Charlie and the Chocolate Factory',
-  'Sapiens',
-  'Murder on the Orient Express',
-  'Leonardo da Vinci',
-  'The Hobbit',
-  'Seventeen Equations',
-  'The Very Hungry Caterpillar',
-  'Life on Earth',
-];
-
 const periodGroup = page => page.getByRole('group', { name: 'Period' });
 
 const periodButton = (page, name) => periodGroup(page).getByRole('button', { name, exact: true });
@@ -533,8 +528,6 @@ const selectedPeriod = (page, name) =>
   page.getByRole('button', { name, exact: true, pressed: true });
 
 const mostBorrowed = page => page.getByRole('region', { name: 'Most borrowed', exact: true });
-
-const leastBorrowed = page => page.getByRole('region', { name: 'Least borrowed', exact: true });
 
 const rankedBooks = region => region.getByRole('listitem');
 
@@ -552,33 +545,15 @@ function borrowToday(copyId, times = 1) {
   }
 }
 
-function copiesOfEveryFixtureBook(library) {
-  return new Map(
-    FIXTURE_TITLES.map(title => [title, insertCopy(library, 'available', bookIdByTitle(title))]),
-  );
-}
-
 test('feat-11: the default period is "This month"', async ({ page }) => {
   await openDashboardAsBob(page);
 
   await expect(periodGroup(page).getByRole('button')).toHaveText(PERIODS);
   await expect(selectedPeriod(page, 'This month')).toBeVisible();
 
-  const title = page.getByRole('heading', {
-    name: 'Most and least borrowed books',
-    exact: true,
-  });
+  const title = page.getByRole('heading', { name: 'Statistics', exact: true });
   await expect(title).toBeVisible();
-  await expect(
-    mostBorrowed(page).getByRole('heading', {
-      name: 'Most and least borrowed books',
-    }),
-  ).toHaveCount(0);
-  await expect(
-    leastBorrowed(page).getByRole('heading', {
-      name: 'Most and least borrowed books',
-    }),
-  ).toHaveCount(0);
+  await expect(mostBorrowed(page).getByRole('heading', { name: 'Statistics' })).toHaveCount(0);
 
   const titleBox = await title.boundingBox();
   const groupBox = await periodGroup(page).boundingBox();
@@ -629,73 +604,6 @@ test('feat-11: changing the period recomputes the rankings', async ({ page }) =>
   ).toBeVisible();
 });
 
-test('feat-11: "Least borrowed" announces the number of books not borrowed and lists them first', async ({
-  page,
-}) => {
-  const library = createLibrary('Dashboard Shelf');
-  const copies = copiesOfEveryFixtureBook(library);
-  borrowToday(copies.get('The Hobbit'), 3);
-  borrowToday(copies.get('Sapiens'), 1);
-
-  await openDashboardAsBob(page);
-  await chooseLibrary(page, library.name);
-
-  const region = leastBorrowed(page);
-  await expect(region.locator('.not-borrowed')).toHaveText('8 books not borrowed this month');
-  const rows = rankedBooks(region);
-  await expect(rows).toHaveCount(10);
-  await expect(rows.locator('.loan-count')).toHaveText([...Array(8).fill('0'), '1', '3']);
-  await expect(rows.nth(8).locator('.book-title')).toHaveText(bookTitle(bookIdByTitle('Sapiens')));
-  await expect(rows.nth(9).locator('.book-title')).toHaveText(
-    bookTitle(bookIdByTitle('The Hobbit')),
-  );
-});
-
-test('feat-11: among books not borrowed, those asleep the longest come first', async ({ page }) => {
-  const library = createLibrary('Dashboard Asleep');
-  const [lifeOnEarth, sapiens, hobbit] = ['Life on Earth', 'Sapiens', 'The Hobbit'].map(
-    bookIdByTitle,
-  );
-  insertCopy(library, 'available', lifeOnEarth);
-  insertBorrowing(insertCopy(library, 'available', sapiens), 'returned', {
-    startDate: "'2024-03-03'",
-    endDate: "'2024-03-17'",
-  });
-  insertBorrowing(insertCopy(library, 'available', hobbit), 'returned', {
-    startDate: "'2025-10-15'",
-    endDate: "'2025-10-29'",
-  });
-
-  await openDashboardAsBob(page);
-  await chooseLibrary(page, library.name);
-
-  const rows = rankedBooks(leastBorrowed(page));
-  await expect(rows.locator('.book-title')).toHaveText([
-    bookTitle(lifeOnEarth),
-    bookTitle(sapiens),
-    bookTitle(hobbit),
-  ]);
-  await expect(rows.locator('.last-borrowed')).toHaveText([
-    'Never borrowed',
-    'Last borrowed Mar 03, 2024',
-    'Last borrowed Oct 15, 2025',
-  ]);
-});
-
-test('feat-11: a single book not borrowed is announced in the singular', async ({ page }) => {
-  const library = createLibrary('Dashboard Singular');
-  copiesOfEveryFixtureBook(library).forEach((copyId, title) => {
-    if (title !== 'Life on Earth') borrowToday(copyId);
-  });
-
-  await openDashboardAsBob(page);
-  await chooseLibrary(page, library.name);
-
-  await expect(leastBorrowed(page).locator('.not-borrowed')).toHaveText(
-    '1 book not borrowed this month',
-  );
-});
-
 test('feat-11: a library with no books says so', async ({ page }) => {
   const annex = createLibrary('Dashboard Annex');
 
@@ -703,10 +611,6 @@ test('feat-11: a library with no books says so', async ({ page }) => {
   await chooseLibrary(page, annex.name);
 
   await expect(mostBorrowed(page).getByText('No loans this month.', { exact: true })).toBeVisible();
-  const region = leastBorrowed(page);
-  await expect(region.getByText('No books in this library.', { exact: true })).toBeVisible();
-  await expect(region.locator('.not-borrowed')).toHaveCount(0);
-  await expect(region.getByText(/books? not borrowed/)).toHaveCount(0);
 });
 
 test('feat-11: changing the period changes neither the counters nor the overdue loans', async ({
@@ -720,7 +624,8 @@ test('feat-11: changing the period changes neither the counters nor the overdue 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
   await expect(counter(page, 'On loan now')).toHaveText('3');
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('1');
 
   const schoolYearStatistics = page.waitForResponse(
     response =>
@@ -731,7 +636,8 @@ test('feat-11: changing the period changes neither the counters nor the overdue 
   await schoolYearStatistics;
 
   await expect(counter(page, 'On loan now')).toHaveText('3');
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('1');
 });
 
 test('feat-11: the period choice is not remembered', async ({ page }) => {
@@ -1005,4 +911,199 @@ test("feat-11: in one library, loans are filtered but the headcount stays the wh
   await expect(readers(page).locator('.loan-count')).toHaveText(['1']);
   await expect(houseRow(page, dali)).toHaveCount(1);
   await expectTableRow(houseRow(page, dali), [dali, '1', '2', '0.5']);
+});
+
+const cardLink = (page, title) => card(page, title).getByRole('link', { name: title, exact: true });
+
+const selectedTab = (page, name) => page.getByRole('tab', { name, exact: true, selected: true });
+
+const pressedChip = (page, name) => page.getByRole('button', { name, exact: true, pressed: true });
+
+const rowOf = (page, firstName) => page.getByRole('row').filter({ hasText: firstName });
+
+function twoStudents() {
+  const token = `Click${randomUUID().slice(0, 8)}`;
+  return {
+    token,
+    first: {
+      firstName: `${token}a`,
+      id: createUser({ firstName: `${token}a`, lastName: 'Reader' }),
+    },
+    second: {
+      firstName: `${token}b`,
+      id: createUser({ firstName: `${token}b`, lastName: 'Reader' }),
+    },
+  };
+}
+
+async function searchFor(page, text) {
+  await page.getByPlaceholder('Search by name, email, or user ID...').fill(text);
+}
+
+async function backToDashboard(page) {
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname === '/');
+  await expect(overviewHeading(page)).toBeVisible();
+}
+
+test('feat-15: the Copies card opens the catalogue', async ({ page }) => {
+  await openDashboardAsBob(page);
+
+  await cardLink(page, 'Copies').click();
+
+  await expect(page).toHaveURL(url => url.pathname === '/catalog');
+  await expect(page.getByRole('heading', { level: 1, name: 'Library Catalog' })).toBeVisible();
+});
+
+test('feat-15: the loan cards open Borrowings on the matching loan filter', async ({ page }) => {
+  const library = createLibrary('Clickable Loans');
+  const { token, first: onTime, second: late } = twoStudents();
+  insertBorrowing(insertCopy(library), 'borrowed', { userId: onTime.id });
+  insertBorrowing(insertCopy(library), 'overdue', {
+    startDate: 'current_date - 20',
+    endDate: 'current_date - 6',
+    userId: late.id,
+  });
+
+  await openDashboardAsBob(page);
+  await cardLink(page, 'On loan now').click();
+
+  await expect(page).toHaveURL(url => url.pathname === '/borrowings' && url.search === '');
+  await expect(selectedTab(page, 'Borrowed')).toBeVisible();
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, onTime.firstName)).toBeVisible();
+  await expect(rowOf(page, late.firstName)).toBeVisible();
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+
+  await backToDashboard(page);
+  await cardLink(page, 'Overdue').click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?status=overdue',
+  );
+  await expect(selectedTab(page, 'Borrowed')).toBeVisible();
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, late.firstName)).toBeVisible();
+  await expect(rowOf(page, onTime.firstName)).toHaveCount(0);
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+});
+
+test('feat-15: the hold cards open the On Hold tab on the matching filter', async ({ page }) => {
+  const library = createLibrary('Clickable Holds');
+  const { token, first: waiting, second: ready } = twoStudents();
+  insertHold(library, 'pending', { userId: waiting.id });
+  insertHold(library, 'active', { copyId: insertCopy(library), userId: ready.id });
+
+  await openDashboardAsBob(page);
+  await cardLink(page, 'Holds in queue').click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?tab=holds&status=pending',
+  );
+  await expect(selectedTab(page, 'On Hold')).toBeVisible();
+  await expect(pressedChip(page, 'Waiting')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, waiting.firstName)).toBeVisible();
+  await expect(rowOf(page, ready.firstName)).toHaveCount(0);
+  await expect(pressedChip(page, 'Waiting')).toBeVisible();
+
+  await backToDashboard(page);
+  await cardLink(page, 'Ready for pickup').click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?tab=holds&status=active',
+  );
+  await expect(selectedTab(page, 'On Hold')).toBeVisible();
+  await expect(pressedChip(page, 'Ready')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, ready.firstName)).toBeVisible();
+  await expect(rowOf(page, waiting.firstName)).toHaveCount(0);
+  await expect(pressedChip(page, 'Ready')).toBeVisible();
+});
+
+test('feat-15: a card opens its list for every library, whichever library is selected', async ({
+  page,
+}) => {
+  const libraryA = createLibrary('Clickable First');
+  const libraryB = createLibrary('Clickable Second');
+  const { token, first, second } = twoStudents();
+  insertOverdue(libraryA, first.id);
+  insertOverdue(libraryB, second.id);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, libraryA.name);
+  await expect(counter(page, 'Overdue')).toHaveText('1');
+
+  await cardLink(page, 'Overdue').click();
+
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, first.firstName)).toBeVisible();
+  await expect(rowOf(page, second.firstName)).toBeVisible();
+});
+
+test('feat-15: the dashboard shows no "Least borrowed" card', async ({ page }) => {
+  await openDashboardAsBob(page);
+  await expect(mostBorrowed(page)).toBeVisible();
+
+  await expect(card(page, 'Least borrowed')).toHaveCount(0);
+  await expect(page.getByText('not borrowed')).toHaveCount(0);
+
+  const title = page.getByRole('heading', { name: 'Statistics', exact: true });
+  await expect(title).toBeVisible();
+  const titleBox = await title.boundingBox();
+  const groupBox = await periodGroup(page).boundingBox();
+  expect(titleBox.y).toBeLessThan(groupBox.y + groupBox.height);
+  expect(groupBox.y).toBeLessThan(titleBox.y + titleBox.height);
+});
+
+const STATISTICS_CARDS = ['Most borrowed', 'Top readers', 'Houses', 'Key stages'];
+
+async function statisticsCardBoxes(page) {
+  await Promise.all(STATISTICS_CARDS.map(title => expect(card(page, title)).toBeVisible()));
+  const boxes = await Promise.all(STATISTICS_CARDS.map(title => card(page, title).boundingBox()));
+  return Object.fromEntries(STATISTICS_CARDS.map((title, index) => [title, boxes[index]]));
+}
+
+const ONE_PIXEL = 1;
+
+function expectSameCoordinate(actual, expected) {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(ONE_PIXEL);
+}
+
+test('feat-15: on a wide screen, "Most borrowed" sits beside "Top readers" and "Houses" beside "Key stages" below them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openDashboardAsBob(page);
+
+  const boxes = await statisticsCardBoxes(page);
+  const mostBorrowedBox = boxes['Most borrowed'];
+  const topReadersBox = boxes['Top readers'];
+  const housesBox = boxes.Houses;
+  const keyStagesBox = boxes['Key stages'];
+
+  expectSameCoordinate(topReadersBox.y, mostBorrowedBox.y);
+  expect(mostBorrowedBox.x).toBeLessThan(topReadersBox.x);
+
+  expectSameCoordinate(keyStagesBox.y, housesBox.y);
+  expect(housesBox.x).toBeLessThan(keyStagesBox.x);
+  expect(housesBox.y).toBeGreaterThan(mostBorrowedBox.y);
+  expect(housesBox.y).toBeGreaterThan(topReadersBox.y);
+
+  expectSameCoordinate(housesBox.x, mostBorrowedBox.x);
+  expectSameCoordinate(keyStagesBox.x, topReadersBox.x);
+});
+
+test('feat-15: on a phone, the four statistics cards stack in one column', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDashboardAsBob(page);
+
+  const boxesByTitle = await statisticsCardBoxes(page);
+  const boxes = STATISTICS_CARDS.map(title => boxesByTitle[title]);
+
+  boxes.forEach(box => expectSameCoordinate(box.x, boxes[0].x));
+  boxes.slice(1).forEach((box, index) => expect(box.y).toBeGreaterThan(boxes[index].y));
 });

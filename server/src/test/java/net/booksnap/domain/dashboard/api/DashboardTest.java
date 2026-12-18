@@ -244,18 +244,20 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("feat-11: a book with no owned copy in the library is not among the least borrowed")
-    void aBookWithNoOwnedCopyIsNotAmongTheLeastBorrowed() throws Exception {
+    @DisplayName("feat-15: the book statistics return only the most borrowed books")
+    void theBookStatisticsReturnOnlyTheMostBorrowedBooks() throws Exception {
         today("2026-12-13");
         long library = createLibrary();
-        long seventeenEquations = createBook("Seventeen Equations");
-        copyOf(seventeenEquations, library, "lost");
-        copyOf(createBook("Life on Earth"), library, "available");
+        long hobbit = createBook("The Hobbit");
+        long sapiens = createBook("Sapiens");
+        borrow(copyOf(hobbit, library), "returned", "2026-12-02", "2026-12-09");
+        copyOf(sapiens, library);
 
         JsonNode statistics = bookStatistics("month", library);
 
-        assertThat(bookIds(statistics.get("leastBorrowed"))).doesNotContain(seventeenEquations);
-        assertThat(statistics.get("notBorrowed").asLong()).isEqualTo(1);
+        assertThat(bookIds(statistics.get("mostBorrowed"))).containsExactly(hobbit);
+        assertThat(statistics.has("notBorrowed")).isFalse();
+        assertThat(statistics.has("leastBorrowed")).isFalse();
     }
 
     @Test
@@ -276,8 +278,8 @@ class DashboardTest {
     }
 
     @Test
-    @DisplayName("feat-11: a deleted book appears in neither list")
-    void aDeletedBookAppearsInNeitherList() throws Exception {
+    @DisplayName("feat-11: a deleted book is not among the most borrowed")
+    void aDeletedBookIsNotAmongTheMostBorrowed() throws Exception {
         today("2054-12-13");
         long library = createLibrary();
         long sapiens = createBook("Sapiens");
@@ -289,13 +291,12 @@ class DashboardTest {
 
         for (JsonNode statistics : List.of(bookStatistics("month", library), bookStatistics("month", null))) {
             assertThat(bookIds(statistics.get("mostBorrowed"))).doesNotContain(sapiens);
-            assertThat(bookIds(statistics.get("leastBorrowed"))).doesNotContain(sapiens);
         }
     }
 
     @Test
-    @DisplayName("feat-11: the library choice filters both lists")
-    void theLibraryChoiceFiltersBothLists() throws Exception {
+    @DisplayName("feat-11: the library choice filters the most borrowed books")
+    void theLibraryChoiceFiltersTheMostBorrowedBooks() throws Exception {
         today("2054-12-13");
         long libraryA = createLibrary();
         long libraryB = createLibrary();
@@ -310,7 +311,6 @@ class DashboardTest {
         assertThat(bookIds(inB.get("mostBorrowed"))).containsExactly(sapiens, hobbit);
         assertThat(loansOf(inB.get("mostBorrowed"), sapiens)).isEqualTo(1);
         assertThat(loansOf(inB.get("mostBorrowed"), hobbit)).isEqualTo(1);
-        assertThat(bookIds(inB.get("leastBorrowed"))).containsExactlyInAnyOrder(sapiens, hobbit);
 
         JsonNode everywhere = bookStatistics("month", null);
         assertThat(loansOf(everywhere.get("mostBorrowed"), hobbit)).isEqualTo(3);

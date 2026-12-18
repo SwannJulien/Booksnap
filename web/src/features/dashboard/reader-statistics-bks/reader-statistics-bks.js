@@ -3,7 +3,16 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { readerStatisticsBksStyles } from './reader-statistics-bks-styles.js';
 import { periodPhrase } from '../statistics-period.js';
 import { studentDetails } from '../student-details.js';
+import { READER_ICON } from '../section-icons.js';
 import { KEY_STAGES } from '../../user/account-options.js';
+
+const perStudent = row => (row.loans / row.students).toFixed(1);
+
+// Ties share the top spot, and a period with no loans has no winner
+function isTopPerStudent(row, rows) {
+  const best = Math.max(...rows.map(r => Number(perStudent(r))));
+  return best > 0 && Number(perStudent(row)) === best;
+}
 
 function keyStageLabel(keyStage) {
   return KEY_STAGES.find(k => k.value === keyStage)?.label ?? keyStage;
@@ -53,8 +62,8 @@ export class ReaderStatisticsBks extends LitElement {
   _topReadersTpl() {
     const { topReaders } = this.statistics;
     return html`
-      <section aria-labelledby="top-readers-title">
-        <h2 id="top-readers-title">Top readers</h2>
+      <section class="tone-readers" aria-labelledby="top-readers-title">
+        <h2 id="top-readers-title">${READER_ICON}Top readers</h2>
         ${topReaders.length === 0
           ? html`<p>No loans ${periodPhrase(this.period)}.</p>`
           : html`
@@ -120,7 +129,9 @@ export class ReaderStatisticsBks extends LitElement {
                         <td>${row.name}</td>
                         <td>${row.loans}</td>
                         <td>${row.students}</td>
-                        <td>${(row.loans / row.students).toFixed(1)}</td>
+                        <td class=${isTopPerStudent(row, rows) ? 'top' : ''}>
+                          ${perStudent(row)}
+                        </td>
                       </tr>
                     `,
                   )}

@@ -110,9 +110,10 @@ export class BorrowingView extends LitElement {
   // already on screen (/borrowings?status=overdue, then /borrowings from the menu), it
   // calls this on a throwaway instance, so what the user chose stays as it was.
   onBeforeEnter(location) {
+    const mode = location.searchParams.get('tab') === 'holds' ? HOLD : BORROWED;
     const requested = location.searchParams.get('status');
-    const isKnown = QUICK_FILTERS[BORROWED].some(f => f.status === requested);
-    this._mode = BORROWED;
+    const isKnown = QUICK_FILTERS[mode].some(f => f.status === requested);
+    this._mode = mode;
     this._status = isKnown ? requested : '';
     this.page = 1;
   }

@@ -1,6 +1,5 @@
 package net.booksnap.domain.dashboard.service;
 
-import net.booksnap.domain.book.repository.BookRepository;
 import net.booksnap.domain.borrowing.Borrowing;
 import net.booksnap.domain.borrowing.repository.BorrowingRepository;
 import net.booksnap.domain.copy.Status;
@@ -38,7 +37,6 @@ public class DashboardServiceImpl implements DashboardService {
     private final CopyRepository copyRepository;
     private final BorrowingRepository borrowingRepository;
     private final HoldRepository holdRepository;
-    private final BookRepository bookRepository;
     private final UserRepository userRepository;
     private final Clock clock;
 
@@ -46,14 +44,12 @@ public class DashboardServiceImpl implements DashboardService {
                                 CopyRepository copyRepository,
                                 BorrowingRepository borrowingRepository,
                                 HoldRepository holdRepository,
-                                BookRepository bookRepository,
                                 UserRepository userRepository,
                                 Clock clock) {
         this.libraryRepository = libraryRepository;
         this.copyRepository = copyRepository;
         this.borrowingRepository = borrowingRepository;
         this.holdRepository = holdRepository;
-        this.bookRepository = bookRepository;
         this.userRepository = userRepository;
         this.clock = clock;
     }
@@ -88,9 +84,7 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDate today = LocalDate.now(clock);
         LocalDate from = period.startOn(today);
         return new BookStatisticsResponse(
-                borrowingRepository.findMostBorrowedBooks(from, today, libraryId, Limit.of(BOOKS_SHOWN)),
-                bookRepository.countNotBorrowedBooks(Status.OWNED, from, today, libraryId),
-                bookRepository.findLeastBorrowedBooks(Status.OWNED, from, today, libraryId, Limit.of(BOOKS_SHOWN)));
+                borrowingRepository.findMostBorrowedBooks(from, today, libraryId, Limit.of(BOOKS_SHOWN)));
     }
 
     @Override

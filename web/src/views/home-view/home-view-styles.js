@@ -18,9 +18,14 @@ export const homeView = [
       background-color: var(--clr-card-gray);
     }
 
-    .overdue-loans,
-    .reader-statistics {
+    .overdue-loans {
       margin-top: 1.5rem;
+    }
+
+    .statistics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
     }
 
     .period-filter {
@@ -71,6 +76,29 @@ export const homeView = [
     select {
       background-color: var(--clr-main-dark);
       color: var(--clr-text-light);
+    }
+
+    @media (max-width: 56.25rem) {
+      .library-filter {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.4rem;
+        padding: 0.9rem 1rem;
+      }
+
+      .period-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      .period-options button {
+        min-height: 2.75rem;
+      }
+
+      .statistics {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   `,
 ];

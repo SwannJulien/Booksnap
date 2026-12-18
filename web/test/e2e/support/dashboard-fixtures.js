@@ -96,10 +96,14 @@ export function insertBorrowing(
   );
 }
 
-export function insertHold(library, status, { bookId = sapiensId(), copyId } = {}) {
+export function insertHold(
+  library,
+  status,
+  { bookId = sapiensId(), copyId, userId = createStudent() } = {},
+) {
   const dates = copyId ? 'current_date - 2, current_date + 5' : 'NULL, NULL';
   queryE2eDb(
-    `INSERT INTO hold (book_id, library_id, user_id, status, copy_id, start_date, end_date) VALUES (${bookId}, ${library.id}, ${createStudent()}, '${status}', ${copyId ?? 'NULL'}, ${dates})`,
+    `INSERT INTO hold (book_id, library_id, user_id, status, copy_id, start_date, end_date) VALUES (${bookId}, ${library.id}, ${userId}, '${status}', ${copyId ?? 'NULL'}, ${dates})`,
   );
 }
 
