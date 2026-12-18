@@ -46,6 +46,33 @@ export const loanModalBksStyles = css`
     color: var(--clr-main-dark);
   }
 
+  @media (max-width: 56.25rem) {
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 0.3em;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--clr-border);
+    }
+
+    td {
+      padding: 0;
+      border: none;
+      font-weight: 600;
+    }
+
+    td:last-child {
+      flex-basis: 100%;
+      overflow-wrap: anywhere;
+      font-weight: 400;
+      font-size: var(--step--1);
+    }
+  }
+
   .no-results {
     margin-top: 1rem;
     color: var(--clr-text-muted);
