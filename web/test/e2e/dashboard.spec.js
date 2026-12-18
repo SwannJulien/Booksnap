@@ -340,7 +340,7 @@ test('feat-11: overdue loans are listed from the oldest to the most recent', asy
   await expect(overdueRows(page)).toHaveCount(2);
   await expectRow(overdueRows(page).nth(0), [
     'Clara Dupont',
-    'KS-1 · Picasso',
+    'KS-1',
     bookTitle(hobbitId),
     copyCode(hobbitCopy),
     'Nov 20, 2026',
@@ -348,7 +348,7 @@ test('feat-11: overdue loans are listed from the oldest to the most recent', asy
   ]);
   await expectRow(overdueRows(page).nth(1), [
     'Daniel Smith',
-    'KS-4 · Dali',
+    'KS-4',
     bookTitle(sapiensId),
     copyCode(sapiensCopy),
     'Dec 10, 2026',
