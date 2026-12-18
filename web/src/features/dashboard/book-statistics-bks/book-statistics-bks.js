@@ -3,6 +3,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { bookStatisticsBksStyles } from './book-statistics-bks-styles.js';
 import { formatDate } from '../../../utils/dateFormatter.js';
 import { periodPhrase } from '../statistics-period.js';
+import { TREND_DOWN_ICON, TREND_UP_ICON } from '../section-icons.js';
 
 function lastBorrowedLabel(lastBorrowed) {
   return lastBorrowed
@@ -37,8 +38,8 @@ export class BookStatisticsBks extends LitElement {
   _mostBorrowedTpl(phrase) {
     const { mostBorrowed } = this.statistics;
     return html`
-      <section aria-labelledby="most-borrowed-title">
-        <h2 id="most-borrowed-title">Most borrowed</h2>
+      <section class="tone-most" aria-labelledby="most-borrowed-title">
+        <h2 id="most-borrowed-title">${TREND_UP_ICON}Most borrowed</h2>
         ${mostBorrowed.length === 0
           ? html`<p>No loans ${phrase}.</p>`
           : html`
@@ -55,8 +56,8 @@ export class BookStatisticsBks extends LitElement {
   _leastBorrowedTpl(phrase) {
     const { notBorrowed, leastBorrowed } = this.statistics;
     return html`
-      <section aria-labelledby="least-borrowed-title">
-        <h2 id="least-borrowed-title">Least borrowed</h2>
+      <section class="tone-least" aria-labelledby="least-borrowed-title">
+        <h2 id="least-borrowed-title">${TREND_DOWN_ICON}Least borrowed</h2>
         ${leastBorrowed.length === 0
           ? html`<p>No books in this library.</p>`
           : html`

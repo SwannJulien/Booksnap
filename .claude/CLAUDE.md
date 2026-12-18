@@ -73,6 +73,11 @@ self-explanatory methods, and do not leave section banners or "step 1, step 2" n
   - If every test times out waiting for `#email` on the login page, Vite is serving
     stale optimized deps (`504 Outdated Optimize Dep` in the browser console): delete
     `web/node_modules/.vite/deps` and rerun.
+  - `dashboard.spec.js` finds each home card with `getByRole('region', { name: <title> })`,
+    its number with `.counter-value`, and the overdue rows with `tbody tr` of the
+    "Overdue loans" region. When restyling `counter-cards-bks` or `overdue-loans-bks`, keep
+    the `section` with its `aria-labelledby`, the `.counter-value` class and the `<table>`;
+    for mobile, change the layout in CSS only.
 - **Integration tests and the dev database**: the dev database holds the demo dataset
   (`server/sql/demo.sql`), whose loans and holds are dated relative to the day it was
   loaded: loans in progress, overdue and due around that day, returned loans over the

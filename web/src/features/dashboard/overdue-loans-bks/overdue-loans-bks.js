@@ -19,10 +19,10 @@ export class OverdueLoansBks extends LitElement {
     if (!this.overdueLoans) {
       return null;
     }
-    const { total, loans } = this.overdueLoans;
+    const { loans } = this.overdueLoans;
     return html`
       <section aria-labelledby="overdue-loans-title">
-        <h2 id="overdue-loans-title">Overdue loans (${total})</h2>
+        <h2 id="overdue-loans-title">Overdue loans</h2>
         ${loans.length === 0
           ? html`<p>No overdue loans.</p>`
           : html`
@@ -52,7 +52,7 @@ export class OverdueLoansBks extends LitElement {
             const details = studentDetails(loan.borrower);
             return html`
               <tr>
-                <td>
+                <td class="student">
                   <span class="borrower-name">
                     ${loan.borrower.firstName} ${loan.borrower.lastName}
                   </span>
@@ -60,10 +60,16 @@ export class OverdueLoansBks extends LitElement {
                     ? html`<span class="borrower-details">${details}</span>`
                     : null}
                 </td>
-                <td>${loan.bookTitle}</td>
-                <td>${loan.identificationCode}</td>
-                <td>${formatDate(loan.endDate)}</td>
-                <td>${daysLate(loan.endDate)}</td>
+                <td class="book">${loan.bookTitle}</td>
+                <td class="copy">${loan.identificationCode}</td>
+                <td class="due">${formatDate(loan.endDate)}</td>
+                <td class="late">
+                  <span
+                    class="late-pill"
+                    data-unit=${daysLate(loan.endDate) === 1 ? 'day' : 'days'}
+                    >${daysLate(loan.endDate)}</span
+                  >
+                </td>
               </tr>
             `;
           })}

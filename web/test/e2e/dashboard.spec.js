@@ -166,7 +166,9 @@ test('feat-11: the "Overdue" card turns red when there are overdue loans', async
   await expect(overdue).toHaveText('0');
   const onLoan = counter(page, 'On loan now');
   await expect(onLoan).toHaveText('0');
-  const regularColor = await onLoan.evaluate(element => getComputedStyle(element).color);
+  const regularColor = await counter(page, 'Copies').evaluate(
+    element => getComputedStyle(element).color,
+  );
   await expect(overdue).toHaveCSS('color', regularColor);
 });
 
@@ -271,7 +273,7 @@ test('feat-11: the figures cannot be loaded', async ({ page }) => {
   await expectNoCard(page);
 });
 
-const overdueLoans = page => page.getByRole('region', { name: /^Overdue loans \(\d+\)$/ });
+const overdueLoans = page => page.getByRole('region', { name: 'Overdue loans', exact: true });
 
 const overdueTitle = page => overdueLoans(page).getByRole('heading', { level: 2 });
 
@@ -326,7 +328,8 @@ test('feat-11: overdue loans are listed from the oldest to the most recent', asy
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (2)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('2');
   await expect(overdueLoans(page).getByRole('columnheader')).toHaveText([
     'Student',
     'Book',
@@ -363,7 +366,8 @@ test('feat-11: overdue loans with the same due date are sorted by borrower name'
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (2)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('2');
   await expect(overdueRows(page).locator('.borrower-name')).toHaveText([
     'Henry Anderson',
     'Clara Dupont',
@@ -381,7 +385,8 @@ test('feat-11: beyond 10 overdue loans, only the 10 oldest are shown', async ({ 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (12)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('12');
   await expect(overdueRows(page)).toHaveCount(10);
   await expect(overdueRows(page).filter({ hasText: codesByDaysLate.get(1) })).toHaveCount(0);
   await expect(overdueRows(page).filter({ hasText: codesByDaysLate.get(2) })).toHaveCount(0);
@@ -398,7 +403,8 @@ test('feat-11: a loan on time is not among the overdue loans', async ({ page }) 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (0)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('0');
   await expect(overdueLoans(page).getByText('Clara Dupont', { exact: true })).toHaveCount(0);
 });
 
@@ -415,7 +421,8 @@ test('feat-11: a returned or lost loan is not among the overdue loans', async ({
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (0)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('0');
   await expect(overdueLoans(page).getByText('Clara Dupont', { exact: true })).toHaveCount(0);
 });
 
@@ -459,7 +466,8 @@ test('feat-11: choosing a library filters the overdue loans', async ({ page }) =
   await openDashboardAsBob(page);
   await chooseLibrary(page, primary.name);
 
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('1');
   await expect(overdueRows(page)).toHaveCount(1);
   await expect(overdueRows(page).locator('.borrower-name')).toHaveText('Daniel Smith');
 });
@@ -720,7 +728,8 @@ test('feat-11: changing the period changes neither the counters nor the overdue 
   await openDashboardAsBob(page);
   await chooseLibrary(page, library.name);
   await expect(counter(page, 'On loan now')).toHaveText('3');
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('1');
 
   const schoolYearStatistics = page.waitForResponse(
     response =>
@@ -731,7 +740,8 @@ test('feat-11: changing the period changes neither the counters nor the overdue 
   await schoolYearStatistics;
 
   await expect(counter(page, 'On loan now')).toHaveText('3');
-  await expect(overdueTitle(page)).toHaveText('Overdue loans (1)');
+  await expect(overdueTitle(page)).toHaveText('Overdue loans');
+  await expect(counter(page, 'Overdue')).toHaveText('1');
 });
 
 test('feat-11: the period choice is not remembered', async ({ page }) => {
@@ -1005,4 +1015,135 @@ test("feat-11: in one library, loans are filtered but the headcount stays the wh
   await expect(readers(page).locator('.loan-count')).toHaveText(['1']);
   await expect(houseRow(page, dali)).toHaveCount(1);
   await expectTableRow(houseRow(page, dali), [dali, '1', '2', '0.5']);
+});
+
+const cardLink = (page, title) => card(page, title).getByRole('link', { name: title, exact: true });
+
+const selectedTab = (page, name) => page.getByRole('tab', { name, exact: true, selected: true });
+
+const pressedChip = (page, name) => page.getByRole('button', { name, exact: true, pressed: true });
+
+const rowOf = (page, firstName) => page.getByRole('row').filter({ hasText: firstName });
+
+function twoStudents() {
+  const token = `Click${randomUUID().slice(0, 8)}`;
+  return {
+    token,
+    first: {
+      firstName: `${token}a`,
+      id: createUser({ firstName: `${token}a`, lastName: 'Reader' }),
+    },
+    second: {
+      firstName: `${token}b`,
+      id: createUser({ firstName: `${token}b`, lastName: 'Reader' }),
+    },
+  };
+}
+
+async function searchFor(page, text) {
+  await page.getByPlaceholder('Search by name, email, or user ID...').fill(text);
+}
+
+async function backToDashboard(page) {
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname === '/');
+  await expect(overviewHeading(page)).toBeVisible();
+}
+
+test('feat-15: the Copies card opens the catalogue', async ({ page }) => {
+  await openDashboardAsBob(page);
+
+  await cardLink(page, 'Copies').click();
+
+  await expect(page).toHaveURL(url => url.pathname === '/catalog');
+  await expect(page.getByRole('heading', { level: 1, name: 'Library Catalog' })).toBeVisible();
+});
+
+test('feat-15: the loan cards open Borrowings on the matching loan filter', async ({ page }) => {
+  const library = createLibrary('Clickable Loans');
+  const { token, first: onTime, second: late } = twoStudents();
+  insertBorrowing(insertCopy(library), 'borrowed', { userId: onTime.id });
+  insertBorrowing(insertCopy(library), 'overdue', {
+    startDate: 'current_date - 20',
+    endDate: 'current_date - 6',
+    userId: late.id,
+  });
+
+  await openDashboardAsBob(page);
+  await cardLink(page, 'On loan now').click();
+
+  await expect(page).toHaveURL(url => url.pathname === '/borrowings' && url.search === '');
+  await expect(selectedTab(page, 'Borrowed')).toBeVisible();
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, onTime.firstName)).toBeVisible();
+  await expect(rowOf(page, late.firstName)).toBeVisible();
+  await expect(pressedChip(page, 'All Loans')).toBeVisible();
+
+  await backToDashboard(page);
+  await cardLink(page, 'Overdue').click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?status=overdue',
+  );
+  await expect(selectedTab(page, 'Borrowed')).toBeVisible();
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, late.firstName)).toBeVisible();
+  await expect(rowOf(page, onTime.firstName)).toHaveCount(0);
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+});
+
+test('feat-15: the hold cards open the On Hold tab on the matching filter', async ({ page }) => {
+  const library = createLibrary('Clickable Holds');
+  const { token, first: waiting, second: ready } = twoStudents();
+  insertHold(library, 'pending', { userId: waiting.id });
+  insertHold(library, 'active', { copyId: insertCopy(library), userId: ready.id });
+
+  await openDashboardAsBob(page);
+  await cardLink(page, 'Holds in queue').click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?tab=holds&status=pending',
+  );
+  await expect(selectedTab(page, 'On Hold')).toBeVisible();
+  await expect(pressedChip(page, 'Waiting')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, waiting.firstName)).toBeVisible();
+  await expect(rowOf(page, ready.firstName)).toHaveCount(0);
+  await expect(pressedChip(page, 'Waiting')).toBeVisible();
+
+  await backToDashboard(page);
+  await cardLink(page, 'Ready for pickup').click();
+
+  await expect(page).toHaveURL(
+    url => url.pathname === '/borrowings' && url.search === '?tab=holds&status=active',
+  );
+  await expect(selectedTab(page, 'On Hold')).toBeVisible();
+  await expect(pressedChip(page, 'Ready')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, ready.firstName)).toBeVisible();
+  await expect(rowOf(page, waiting.firstName)).toHaveCount(0);
+  await expect(pressedChip(page, 'Ready')).toBeVisible();
+});
+
+test('feat-15: a card opens its list for every library, whichever library is selected', async ({
+  page,
+}) => {
+  const libraryA = createLibrary('Clickable First');
+  const libraryB = createLibrary('Clickable Second');
+  const { token, first, second } = twoStudents();
+  insertOverdue(libraryA, first.id);
+  insertOverdue(libraryB, second.id);
+
+  await openDashboardAsBob(page);
+  await chooseLibrary(page, libraryA.name);
+  await expect(counter(page, 'Overdue')).toHaveText('1');
+
+  await cardLink(page, 'Overdue').click();
+
+  await expect(pressedChip(page, 'Late')).toBeVisible();
+  await searchFor(page, token);
+  await expect(rowOf(page, first.firstName)).toBeVisible();
+  await expect(rowOf(page, second.firstName)).toBeVisible();
 });
