@@ -1,12 +1,12 @@
 import { LitElement, html } from 'lit';
 import { searchBarBksStyles } from './search-bar-bks-styles.js';
-import { sharedStyles } from '../../shared-styles.js';
+import { searchInputStyles, sharedStyles } from '../../shared-styles.js';
 import { searchGenres } from '../../api/genre.js';
 import { getCopyStatuses } from '../../api/copy.js';
 import { formatStatus } from '../../utils/statusFormatter.js';
 
 export class SearchBarBks extends LitElement {
-  static styles = [searchBarBksStyles, sharedStyles];
+  static styles = [searchBarBksStyles, sharedStyles, searchInputStyles];
 
   static properties = {
     query: { type: String },

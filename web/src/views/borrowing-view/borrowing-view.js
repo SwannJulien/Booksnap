@@ -2,7 +2,7 @@ import { LitElement, html } from 'lit';
 import { Task } from '@lit/task';
 import { Router } from '@vaadin/router';
 import { borrowingView } from './borrowing-view-styles.js';
-import { sharedStyles } from '../../shared-styles.js';
+import { searchInputStyles, sharedStyles } from '../../shared-styles.js';
 import { getBorrowings } from '../../api/borrowing.js';
 import { getHolds } from '../../api/hold.js';
 import { formatDate, daysLate } from '../../utils/dateFormatter.js';
@@ -46,7 +46,7 @@ const QUICK_FILTERS = {
 };
 
 export class BorrowingView extends LitElement {
-  static styles = [sharedStyles, borrowingView];
+  static styles = [sharedStyles, borrowingView, searchInputStyles];
 
   static properties = {
     page: { type: Number },

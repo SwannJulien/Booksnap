@@ -1,7 +1,7 @@
 import { LitElement, html } from 'lit';
 import { overdueLoansBksStyles } from './overdue-loans-bks-styles.js';
 import { formatDate, daysLate } from '../../../utils/dateFormatter.js';
-import { studentDetails } from '../student-details.js';
+import { keyStageLabel } from '../student-details.js';
 
 export class OverdueLoansBks extends LitElement {
   static styles = [overdueLoansBksStyles];
@@ -49,15 +49,15 @@ export class OverdueLoansBks extends LitElement {
         </thead>
         <tbody>
           ${loans.map(loan => {
-            const details = studentDetails(loan.borrower);
+            const keyStage = keyStageLabel(loan.borrower.keyStage);
             return html`
               <tr>
                 <td class="student">
                   <span class="borrower-name">
                     ${loan.borrower.firstName} ${loan.borrower.lastName}
                   </span>
-                  ${details
-                    ? html`<span class="borrower-details">${details}</span>`
+                  ${keyStage
+                    ? html`<span class="borrower-details">${keyStage}</span>`
                     : null}
                 </td>
                 <td class="book">${loan.bookTitle}</td>

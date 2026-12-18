@@ -95,8 +95,7 @@ export const overdueLoansBksStyles = css`
       grid-template-columns: 1fr auto;
       grid-template-areas:
         'student late'
-        'book book'
-        'copy due';
+        'book due';
       gap: 0.3rem 0.5rem;
       padding: 0.75rem 0;
     }
@@ -125,19 +124,17 @@ export const overdueLoansBksStyles = css`
       grid-area: book;
     }
 
-    .copy,
-    .due {
-      color: var(--clr-text-soft);
-      font-size: var(--step--1);
-    }
-
     .copy {
-      grid-area: copy;
+      display: none;
     }
 
     .due {
       grid-area: due;
+      align-self: end;
       text-align: right;
+      white-space: nowrap;
+      color: var(--clr-text-soft);
+      font-size: var(--step--1);
     }
 
     .due::before {

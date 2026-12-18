@@ -95,6 +95,7 @@ test.describe('phone layout', () => {
       }));
       expect(widths.page).toBeLessThanOrEqual(widths.viewport);
 
+      await page.getByRole('button', { name: 'Account menu', exact: true }).click();
       const signOut = await page.getByRole('button', { name: 'Sign out' }).boundingBox();
       expect(signOut.x + signOut.width).toBeLessThanOrEqual(widths.viewport);
     });
