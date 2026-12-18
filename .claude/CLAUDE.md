@@ -49,7 +49,9 @@ self-explanatory methods, and do not leave section banners or "step 1, step 2" n
   (`demo.sql`, not `seed.sql`). Only specs about demo mode use it, through
   `test.use({ baseURL: … DEMO_FRONTEND_PORT })`; every run starts both instances, even on
   one file. Sign in through the form with `{ name: 'Sign in', exact: true }` (as
-  `support/sign-in.js` does): the demo instance's "Sign in as …" buttons match otherwise.
+  `support/sign-in.js` does). The demo instance has no form: its specs sign in with the
+  "Sign in as Administrator" / "Sign in as Librarian" buttons, by that accessible name
+  (`signInAs` in `covers.spec.js`), so don't rename them.
   One or more files only: `npm run test:e2e -- test/e2e/holds.spec.js` in `web/`.
   - The harness also starts a fake Open Library on `:8190`, which both backends call. A test
     programs it through `support/open-library.js`, never with `page.route`: the browser no

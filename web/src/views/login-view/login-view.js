@@ -37,6 +37,18 @@ const SESSION_EXPIRED_MESSAGE =
 
 // Spelled out, unlike the "Admin" of the Users list: this is a stranger's first screen.
 const DEMO_ROLE_LABELS = { admin: 'Administrator', librarian: 'Librarian' };
+const DEMO_ROLE_DESCRIPTIONS = {
+  admin: 'Everything, including students and staff',
+  librarian: 'Catalog, loans, returns and holds',
+};
+
+// No counts: they would silently go stale whenever the demo dataset changes.
+const DEMO_HIGHLIGHTS = [
+  'Preschool & Primary libraries',
+  'A year of loans',
+  'Overdue loans to chase',
+  'Holds waiting',
+];
 
 export class LoginView extends LitElement {
   static styles = [loginView];
@@ -46,7 +58,7 @@ export class LoginView extends LitElement {
     errorMessage: { type: String },
     noticeMessage: { type: String },
     _passwordVisible: { state: true },
-    _demoAccounts: { state: true },
+    _demoAccounts: { state: true }, // null until the server has answered
   };
 
   constructor() {
@@ -54,7 +66,7 @@ export class LoginView extends LitElement {
     this.isSubmitting = false;
     this.errorMessage = '';
     this._passwordVisible = false;
-    this._demoAccounts = [];
+    this._demoAccounts = null;
     // Read once, here, because taking it clears it: a fresh view is built on every
     // navigation to this route, and only the one the expiry sent here should say so.
     this.noticeMessage = takeSessionExpired() ? SESSION_EXPIRED_MESSAGE : '';
@@ -76,104 +88,137 @@ export class LoginView extends LitElement {
   }
 
   render() {
-    // The demo card comes first in the document so that a narrow screen, which stacks the
-    // cards, shows it on top; a wide one moves it to the right of the sign-in card.
+    // Nothing until the server has answered: in demo mode the form would flash and vanish.
+    if (this._demoAccounts === null) {
+      return '';
+    }
+
+    return this._demoAccounts.length > 0
+      ? this._renderDemoWelcome()
+      : this._renderSignInCard();
+  }
+
+  _renderSignInCard() {
     return html`
-      <div class="cards">
-        ${this._renderDemoAccounts()}
-        <section class="card login-card" aria-labelledby="sign-in-title">
-          <p class="logo">Booksnap</p>
-          <h1 id="sign-in-title" class="card-title">Sign in</h1>
-          <p class="hint">Use the email address the library knows you by.</p>
+      <section class="card login-card" aria-labelledby="sign-in-title">
+        <p class="logo">Booksnap</p>
+        <h1 id="sign-in-title" class="card-title">Sign in</h1>
+        <p class="hint">Use the email address the library knows you by.</p>
 
-          ${this._renderNotice()}
+        ${this._renderNotice()}
 
-          <form
-            class="login-form"
-            @submit=${this._handleSubmit}
-            @keydown=${this._handleKeydown}
-          >
-            <label for="email">Email</label>
+        <form
+          class="login-form"
+          @submit=${this._handleSubmit}
+          @keydown=${this._handleKeydown}
+        >
+          <label for="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            autocomplete="username"
+            maxlength="254"
+            required
+          />
+
+          <label for="password">Password</label>
+          <div class="password-field">
             <input
-              id="email"
-              type="email"
-              name="email"
-              autocomplete="username"
-              maxlength="254"
+              id="password"
+              type=${this._passwordVisible ? 'text' : 'password'}
+              name="password"
+              autocomplete="current-password"
+              maxlength="72"
               required
             />
+            <button
+              class="password-toggle"
+              type="button"
+              aria-label=${this._passwordVisible
+                ? 'Hide password'
+                : 'Show password'}
+              aria-pressed=${this._passwordVisible}
+              @click=${this._togglePasswordVisibility}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">
+                <path
+                  d=${this._passwordVisible
+                    ? VISIBILITY_OFF_ICON
+                    : VISIBILITY_ICON}
+                />
+              </svg>
+            </button>
+          </div>
 
-            <label for="password">Password</label>
-            <div class="password-field">
-              <input
-                id="password"
-                type=${this._passwordVisible ? 'text' : 'password'}
-                name="password"
-                autocomplete="current-password"
-                maxlength="72"
-                required
-              />
-              <button
-                class="password-toggle"
-                type="button"
-                aria-label=${this._passwordVisible
-                  ? 'Hide password'
-                  : 'Show password'}
-                aria-pressed=${this._passwordVisible}
-                @click=${this._togglePasswordVisibility}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 -960 960 960"
-                >
-                  <path
-                    d=${this._passwordVisible
-                      ? VISIBILITY_OFF_ICON
-                      : VISIBILITY_ICON}
-                  />
-                </svg>
-              </button>
-            </div>
+          <button-bks
+            type="submit"
+            label="${this.isSubmitting ? 'Signing in…' : 'Sign in'}"
+            ?disabled=${this.isSubmitting}
+          ></button-bks>
+        </form>
 
-            <button-bks
-              type="submit"
-              label="${this.isSubmitting ? 'Signing in…' : 'Sign in'}"
-              ?disabled=${this.isSubmitting}
-            ></button-bks>
-          </form>
+        ${this._renderError()}
+      </section>
+    `;
+  }
 
+  _renderDemoWelcome() {
+    return html`
+      <div class="demo">
+        <section class="demo-welcome" aria-labelledby="demo-welcome-title">
+          <p class="logo">Booksnap</p>
+          <h1 id="demo-welcome-title">You're in demo mode</h1>
+          <p class="demo-lead">
+            A school library, ready to use: a catalog already on the shelves,
+            students already borrowing, some of them late. Add a book, lend it,
+            take it back, place a hold. The demo does almost everything Booksnap
+            does.
+          </p>
+          <ul class="demo-highlights">
+            ${DEMO_HIGHLIGHTS.map(highlight => html`<li>${highlight}</li>`)}
+          </ul>
+          <p class="demo-reset">
+            The demo is reset regularly. Book covers and the demo accounts
+            cannot be changed.
+          </p>
+        </section>
+
+        <section class="demo-accounts" aria-labelledby="demo-accounts-title">
+          <h2 id="demo-accounts-title">Sign in as</h2>
+          ${this._renderNotice()}
+          <ul>
+            ${this._demoAccounts.map(account =>
+              this._renderDemoAccount(account),
+            )}
+          </ul>
           ${this._renderError()}
         </section>
       </div>
     `;
   }
 
-  _renderDemoAccounts() {
-    if (this._demoAccounts.length === 0) {
-      return '';
-    }
-
+  // The visible "Sign in →" is the same on both buttons, so aria-label carries the name
+  // that tells them apart; the description is still announced through aria-describedby.
+  _renderDemoAccount(account) {
+    const label = DEMO_ROLE_LABELS[account.role] ?? account.role;
+    const descriptionId = `demo-role-${account.role}`;
     return html`
-      <section class="card demo-card" aria-labelledby="demo-card-title">
-        <h2 id="demo-card-title" class="card-title">You're in demo mode</h2>
-        <p class="hint">Choose the account to sign in with.</p>
-        <ul>
-          ${this._demoAccounts.map(account => {
-            const label = DEMO_ROLE_LABELS[account.role] ?? account.role;
-            return html`
-              <li>
-                <span class="demo-role">${label}</span>
-                <button-bks
-                  type="button"
-                  label="Sign in as ${label}"
-                  ?disabled=${this.isSubmitting}
-                  @click=${() => this._signIn(account.email, account.password)}
-                ></button-bks>
-              </li>
-            `;
-          })}
-        </ul>
-      </section>
+      <li>
+        <button
+          type="button"
+          aria-label="Sign in as ${label}"
+          aria-describedby=${descriptionId}
+          ?disabled=${this.isSubmitting}
+          @click=${() => this._signIn(account.email, account.password)}
+        >
+          <strong>${label}</strong>
+          <span id=${descriptionId} class="demo-role-description"
+            >${DEMO_ROLE_DESCRIPTIONS[account.role] ?? ''}</span
+          >
+          <span class="demo-go" aria-hidden="true">Sign in →</span>
+        </button>
+      </li>
     `;
   }
 
