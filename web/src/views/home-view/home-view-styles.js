@@ -74,6 +74,7 @@ export const homeView = [
     }
 
     select {
+      width: min(16rem, 100%);
       background-color: var(--clr-main-dark);
       color: var(--clr-text-light);
     }
@@ -84,6 +85,12 @@ export const homeView = [
         align-items: stretch;
         gap: 0.4rem;
         padding: 0.9rem 1rem;
+      }
+
+      select {
+        width: 100%;
+        padding: 1rem 36px 1rem 1rem;
+        background-color: var(--clr-nav-dark);
       }
 
       .period-options {

@@ -9,7 +9,6 @@ export const usersView = css`
 
   .header {
     display: flex;
-    align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
   }
@@ -38,10 +37,55 @@ export const usersView = css`
 
   input[name='search'] {
     width: min(24rem, 100%);
+  }
 
-    @media (max-width: 56.25rem) {
-      flex: 1 0 100%;
+  /* Same layout as the catalog's search bar (search-bar-bks) on phones */
+  @media (max-width: 56.25rem) {
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      column-gap: 1rem;
+      row-gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .header-title {
+      display: contents;
+    }
+
+    .header h1 {
+      grid-area: 1 / 1;
+    }
+
+    .header button-bks {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
+
+    .header .subtitle {
+      grid-area: 2 / 1 / 2 / -1;
+      margin-top: 1rem;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.75rem;
+      margin-top: 0;
+      padding: 0;
+      background-color: transparent;
+    }
+
+    input[name='search'] {
+      grid-column: 1 / -1;
       width: 100%;
+    }
+
+    select {
+      width: 100%;
+      padding: 1rem 36px 1rem 1rem;
+      background-color: var(--clr-nav-dark);
     }
   }
 

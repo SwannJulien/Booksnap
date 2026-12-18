@@ -103,6 +103,11 @@ export const borrowingView = [
       font-size: var(--step--1);
       color: var(--clr-text-muted);
       margin-right: 0.5rem;
+
+      @media (max-width: 56.25rem) {
+        flex-basis: 100%;
+        margin-right: 0;
+      }
     }
 
     .filter-chip {
@@ -359,53 +364,6 @@ export const borrowingView = [
       color: var(--clr-text-muted);
     }
 
-    tfoot {
-      background-color: var(--clr-card-gray);
-    }
-
-    tfoot td {
-      padding: 1.2rem;
-      border-top: 3px solid var(--clr-main-dark);
-    }
-
-    .footer-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-    }
-
-    .footer-btn-container {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .footer-btn-container button {
-      font-family: 'Open Sans';
-      font-size: var(--step-0);
-      color: var(--clr-text-light);
-      cursor: pointer;
-      background-color: var(--clr-main-dark);
-      border: 1px solid var(--clr-border);
-      border-radius: var(--border-radius-default);
-      padding: 0.5rem;
-    }
-
-    .footer-btn-container button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-previous {
-      width: 6em;
-      height: 45px;
-    }
-
-    .btn-next {
-      width: 4em;
-      height: 45px;
-    }
-
     /* ---------- Mobile card layout (< 56.25rem) ----------
        Rendered instead of the table: see _isMobile in borrowing-view.js. */
 
@@ -479,21 +437,6 @@ export const borrowingView = [
 
     .card-dates dd {
       margin: 0.25rem 0 0;
-      font-size: var(--step--1);
-    }
-
-    .card-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-      padding-top: 1rem;
-      border-top: 1px solid var(--clr-border);
-      font-size: var(--step--1);
-    }
-
-    .card-footer .footer-btn-container button {
       font-size: var(--step--1);
     }
   `,

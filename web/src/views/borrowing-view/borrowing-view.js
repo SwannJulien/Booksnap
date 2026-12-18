@@ -8,6 +8,7 @@ import { getHolds } from '../../api/hold.js';
 import { formatDate, daysLate } from '../../utils/dateFormatter.js';
 import { CoverController } from '../../controllers/cover-controller.js';
 import '../../components/button-bks/button-bks.js';
+import '../../components/pagination-bks/pagination-bks.js';
 import '../../components/spinner-bks/spinner-bks.js';
 import '../../components/dropdown-bks/dropdown-bks.js';
 import '../../features/borrowing/return-modal-bks/return-modal-bks.js';
@@ -296,16 +297,8 @@ export class BorrowingView extends LitElement {
                 </td>
               </tr>`}
         </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="6">
-              <div class="footer-content">
-                ${this._paginationTpl(results.page)}
-              </div>
-            </td>
-          </tr>
-        </tfoot>
       </table>
+      ${this._paginationTpl(results.page)}
     `;
   }
 
@@ -323,7 +316,7 @@ export class BorrowingView extends LitElement {
           : html`<p class="empty-state">
               ${isHold ? 'No holds found' : 'No borrowings found'}
             </p>`}
-        <div class="card-footer">${this._paginationTpl(results.page)}</div>
+        ${this._paginationTpl(results.page)}
       </div>
     `;
   }
@@ -507,32 +500,12 @@ export class BorrowingView extends LitElement {
 
   _paginationTpl(pageInfo) {
     return html`
-      <span>${BorrowingView._paginationTextTpl(pageInfo)}</span>
-      <div class="footer-btn-container">
-        <button
-          class="btn-previous"
-          ?disabled=${pageInfo.page <= 1}
-          @click=${this._handleClickPrevious}
-        >
-          Previous
-        </button>
-        <button
-          class="btn-next"
-          ?disabled=${pageInfo.page >= pageInfo.totalPages}
-          @click=${this._handleClickNext}
-        >
-          Next
-        </button>
-      </div>
+      <pagination-bks
+        .pageInfo=${pageInfo}
+        @page-previous=${this._handleClickPrevious}
+        @page-next=${this._handleClickNext}
+      ></pagination-bks>
     `;
-  }
-
-  static _paginationTextTpl({ page, size, totalElements }) {
-    if (!totalElements) return 'No results';
-    const start = (page - 1) * size + 1;
-    const end = Math.min(page * size, totalElements);
-    return html`Showing <strong>${start} to ${end}</strong> of ${totalElements}
-      results`;
   }
 
   get _returnModalTpl() {

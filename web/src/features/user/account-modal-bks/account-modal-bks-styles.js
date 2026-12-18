@@ -21,12 +21,22 @@ export const accountModalBksStyles = [
       gap: 0.75rem 1rem;
     }
 
+    /* Same fields as the book form (book-form-bks) */
+    label {
+      font-weight: 500;
+    }
+
     input,
     select {
+      padding: 1rem;
       background-color: var(--clr-main-dark);
       color: var(--clr-text-light);
       box-sizing: border-box;
       width: 100%;
+    }
+
+    select {
+      padding-right: 36px;
     }
 
     .field-error,
