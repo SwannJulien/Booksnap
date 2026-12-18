@@ -46,4 +46,56 @@ export const deletedBookTableBksStyles = css`
   button-bks {
     margin-top: 0;
   }
+
+  @media (max-width: 56.25rem) {
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      background: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 1rem;
+      padding: 1rem;
+      background-color: var(--clr-card-gray);
+      border-radius: var(--border-radius-default);
+    }
+
+    tbody td {
+      grid-column: 1 / -1;
+      padding: 0;
+      border: none;
+      overflow-wrap: anywhere;
+      font-size: var(--step--1);
+    }
+
+    td.title {
+      grid-row: 1;
+      grid-column: 1;
+      align-self: center;
+      font-size: var(--step-0);
+      font-weight: 600;
+    }
+
+    td.history {
+      grid-row: 1;
+      grid-column: 2;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      margin-right: 0.5em;
+      color: var(--clr-text-muted);
+      font-size: var(--step--2);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+  }
 `;

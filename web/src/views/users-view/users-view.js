@@ -263,15 +263,15 @@ export class UsersView extends LitElement {
 
     return html`
       <tr>
-        <td>${name || '—'}</td>
-        <td>${user.email}</td>
-        <td>${ROLE_LABELS[user.role]}</td>
-        <td>
+        <td class="name">${name || '—'}</td>
+        <td class="email">${user.email}</td>
+        <td class="role">${ROLE_LABELS[user.role]}</td>
+        <td class="status">
           <span class="status-pill ${user.active ? 'active' : 'deactivated'}">
             ${user.active ? 'Active' : 'Deactivated'}
           </span>
         </td>
-        <td>
+        <td class="actions">
           <div class="action-menu-wrapper">
             <button
               class="action-btn ${isMenuOpen ? 'active' : ''}"

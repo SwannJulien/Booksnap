@@ -22,6 +22,13 @@ export const buttonBksStyles = [
       text-align: center;
     }
 
+    /* Two buttons side by side must fit in a modal on a 320px phone */
+    @media (max-width: 22rem) {
+      button {
+        min-width: 6.5rem;
+      }
+    }
+
     :host([variant='secondary']) button {
       background-color: var(--clr-text-muted);
       color: var(--clr-nav-dark);

@@ -12,6 +12,7 @@ export const infoModalBksStyles = css`
 
   .info-modal-content p {
     white-space: pre-line;
+    overflow-wrap: anywhere;
     line-height: 1.8;
   }
 

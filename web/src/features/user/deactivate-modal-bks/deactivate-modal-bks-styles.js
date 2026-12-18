@@ -12,7 +12,7 @@ export const deactivateModalBksStyles = [
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      min-width: 24rem;
+      min-width: min(24rem, 100%);
       text-align: center;
     }
 

@@ -99,5 +99,21 @@ export const accountModalBksStyles = [
     button-bks {
       margin-top: 0;
     }
+
+    @media (max-width: 56.25rem) {
+      form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.35rem;
+      }
+
+      label {
+        margin-top: 0.5rem;
+      }
+
+      .field-error {
+        grid-column: 1;
+        margin: 0;
+      }
+    }
   `,
 ];
