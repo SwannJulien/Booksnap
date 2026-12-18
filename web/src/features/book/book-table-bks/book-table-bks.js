@@ -5,6 +5,7 @@ import { getBookCopies } from '../../../api/copy.js';
 import { formatGenre, formatBookMeta } from '../../../utils/bookFormatter.js';
 import { isAdmin, isStaff } from '../../../auth-state.js';
 import '../../../components/dropdown-bks/dropdown-bks.js';
+import '../../../components/pagination-bks/pagination-bks.js';
 import '../../copy/copy-table-bks/copy-table-bks.js';
 
 function getGenreChipClass(genre) {
@@ -155,57 +156,32 @@ export class BookTableBks extends LitElement {
         <tbody>
           ${this.books?.map(book => this._renderBookRow(book))}
         </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="7">
-              <div class="footer-content">${this._footerContentTpl}</div>
-            </td>
-          </tr>
-        </tfoot>
       </table>
+      ${this._paginationTpl}
     `;
   }
 
-  get _footerContentTpl() {
-    if (this.isSearchMode) {
-      return html`<span
-        >Found ${this.searchResultCount}
-        results${this.searchQuery ? html` for "${this.searchQuery}"` : ''}${this
-          .searchGenre
-          ? html` for genre "${this.searchGenre}"`
-          : ''}${this.searchStatus
-          ? html` with status "${this.searchStatus}"`
-          : ''}</span
-      >`;
+  get _paginationTpl() {
+    if (!this.isSearchMode) {
+      return html`<pagination-bks .pageInfo=${this.pageInfo}></pagination-bks>`;
     }
 
-    return html`
-      <span>${this._getPaginationText()}</span>
-      <div class="footer-btn-container">
-        <button
-          class="btn-previous"
-          ?disabled=${this.pageInfo.page === 1}
-          @click=${this._handleClickPrevious}
-        >
-          Previous
-        </button>
-        <button
-          class="btn-next"
-          ?disabled=${this.pageInfo.page >=
-          Math.ceil(this.pageInfo.totalElements / this.pageInfo.size)}
-          @click=${this._handleClickNext}
-        >
-          Next
-        </button>
-      </div>
-    `;
+    return html`<pagination-bks
+      .summary=${html`Found ${this.searchResultCount}
+      results${this.searchQuery ? html` for "${this.searchQuery}"` : ''}${this
+        .searchGenre
+        ? html` for genre "${this.searchGenre}"`
+        : ''}${this.searchStatus
+        ? html` with status "${this.searchStatus}"`
+        : ''}`}
+    ></pagination-bks>`;
   }
 
   get _cardListTpl() {
     return html`
       <div class="card-list">
         ${this.books?.map(book => this._renderBookCard(book))}
-        <div class="card-footer">${this._footerContentTpl}</div>
+        ${this._paginationTpl}
       </div>
     `;
   }
@@ -435,13 +411,6 @@ export class BookTableBks extends LitElement {
     return this._refreshedCounts.get(book.id) ?? book.countCopies;
   }
 
-  _getPaginationText() {
-    const { page, size, totalElements } = this.pageInfo;
-    const start = (page - 1) * size + 1;
-    const end = Math.min(page * size, totalElements);
-    return `Showing ${start} to ${end} of ${totalElements} results`;
-  }
-
   _handleRowToggle(bookId) {
     if (this.expandedRows.has(bookId)) {
       this.expandedRows.delete(bookId);
@@ -473,24 +442,6 @@ export class BookTableBks extends LitElement {
     if (!clickedOnDropdown) {
       this.openActionMenuId = null;
     }
-  }
-
-  _handleClickPrevious() {
-    this.dispatchEvent(
-      new CustomEvent('page-previous', {
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  }
-
-  _handleClickNext() {
-    this.dispatchEvent(
-      new CustomEvent('page-next', {
-        bubbles: true,
-        composed: true,
-      }),
-    );
   }
 
   _handleCopyCreated(e) {

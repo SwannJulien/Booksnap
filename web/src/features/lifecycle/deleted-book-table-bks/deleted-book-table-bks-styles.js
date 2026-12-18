@@ -12,6 +12,17 @@ export const deletedBookTableBksStyles = css`
     border-spacing: 0;
   }
 
+  @media (min-width: 56.3125rem) {
+    table {
+      overflow: hidden;
+      border-radius: var(--border-radius-default);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
   thead {
     background-color: #2d3748;
     text-align: left;

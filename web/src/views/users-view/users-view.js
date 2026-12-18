@@ -97,7 +97,7 @@ export class UsersView extends LitElement {
   render() {
     return html`
       <div class="header">
-        <div>
+        <div class="header-title">
           <h1>Users</h1>
           <p class="subtitle">
             Every student and staff member who has an account.
@@ -105,6 +105,7 @@ export class UsersView extends LitElement {
         </div>
         <button-bks
           label="New account"
+          icon="add"
           @button-click=${() => {
             this._creating = true;
           }}

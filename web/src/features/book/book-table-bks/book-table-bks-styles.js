@@ -91,59 +91,18 @@ export const bookTableBksStyles = css`
     white-space: normal;
   }
 
-  tfoot {
+  /* No overflow: hidden on the table, it would clip the action menu of the last row. */
+  tbody tr:last-child td {
     background-color: var(--clr-card-gray);
+    border-bottom: none;
   }
 
-  tfoot td {
-    padding: 1.2rem;
-    border-top: 3px solid var(--clr-main-dark);
+  tbody tr:last-child td:first-child {
+    border-bottom-left-radius: var(--border-radius-default);
   }
 
-  tfoot tr:last-child td:first-child {
-    border-radius: 0 0 0 var(--border-radius-default);
-  }
-
-  tfoot tr:last-child td:last-child {
-    border-radius: 0 0 var(--border-radius-default) 0;
-  }
-
-  .footer-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-  }
-
-  .footer-btn-container {
-    display: flex;
-    gap: 0.5rem;
-  }
-
-  .footer-btn-container button {
-    font-family: 'Open Sans';
-    font-size: var(--step-0);
-    color: var(--clr-text-light);
-    cursor: pointer;
-    background-color: var(--clr-main-dark);
-    border: 1px solid var(--clr-border);
-    border-radius: var(--border-radius-default);
-    padding: 0.5rem;
-  }
-
-  .footer-btn-container button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .btn-previous {
-    width: 6em;
-    height: 45px;
-  }
-
-  .btn-next {
-    width: 4em;
-    height: 45px;
+  tbody tr:last-child td:last-child {
+    border-bottom-right-radius: var(--border-radius-default);
   }
 
   .book-detail-container {
@@ -461,20 +420,5 @@ export const bookTableBksStyles = css`
 
   .card-expanded {
     padding: 0 1rem 1rem;
-  }
-
-  .card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    flex-wrap: wrap;
-    padding-top: 1rem;
-    border-top: 1px solid var(--clr-border);
-    font-size: var(--step--1);
-  }
-
-  .card-footer .footer-btn-container button {
-    font-size: var(--step--1);
   }
 `;
