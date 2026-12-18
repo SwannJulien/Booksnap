@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from 'lit';
 import { Task } from '@lit/task';
 import { usersView } from './users-view-styles.js';
-import { sharedStyles } from '../../shared-styles.js';
+import { searchInputStyles, sharedStyles } from '../../shared-styles.js';
 import { getUsers } from '../../api/user.js';
 import { getAuthenticatedUser } from '../../auth-state.js';
 import '../../components/spinner-bks/spinner-bks.js';
@@ -43,7 +43,7 @@ const STATUS_OPTIONS = [
 ];
 
 export class UsersView extends LitElement {
-  static styles = [sharedStyles, usersView];
+  static styles = [sharedStyles, usersView, searchInputStyles];
 
   static properties = {
     page: { type: Number, state: true },

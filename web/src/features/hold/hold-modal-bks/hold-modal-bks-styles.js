@@ -4,7 +4,7 @@ export const holdModalBksStyles = css`
   .hold-modal-content {
     display: flex;
     flex-direction: column;
-    min-width: 24rem;
+    min-width: min(24rem, 100%);
     text-align: center;
   }
 
@@ -21,14 +21,6 @@ export const holdModalBksStyles = css`
   .hold-hint {
     margin: 0 0 1rem;
     color: var(--clr-text-muted);
-  }
-
-  input[type='search'] {
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--clr-border);
-    border-radius: var(--border-radius-default);
-    font-size: 1rem;
-    outline: none;
   }
 
   table {

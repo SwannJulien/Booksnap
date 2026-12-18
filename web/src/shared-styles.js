@@ -1,5 +1,5 @@
 import { css } from 'lit';
-import { arrowDownIcon } from './icon-urls.js';
+import { arrowDownIcon, searchIcon } from './icon-urls.js';
 
 export const sharedStyles = css`
   h1,
@@ -64,5 +64,29 @@ export const sharedStyles = css`
 
   input:focus {
     outline: none;
+  }
+`;
+
+export const searchInputStyles = css`
+  input[type='search'] {
+    box-sizing: border-box;
+    padding: 0.6em 0.6em 0.6em 40px;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--border-radius-default);
+    font-size: var(--step-0);
+    color: var(--clr-text-light);
+    background-color: var(--clr-main-dark);
+    background-image: ${searchIcon};
+    background-repeat: no-repeat;
+    background-position: left 10px center;
+    background-size: 26px;
+    outline: none;
+
+    @media (max-width: 56.25rem) {
+      padding: 1rem 0 1rem 40px;
+      font-size: var(--step--1);
+      border-radius: var(--border-radius-mobile);
+      background-color: var(--clr-nav-dark);
+    }
   }
 `;

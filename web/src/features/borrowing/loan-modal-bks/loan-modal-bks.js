@@ -1,4 +1,5 @@
 import { LitElement, html } from 'lit';
+import { searchInputStyles } from '../../../shared-styles.js';
 import { loanModalBksStyles } from './loan-modal-bks-styles.js';
 import { searchUsers } from '../../../api/user.js';
 import { createBorrowing } from '../../../api/borrowing.js';
@@ -11,7 +12,7 @@ const MIN_QUERY_LENGTH = 3;
 const SEARCH_DEBOUNCE_MS = 300;
 
 export class LoanModalBks extends LitElement {
-  static styles = [loanModalBksStyles];
+  static styles = [loanModalBksStyles, searchInputStyles];
 
   static properties = {
     open: { type: Boolean, reflect: true },

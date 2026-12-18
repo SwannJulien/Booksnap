@@ -4,7 +4,7 @@ export const loanModalBksStyles = css`
   .loan-modal-content {
     display: flex;
     flex-direction: column;
-    min-width: 24rem;
+    min-width: min(24rem, 100%);
     text-align: center;
   }
 
@@ -16,14 +16,6 @@ export const loanModalBksStyles = css`
   .book-title-highlight {
     color: var(--clr-accent);
     font-weight: 600;
-  }
-
-  input[type='search'] {
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--clr-border);
-    border-radius: var(--border-radius-default);
-    font-size: 1rem;
-    outline: none;
   }
 
   table {

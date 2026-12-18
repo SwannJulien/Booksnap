@@ -1,4 +1,5 @@
 import { LitElement, html } from 'lit';
+import { searchInputStyles } from '../../../shared-styles.js';
 import { holdModalBksStyles } from './hold-modal-bks-styles.js';
 import { searchUsers } from '../../../api/user.js';
 import { createHold } from '../../../api/hold.js';
@@ -10,7 +11,7 @@ const MIN_QUERY_LENGTH = 3;
 const SEARCH_DEBOUNCE_MS = 300;
 
 export class HoldModalBks extends LitElement {
-  static styles = [holdModalBksStyles];
+  static styles = [holdModalBksStyles, searchInputStyles];
 
   static properties = {
     open: { type: Boolean, reflect: true },

@@ -1,5 +1,4 @@
 import { css } from 'lit';
-import { searchIcon } from '../../icon-urls.js';
 
 export const searchBarBksStyles = css`
   :host {
@@ -38,16 +37,6 @@ export const searchBarBksStyles = css`
     background-repeat: no-repeat;
     background-position: left 10px center;
     background-size: 26px;
-  }
-
-  input[name='search'] {
-    background-image: ${searchIcon};
-    padding-left: 40px;
-
-    @media (max-width: 56.25rem) {
-      background-color: var(--clr-nav-dark);
-      padding: 1rem 0 1rem 40px;
-    }
   }
 
   input[name='genre'] {
